@@ -132,6 +132,10 @@ class _PipeData(BaseClass, ABC):
         None
         """
 
+    def get_short_term_parameters(self, flow_data: _FlowData, fluid_data: _FluidData,
+                                  k_s, borehole, **kwargs):
+        pass
+
     def __eq__(self, other):
         if not isinstance(other, self.__class__):
             return False

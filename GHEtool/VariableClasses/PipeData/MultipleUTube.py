@@ -65,6 +65,9 @@ class MultipleUTube(_PipeData):
         self.R_p = 0  # pipe thermal resistance mK/W
         self.R_f = 0  # film (i.e. fluid) thermal resistance mK/W
 
+        self._volume_in: float = r_in ** 2 * np.pi
+        self._volume_out: float = r_out ** 2 * np.pi
+
         if self.check_values():
             self.pos = self._axis_symmetrical_pipe  # position of the pipes
             # define for groundwater filled borehole
@@ -516,6 +519,26 @@ class MultipleUTube(_PipeData):
             **kwargs) / self.number_of_pipes)
         n = r_v / (self.number_of_pipes * R_b * R_a) ** 0.5
         return R_b * n * np.cosh(n) / np.sinh(n)
+
+    def get_short_term_parameters(self, flow_data: _FlowData, fluid_data: _FluidData,
+                                  k_s, borehole, **kwargs):
+
+        R_p_cond = self.calculate_conductive_resistance(**kwargs)
+        R_p_conv = self.calculate_convective_resistance(flow_data, fluid_data, haaland=True, **kwargs)
+
+        R1 = (R_p_cond + R_p_conv) / self.number_of_pipes / 2
+        R2 = self.explicit_model_borehole_resistance(fluid_data, flow_data, k_s, borehole, R_p=R_p_cond + R_p_conv,
+                                                     **kwargs) - R1
+        # import matplotlib.pyplot as plt
+        # plt.plot(R1, label='R1')
+        # plt.plot(R2, label='R2')
+        # plt.legend()
+        # plt.show()
+        C1 = fluid_data.cp(temperature=np.min(kwargs.get('temperature'))) * fluid_data.rho(temperature=
+        np.min(kwargs.get(
+            'temperature'))) * self._volume_in  # fluid
+        C2 = self._cp * (borehole.r_b ** 2 * np.pi - self._volume_out)  # grout
+        return {'R1': R1, 'R2': R2, 'C1': C1, 'C2': C2}
 
     def __export__(self):
         return {'type': 'U',

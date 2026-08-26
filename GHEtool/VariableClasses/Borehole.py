@@ -5,12 +5,13 @@ import copy
 import numbers
 
 import pygfunction as gt
-
 from GHEtool.VariableClasses.BaseClass import BaseClass
 from GHEtool.VariableClasses.FluidData import _FluidData, ConstantFluidData
 from GHEtool.VariableClasses.FlowData import _FlowData, VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate, \
     ConstantDeltaTFlowRate
 from GHEtool.VariableClasses.PipeData import _PipeData
+from GHEtool.utils.short_term_effects import solve_rc_two_node, solve_rc_two_node_constant
+
 from typing import Union
 
 import numpy as np
@@ -443,6 +444,19 @@ class Borehole(BaseClass):
 
         # power < 0 when in extraction
         return temperature + delta_temp / 2, temperature - delta_temp / 2
+
+    def calculate_short_term_effects(self, power_per_length: np.ndarray, temperature_fluid: np.ndarray,
+                                     temperature_ground: np.ndarray, H: float,
+                                     D: float, r_b: float, k_s: Union[callable, float], depth: float = None, **kwargs):
+        params = self.pipe_data.get_short_term_parameters(self.flow_data, self.fluid_data,
+                                                          k_s if isinstance(k_s, (int, float)) else k_s(depth, D),
+                                                          gt.boreholes.Borehole(H, D, r_b, 0, 0),
+                                                          temperature=temperature_fluid, **kwargs)
+        if isinstance(params['R1'], (float, int)):
+            params['R1'] = np.full(len(power_per_length), params['R1'])
+            params['R2'] = np.full(len(power_per_length), params['R2'])
+        return solve_rc_two_node(power_per_length, temperature_ground, params['R1'], params['R2'], params['C1'],
+                                 params['C2'], x0=(temperature_ground[0], temperature_ground[0]))
 
     def __eq__(self, other):
         if not isinstance(other, Borehole):
