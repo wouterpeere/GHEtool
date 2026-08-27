@@ -13,6 +13,7 @@ import pandas as pd
 
 def auditorium():
     ground_data = GroundConstantTemperature(k_s=3, T_g=11.01291, volumetric_heat_capacity=2.4 * 10 ** 6)
+    # ground_data = GroundFluxTemperature(3, 10, 2.4 * 10 ** 6, 0.06)
 
     fluid_data = ConstantFluidData(0.568, 998, 4180, 1e-3)
     pipe_data = MultipleUTube(1, 0.015, 0.02, 0.4, 0.05, 2, cv_grout=2000 * 1900)
@@ -25,6 +26,7 @@ def auditorium():
     borefield = Borefield(load=load, ground_data=ground_data, fluid_data=fluid_data, flow_data=flow_data,
                           pipe_data=pipe_data)
     borefield.create_rectangular_borefield(4, 5, 6, 6, 2026 / 20, 4, 0.075)
+    borefield.set_max_fluid_temperature(17)
 
     results = []
 
@@ -68,10 +70,11 @@ def auditorium():
     borefield.calculation_setup(use_short_term_effects=True)
     borefield.calculate_temperatures(hourly=True)
     tf_ste = copy.deepcopy(borefield.results.Tf)
-
+    print(borefield.size_L4())
     borefield.calculation_setup(use_short_term_effects=False)
     borefield.calculate_temperatures(hourly=True)
     tf_wo_ste = copy.deepcopy(borefield.results.Tf)
+    print(borefield.size_L4())
 
     # create graphs
     plt.figure()
@@ -82,11 +85,21 @@ def auditorium():
     plt.ylabel('Temperature [°C]')
     plt.title('Fluid temperatures for different models')
     plt.legend()
+    plt.figure()
+    plt.plot(range(4550, 4651), tf_wo_ste[4550:4651], linewidth=0.7, label="BRM")
+    plt.plot(range(4550, 4651), modelica_tf["TAvgFluid"][4550:4651] - 273.15, linewidth=0.7, label="Modelica")
+    plt.plot(range(4550, 4651), tf_ste[4550:4651], linewidth=0.7, label="STM (new)")
+    plt.plot(range(4550, 4651), igspha_model['Tf'][4550:4651], linewidth=0.7, label="STM (Meertens))")
+    plt.ylabel('Temperature [°C]')
+    plt.xlabel('Time [hours]')
+    plt.title('Fluid temperatures for different models')
+    plt.legend()
     plt.show()
 
 
 def office():
-    ground_data = GroundConstantTemperature(k_s=3, T_g=12, volumetric_heat_capacity=2.4 * 10 ** 6)
+    ground_data = GroundConstantTemperature(k_s=3, T_g=11.10796, volumetric_heat_capacity=2.4 * 10 ** 6)
+    # ground_data = GroundFluxTemperature(3, 10, 2.4 * 10 ** 6, 0.06)
     fluid_data = ConstantFluidData(0.568, 998, 4180, 1e-3)
     pipe_data = MultipleUTube(1, 0.015, 0.02, 0.4, 0.05, 2, cv_grout=2000 * 1900)
     flow_data = ConstantFlowRate(mfr=20, flow_per_borehole=False)
@@ -97,8 +110,8 @@ def office():
 
     borefield = Borefield(load=load, ground_data=ground_data, fluid_data=fluid_data, flow_data=flow_data,
                           pipe_data=pipe_data)
-    borefield.create_rectangular_borefield(10, 10, 6, 6, 200, 4, 0.075)
-
+    borefield.create_rectangular_borefield(10, 10, 6, 6, 110.796, 4, 0.075)
+    borefield.set_max_fluid_temperature(17)
     results = []
 
     tf_max_mod = 16.18
@@ -141,10 +154,12 @@ def office():
     borefield.calculation_setup(use_short_term_effects=True)
     borefield.calculate_temperatures(hourly=True)
     tf_ste = copy.deepcopy(borefield.results.Tf)
+    print(borefield.size_L4())
 
     borefield.calculation_setup(use_short_term_effects=False)
     borefield.calculate_temperatures(hourly=True)
     tf_wo_ste = copy.deepcopy(borefield.results.Tf)
+    print(borefield.size_L4())
 
     # create graphs
     plt.figure()
@@ -160,6 +175,7 @@ def office():
 
 def swimming_pool():
     ground_data = GroundConstantTemperature(k_s=3, T_g=13.18144, volumetric_heat_capacity=2.4 * 10 ** 6)
+    # ground_data = GroundFluxTemperature(3, 10, 2.4 * 10 ** 6, 0.06)
     fluid_data = ConstantFluidData(0.568, 998, 4180, 1e-3)
     pipe_data = MultipleUTube(1, 0.015, 0.02, 0.4, 0.05, 2, cv_grout=2000 * 1900)
     flow_data = ConstantFlowRate(mfr=60, flow_per_borehole=False)
@@ -172,11 +188,12 @@ def swimming_pool():
                           pipe_data=pipe_data)
     borefield.create_rectangular_borefield(15, 20, 6, 6, 318.144, 4, 0.075)
     results = []
-
+    borefield.set_max_fluid_temperature(17)
+    borefield.set_min_avg_fluid_temperature(3)
     tf_max_mod = 12.95
     tf_min_mod = 3.33
     modelica_tf = pd.read_csv(FOLDER.joinpath("Validation\data_ste\\swimming_pool_modelica.csv"))
-    igspha_model = pd.read_csv(FOLDER.joinpath("Validation\data_ste\\auditorium_ste_igshpa_2024.csv"))
+    igspha_model = pd.read_csv(FOLDER.joinpath("Validation\data_ste\\swimming_pool_ste_igshpa_2024.csv"))
 
     for use_ste, method in [(True, "STE"), (False, "Without STE")]:
         borefield.calculation_setup(use_short_term_effects=use_ste)
@@ -213,10 +230,12 @@ def swimming_pool():
     borefield.calculation_setup(use_short_term_effects=True)
     borefield.calculate_temperatures(hourly=True)
     tf_ste = copy.deepcopy(borefield.results.Tf)
+    print(borefield.size_L4())
 
     borefield.calculation_setup(use_short_term_effects=False)
     borefield.calculate_temperatures(hourly=True)
     tf_wo_ste = copy.deepcopy(borefield.results.Tf)
+    print(borefield.size_L4())
 
     # create graphs
     plt.figure()
@@ -231,6 +250,6 @@ def swimming_pool():
 
 
 if __name__ == "__main__":
-    # auditorium()
-    # office()
+    auditorium()
+    office()
     swimming_pool()
