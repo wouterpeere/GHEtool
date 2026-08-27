@@ -447,7 +447,42 @@ class Borehole(BaseClass):
 
     def calculate_short_term_effects(self, power_per_length: np.ndarray, temperature_fluid: np.ndarray,
                                      temperature_ground: np.ndarray, H: float,
-                                     D: float, r_b: float, k_s: Union[callable, float], depth: float = None, **kwargs):
+                                     D: float, r_b: float, k_s: Union[callable, float], depth: float = None,
+                                     **kwargs) -> tuple[np.ndarray, np.ndarray]:
+        """
+        This function calculates the short-term response of the borefield.
+
+        Parameters
+        ----------
+        power_per_length : np.ndarray
+            Power per unit borehole length [W]
+        temperature_fluid : np.ndarray
+            Temperature of the fluid [°C]
+        temperature_ground : np.ndarray
+            Temperature of the borehole wall [°C]
+        H : float
+            Borehole length [m]
+        D : float
+            Borehole burial depth [m]
+        r_b : float
+            Borehole radius [m]
+        k_s : float or callable
+            (Function to calculate) ground thermal conductivity in function of the borehole depth [mk/W]
+        depth : float
+            Borehole depth [m] (only needed if k_s is a function, not a number)
+
+        Returns
+        -------
+        tuple (np.ndarray, np.ndarray)
+            Fluid temperature [°C], Power per unit borehole length delivered to the ground [W]
+
+        Raises
+        ------
+        ValueError
+            When not all required data is available
+        """
+        if not self.data_available or self.pipe_data._cp == 0:
+            raise ValueError("Not all required information is available to calculate the short-term effects.")
         params = self.pipe_data.get_short_term_parameters(self.flow_data, self.fluid_data,
                                                           k_s if isinstance(k_s, (int, float)) else k_s(depth, D),
                                                           gt.boreholes.Borehole(H, D, r_b, 0, 0),
