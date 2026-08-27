@@ -33,6 +33,7 @@ def validate():
                                     separator=";",
                                     col_injection=0, col_extraction=1)
     borefield.load = hourly_load
+    borefield.load.simulation_period = 1
 
     borefield_ct = copy.deepcopy(borefield)
     borefield_ct.ground_data = GroundConstantTemperature(3, ground_data.calculate_Tg(20))
@@ -43,6 +44,20 @@ def validate():
     max_Tf_list_const = []
     max_Tf_list_gradient = []
     length_list = range(20, 450, 20)
+
+    # graph Rb*
+    # rb = []
+    # for length in range(20, 1000, 20):
+    #     rb.append(borefield.borehole.get_Rb(length, 0, 0.075, 2))
+    # plt.figure()
+    # plt.plot(range(20, 1000, 20), rb)
+    # plt.plot(range(20, 1000, 20), borefield.load.max_peak_injection / np.array(range(20, 1000, 20)))
+    # plt.plot(range(20, 1000, 20), borefield.load.max_peak_injection / np.array(range(20, 1000, 20) * np.array(rb)))
+    # plt.show()
+
+    def fluid_temp(borefield, length, power: float):
+        print(borefield.borehole.get_Rb(length, 0, 0.075, 2), power / 2 / 2 / np.pi * 1000 / 20 / length)
+        return borefield.borehole.get_Rb(length, 0, 0.075, 2) * power / 2 / 2 / np.pi * 1000 / 20 / length
 
     for length in length_list:
         print(f'The current borehole length is {length} m.')
@@ -62,7 +77,6 @@ def validate():
 
     # fit to curve
     popt, pcov = curve_fit(f, length_list, diff)
-    print(popt, pcov)
 
     plt.figure()
     plt.plot(length_list, Tg_list, label='Ground')
@@ -70,7 +84,7 @@ def validate():
     plt.plot(length_list, max_Tf_list_gradient, label='Combined effect')
     plt.xlabel('Borehole depth [m]')
     plt.ylabel('Temperature [deg C]')
-    plt.title('Ground temperature gradient')
+    plt.title('Ground temperature gradient (variable Rb*)')
     plt.legend()
 
     plt.figure()
@@ -79,7 +93,7 @@ def validate():
     # plt.plot(length_list, max_Tf_list_const, label='Combined effect')
     plt.xlabel('Borehole depth [m]')
     plt.ylabel('Temperature [deg C]')
-    plt.title('Constant ground temperature')
+    plt.title('Constant ground temperature (variable Rb*)')
     plt.legend()
     # plt.show()
 
