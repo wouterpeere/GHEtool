@@ -31,7 +31,8 @@ class ConicalPipe(MultipleUTube):
 
     def __init__(self, k_g: float = None, r_in_start: float = None, r_in_stop: float = None,
                  begin_conical: float = None, end_conical: float = None, r_out: float = None,
-                 k_p: float = None, D_s: float = None, number_of_pipes: int = None, epsilon: float = 1e-6):
+                 k_p: float = None, D_s: float = None, number_of_pipes: int = None, epsilon: float = 1e-6,
+                 cv_grout: float = 0.):
         """
 
         Parameters
@@ -56,9 +57,11 @@ class ConicalPipe(MultipleUTube):
             Number of pipes [#] (single U-tube: 1, double U-tube:2)
         epsilon : float
             Pipe roughness [m]
+        cv_grout
+            Volumetric heat capacity of the grout (required for the short-term effects) [J/(m³K)]
         """
         super().__init__(k_g=k_g, r_in=r_in_start, r_out=r_out, k_p=k_p, D_s=D_s, number_of_pipes=number_of_pipes,
-                         epsilon=epsilon)
+                         epsilon=epsilon, cv_grout=cv_grout)
 
         self.r_in_start = r_in_start
         self.r_in_stop = r_in_stop
@@ -511,6 +514,18 @@ class ConicalPipe(MultipleUTube):
         last_part = self._end_pipe.pressure_drop(fluid_data, flow_rate_data, borehole_length - self.end_conical,
                                                  **kwargs)
         return first_part + conical_part + last_part
+
+    def _get_volume_in(self, depth=None):
+        """
+        This function calculates the volume of fluid in one meter of borehole.
+        """
+        return self._volume_in
+
+    def _get_volume_out(self, depth=None):
+        """
+        This function calculates the volume of taken in by the pipes in one meter of borehole.
+        """
+        return self.r_out ** 2 * np.pi * self.number_of_pipes * 2
 
     def __export__(self):
         return {'type': 'Conical',

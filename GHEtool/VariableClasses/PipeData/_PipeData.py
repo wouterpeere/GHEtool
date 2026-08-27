@@ -1,5 +1,8 @@
 import abc
+
 import pygfunction as gt
+import numpy as np
+
 from abc import ABC
 from GHEtool.VariableClasses.BaseClass import BaseClass
 from GHEtool.VariableClasses.FluidData import _FluidData
@@ -16,7 +19,8 @@ class _PipeData(BaseClass, ABC):
     def __init__(self, k_g: float = None,
                  k_p: float = None,
                  epsilon: float = 1e-6,
-                 groundwater_filled: bool = False) -> None:
+                 groundwater_filled: bool = False,
+                 cv_grout: float = 0.) -> None:
         """
 
         Parameters
@@ -29,12 +33,17 @@ class _PipeData(BaseClass, ABC):
             Pipe roughness [m]
         groundwater_filled : bool
             Filled with groundwater (overwrites the grout conductivity)
+        cv_grout
+            Volumetric heat capacity of the grout (required for the short-term effects) [J/(m³K)]
         """
 
         self.k_g = k_g  # grout thermal conductivity W/mK
         self.k_p = k_p  # pipe thermal conductivity W/mK
         self.epsilon = epsilon  # pipe roughness m
         self.groundwater_filled = groundwater_filled
+        self._volume_in: float = 0
+        self._volume_out: float = 0
+        self._cp: float = cv_grout
 
     @abc.abstractmethod
     def calculate_resistances(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
@@ -132,9 +141,50 @@ class _PipeData(BaseClass, ABC):
         None
         """
 
+    def _get_volume_in(self, depth=None):
+        """
+        This function calculates the volume of fluid in one meter of borehole.
+        """
+        return self._volume_in
+
+    def _get_volume_out(self, depth=None):
+        """
+        This function calculates the volume of taken in by the pipes in one meter of borehole.
+        """
+        return self._volume_out
+
     def get_short_term_parameters(self, flow_data: _FlowData, fluid_data: _FluidData,
-                                  k_s, borehole, **kwargs):
-        pass
+                                  k_s, borehole, **kwargs) -> dict:
+        """
+        This function returns the required parameters for the short-term effects.
+
+        Parameters
+        ----------
+        flow_data : _FlowData
+            Flow data
+        fluid_data : _FluidData
+            Fluid data
+        k_s : float
+            Ground thermal conductivity [W/(mK)]
+        borehole : gt.boreholes.Borehole
+            Pygfunction borehole object
+
+        Returns
+        -------
+        dict
+            With the R1, R2, C1 and C2 values used in the second order RC model.
+        """
+
+        R_p_cond = self.calculate_conductive_resistance(**kwargs)
+        R_p_conv = self.calculate_convective_resistance(flow_data, fluid_data, **kwargs)
+
+        R1 = (R_p_cond + R_p_conv) / self.number_of_pipes / 2
+        R2 = self.explicit_model_borehole_resistance(fluid_data, flow_data, k_s, borehole, R_p=R_p_cond + R_p_conv,
+                                                     **kwargs) - R1
+        C1 = (fluid_data.cp(temperature=np.min(kwargs.get('temperature'))) *
+              fluid_data.rho(temperature=np.min(kwargs.get('temperature'))) * self._get_volume_in())  # fluid
+        C2 = self._cp * (borehole.r_b ** 2 * np.pi - self._get_volume_out())  # grout
+        return {'R1': R1, 'R2': R2, 'C1': C1, 'C2': C2}
 
     def __eq__(self, other):
         if not isinstance(other, self.__class__):

@@ -49,7 +49,7 @@ class MuoviEllipse(SingleUTube):
     """
 
     def __init__(self, k_g: float, a: float, b: float, wall_thickness: float, D_s: float = None,
-                 groundwater_filled: bool = False):
+                 groundwater_filled: bool = False, cv_grout: float = 0):
         """
 
         Parameters
@@ -66,6 +66,8 @@ class MuoviEllipse(SingleUTube):
             Distance of the pipe until center [m]
         groundwater_filled : bool
             Filled with groundwater (overwrites the grout conductivity)
+        cv_grout
+            Volumetric heat capacity of the grout (required for the short-term effects) [J/(m³K)]
         """
         self.k_g = k_g
         self.a = a
@@ -92,7 +94,9 @@ class MuoviEllipse(SingleUTube):
         self.hydraulic_diameter_inner = 4 * self.area_inner / perimeter_inner
 
         super().__init__(k_g, self.hydraulic_diameter_inner / 2, self.hydraulic_diameter_outer / 2, 0.4, D_s,
-                         groundwater_filled=groundwater_filled)
+                         groundwater_filled=groundwater_filled, cv_grout=cv_grout)
+        self._volume_in: float = self.area_inner * 2
+        self._volume_out: float = self.area_outer * 2
 
     def _load_model(self, a, b) -> None:
         """

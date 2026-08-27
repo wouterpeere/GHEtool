@@ -1855,6 +1855,9 @@ class Borefield(BaseClass):
         -------
         None
         """
+
+        use_ste = kwargs.get('ste', self._calculation_setup.use_short_term_effects)
+
         Tmin = Tmin if Tmin is not None else self.Tf_min
         Tmax = Tmax if Tmax is not None else self.Tf_max
         g_values = kwargs.get('g_values')
@@ -1892,7 +1895,7 @@ class Borefield(BaseClass):
         self.results = ResultsMonthly()
         variable_efficiency = isinstance(self.load, _LoadDataBuilding) and not (
                 isinstance(self.load.cop, SCOP) and isinstance(self.load.cop_dhw, SCOP) and isinstance(
-            self.load.eer, SEER)) or kwargs.get('ste', False)
+            self.load.eer, SEER)) or use_ste
 
         index_mask = None
         if ((kwargs.get('first_last_year', False) and not self.load._multiyear) or kwargs.get(
@@ -2050,7 +2053,7 @@ class Borefield(BaseClass):
 
                 # can be different each iteration since the fluid temperature is updated in the load class
                 hourly_load = self.load.hourly_net_resulting_injection_power
-                if not kwargs.get('ste', False):
+                if not use_ste:
                     hourly_ground_load = hourly_load.copy()
                 else:
                     if self._temp_results.get('hourly_ground_load') is None:
@@ -2106,7 +2109,7 @@ class Borefield(BaseClass):
                         # all indices are important up to the last one
                         # requires plus 1, since arange excludes the last value
                         idx = np.arange(0, np.max(idx) + 1)
-                    if not kwargs.get('ste', False):
+                    if not use_ste:
                         if self._temp_results['temperature_result'] is None:
                             self._temp_results['temperature_result'] = np.zeros_like(hourly_load, dtype=float)
                         self._temp_results['temperature_result'][idx] = Tb[idx] + hourly_load[idx] * 1000 * (
@@ -2132,7 +2135,7 @@ class Borefield(BaseClass):
                                                                             idx] / 1000 * H_var * self.number_of_boreholes
                         self._temp_results['temperature_result'][idx] = tf
                 else:
-                    if not kwargs.get('ste', False):
+                    if not use_ste:
                         self._temp_results['temperature_result'] = Tb + hourly_load * 1000 * (
                                 get_rb(results_temperature.peak_injection, Tmax,
                                        hourly_load, temperature_borehole_wall=Tb) / self.number_of_boreholes / H_var)
@@ -2154,7 +2157,7 @@ class Borefield(BaseClass):
                                         temperature_fluid=self._temp_results['temperature_result'].copy())
                 if sizing:
                     # do the same for extraction
-                    if not kwargs.get('ste', False):
+                    if not use_ste:
                         results._Tf_extraction = Tb + hourly_load * 1000 * (
                                 get_rb(results_temperature.peak_extraction, Tmin,
                                        hourly_load, temperature_borehole_wall=Tb) / self.number_of_boreholes / H_var)

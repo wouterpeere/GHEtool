@@ -18,7 +18,8 @@ class CoaxialPipe(_PipeData):
 
     def __init__(self, r_in_in: float = None, r_in_out: float = None,
                  r_out_in: float = None, r_out_out: float = None, k_p: float = None, k_g: float = None,
-                 epsilon: float = 1e-6, is_inner_inlet: bool = True, k_p_out: float = None):
+                 epsilon: float = 1e-6, is_inner_inlet: bool = True, k_p_out: float = None,
+                 cv_grout: float = 0.):
         """
 
         Parameters
@@ -43,8 +44,10 @@ class CoaxialPipe(_PipeData):
         k_p_out : float
             Pipe conductivity of the outer pipe [W/mK]. If None, it is assumed that the outer pipe has the same
             conductivity as the inner pipe (k_p).
+        cv_grout
+            Volumetric heat capacity of the grout (required for the short-term effects) [J/(m³K)]
         """
-        super().__init__(epsilon=epsilon, k_g=k_g, k_p=k_p)
+        super().__init__(epsilon=epsilon, k_g=k_g, k_p=k_p, cv_grout=cv_grout)
         self.r_in_in: float = r_in_in
         self.r_in_out: float = r_in_out
         self.r_out_in: float = r_out_in
@@ -53,6 +56,9 @@ class CoaxialPipe(_PipeData):
         self.R_ff: float = 0.
         self.R_fp: float = 0.
         self.k_p_out = k_p if k_p_out is None else k_p_out
+
+        self._volume_in: float = r_out_in ** 2 * np.pi - (r_in_out ** 2 - r_in_in ** 2) * np.pi
+        self._volume_out: float = r_out_out ** 2 * np.pi
 
     def calculate_convective_resistance(self, flow_data: _FlowData, fluid_data: _FluidData, **kwargs):
         """

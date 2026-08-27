@@ -18,7 +18,8 @@ class Turbocollector(MultipleUTube):
     """
 
     def __init__(self, k_g: float = None, r_in: float = None, r_out: float = None,
-                 D_s: float = None, number_of_pipes: int = None, groundwater_filled: bool = False):
+                 D_s: float = None, number_of_pipes: int = None, groundwater_filled: bool = False,
+                 cv_grout: float = 0.):
         """
 
         Parameters
@@ -35,9 +36,11 @@ class Turbocollector(MultipleUTube):
             Number of pipes [#] (single U-tube: 1, double U-tube:2)
         groundwater_filled : bool
             Filled with groundwater (overwrites the grout conductivity)
+        cv_grout
+            Volumetric heat capacity of the grout (required for the short-term effects) [J/(m³K)]
         """
         super().__init__(k_g=k_g, r_in=r_in, r_out=r_out, k_p=0.4, D_s=D_s, number_of_pipes=number_of_pipes,
-                         groundwater_filled=groundwater_filled)
+                         groundwater_filled=groundwater_filled, cv_grout=cv_grout)
 
     def calculate_convective_resistance(self, flow_data: _FlowData, fluid_data: _FluidData, **kwargs):
         """

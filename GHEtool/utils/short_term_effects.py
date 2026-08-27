@@ -3,18 +3,37 @@ from numba import njit
 
 
 @njit(cache=True, fastmath=True)
-def solve_rc_two_node(I, V, R1, R2, C1, C2, dt=3600, x0=(0, 0)):
+def solve_rc_two_node(I: np.ndarray, V: np.ndarray, R1: np.ndarray, R2: np.ndarray, C1: float, C2: float, dt=3600,
+                      x0=(0, 0)):
     """
-    Exact ZOH solution of the two-node RC ladder:
+    This function solves the second order RC ladder for the short-term effects in the borefield.
+
+    The exact equations used are:
         C1 dV1/dt = I - (V1-V2)/R1
         C2 dV2/dt = (V1-V2)/R1 - (V2-V)/R2
     R1, R2 vary per step (assumed constant within a step); C1, C2 are scalars.
     I, V, R1, R2 must be same-length float64 arrays.
 
+    Parameters
+    ----------
+    I : np.ndarray (float64)
+        Power per unit borehole length to the fluid [W]
+    V : np.ndarray (float64)
+        Temperature of the borehole wall [°C]
+    R1 : np.ndarray (float64)
+        Thermal resistance between the fluid and the grout [W/K]
+    R2 : np.ndarray (float64)
+        Thermal resistance between the grout and the borehole [W/K]
+    C1 : float
+        Thermal capacity of the fluid in one meter of borehole [J/K]
+    C2 : float
+        Thermal capacity of the grout in one meter of borehole [J/K]
     Returns
     -------
-    V1 : voltage at node 1
-    I2 : current through R2 into the voltage source, I2 = (V2 - V) / R2
+    V1 : np.ndarray (float64)
+        Fluid temperature [°C]
+    I2 : np.array (float64)
+        Power per unit borehole length delivered to the ground (I2 = (V2 - V) / R2)
     """
     n = I.shape[0]
     V1 = np.empty(n, dtype=np.float64)
