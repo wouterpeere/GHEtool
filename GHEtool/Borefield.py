@@ -22,7 +22,6 @@ from GHEtool.VariableClasses import CustomGFunction, load_custom_gfunction, GFun
     EERCombined
 from GHEtool.VariableClasses.LoadData import *
 from GHEtool.VariableClasses.LoadData import _LoadData, _LoadDataBuilding
-from GHEtool.VariableClasses.PipeData import _PipeData
 from GHEtool.VariableClasses.BaseClass import BaseClass, UnsolvableDueToTemperatureGradient, MaximumNumberOfIterations
 from GHEtool.VariableClasses.GroundData._GroundData import _GroundData
 from GHEtool.VariableClasses.FluidData._FluidData import _FluidData
@@ -199,6 +198,11 @@ class Borefield(BaseClass):
         """
         self._H = H
         self._borefield.H = np.full(self.number_of_boreholes, H)
+
+        if self.borehole._interp is not None:
+            self.borehole.remove_interp()
+            self.borehole.set_interpolator(H, self.D, self.r_b, self.ground_data.k_s(self.depth, self.D), self.depth,
+                                           self.number_of_boreholes)
 
         # the boreholes are equal in length
         self.gfunction_calculation_object.store_previous_values = \
@@ -642,6 +646,12 @@ class Borefield(BaseClass):
 
         # new ground data implies that a new g-function should be loaded
         self.custom_gfunction = None
+
+        if self.borehole._interp is not None:
+            self.borehole.remove_interp()
+            self.borehole.set_interpolator(self.H, self.D, self.r_b, self.ground_data.k_s(self.depth, self.D),
+                                           self.depth,
+                                           self.number_of_boreholes)
 
         # the stored gfunction data should be deleted
         self.gfunction_calculation_object.remove_previous_data()
@@ -1509,7 +1519,6 @@ class Borefield(BaseClass):
         Sized : bool
             True if the required borehole length also satisfies the other temperature constraint [m]
         """
-        # initiate iteration
         H_prev = 0
         H_prev2 = 0
 
@@ -1517,11 +1526,8 @@ class Borefield(BaseClass):
             self.H = 50
 
         if deep_sizing:
-            # set borefield to minimal borehole length
             self.H = 20
 
-        # Iterates as long as there is no convergence
-        # (convergence if difference between borehole length in iterations is smaller than THRESHOLD_BOREHOLE_LENGTH)
         i = 0
         Tmin = self.Tf_min
         Tmax = self.Tf_max
@@ -1539,15 +1545,19 @@ class Borefield(BaseClass):
 
             return tmin, tmax
 
+        # root-finding state: residual r > 0 means 'too short', r <= 0 means 'long enough'
+        last = None  # (H, r) of the previous evaluation
+        lo = None  # [H, r] largest length known to be too short
+        hi = None  # [H, r] smallest length known to be long enough
+        last_side = None  # which bracket side was updated last ('lo'/'hi'), for Illinois
+
         while not self._check_convergence(self.H, H_prev, i):
-            if H_prev != 0:
+            if deep_sizing and H_prev != 0:
+                # keep the original relaxation for the (robust, slow) deep sizing path
                 self.H = self.H * .5 + H_prev * 0.5
-            if hourly:
-                self._calculate_temperature_profile(self.H, hourly=True, sizing=True, Tmin=Tmin, Tmax=Tmax,
-                                                    first_last_year=True)
-            else:
-                self._calculate_temperature_profile(self.H, hourly=False, sizing=True, Tmin=Tmin, Tmax=Tmax,
-                                                    first_last_year=True)
+
+            self._calculate_temperature_profile(self.H, hourly=hourly, sizing=True, Tmin=Tmin, Tmax=Tmax,
+                                                first_last_year=True)
 
             if np.isclose(H_prev2, self.H):
                 self.H = max(H_prev, self.H)
@@ -1557,78 +1567,104 @@ class Borefield(BaseClass):
             H_prev = self.H
 
             if not deep_sizing:
-                if quadrant == 1:
+                if quadrant in (1, 2, 10):
                     # maximum temperature
-                    # convert back to required length
-                    slice = self.results.peak_injection[: 8760 if hourly else 12]
-                    idx = np.argmax(slice)
-                    max_val = slice[idx]
-                    Tmin, Tmax = correct_limits(
-                        self.load.hourly_net_resulting_injection_power[:8760][idx] if hourly else
-                        self.load.monthly_peak_injection_simulation_period[:12][idx], Tmin, Tmax, 'max')
-                    self.H = (max_val - self._Tg()) / (Tmax - self._Tg()) * H_prev
-                elif quadrant == 2:
-                    # maximum temperature
-                    # convert back to required length
-                    slice = self.results.peak_injection[-8760 if hourly else -12:]
-                    idx = np.argmax(slice)
-                    max_val = slice[idx]
-                    Tmin, Tmax = correct_limits(
-                        self.load.hourly_net_resulting_injection_power[-8760:][idx] if hourly else
-                        self.load.monthly_peak_injection_simulation_period[-12:][idx], Tmin, Tmax, 'max')
-                    self.H = (max_val - self._Tg()) / (Tmax - self._Tg()) * H_prev
-                elif quadrant == 3:
+                    if quadrant == 1:
+                        slice_ = self.results.peak_injection[: 8760 if hourly else 12]
+                        powers = self.load.hourly_net_resulting_injection_power[:8760] if hourly else \
+                            self.load.monthly_peak_injection_simulation_period[:12]
+                    elif quadrant == 2:
+                        slice_ = self.results.peak_injection[-8760 if hourly else -12:]
+                        powers = self.load.hourly_net_resulting_injection_power[-8760:] if hourly else \
+                            self.load.monthly_peak_injection_simulation_period[-12:]
+                    else:
+                        slice_ = self.results.peak_injection
+                        powers = self.load.hourly_net_resulting_injection_power if hourly else \
+                            self.load.monthly_peak_injection_simulation_period
+                    idx = np.argmax(slice_)
+                    val = slice_[idx]
+                    Tmin, Tmax = correct_limits(powers[idx], Tmin, Tmax, 'max')
+                    limit = Tmax
+                    r = val - limit
+                else:
                     # minimum temperature
-                    # convert back to required length
-                    slice = self.results.peak_extraction[: 8760 if hourly else 12]
-                    idx = np.argmin(slice)
-                    min_val = slice[idx]
-                    Tmin, Tmax = correct_limits(
-                        self.load.hourly_net_resulting_injection_power[:8760][idx] if hourly else
-                        (-1) * self.load.monthly_peak_extraction_simulation_period[:12][idx], Tmin, Tmax, 'min')
-                    self.H = (min_val - self._Tg()) / (Tmin - self._Tg()) * H_prev
-                elif quadrant == 4:
-                    # minimum temperature
-                    # convert back to required length
-                    slice = self.results.peak_extraction[-8760 if hourly else -12:]
-                    idx = np.argmin(slice)
-                    min_val = slice[idx]
-                    Tmin, Tmax = correct_limits(
-                        self.load.hourly_net_resulting_injection_power[-8760:][idx] if hourly else
-                        (-1) * self.load.monthly_peak_extraction_simulation_period[-12:][idx], Tmin, Tmax, 'min')
-                    self.H = (min_val - self._Tg()) / (Tmin - self._Tg()) * H_prev
-                elif quadrant == 10:
-                    # over all years
-                    # maximum temperature
-                    # convert back to required length
-                    slice = self.results.peak_injection
-                    idx = np.argmax(slice)
-                    max_val = slice[idx]
-                    Tmin, Tmax = correct_limits(
-                        self.load.hourly_net_resulting_injection_power[idx] if hourly else
-                        self.load.monthly_peak_injection_simulation_period[idx], Tmin, Tmax, 'max')
-                    self.H = (max_val - self._Tg()) / (Tmax - self._Tg()) * H_prev
-                elif quadrant == 20:
-                    # over all years
-                    # minimum temperature
-                    # convert back to required length
-                    slice = self.results.peak_extraction
-                    idx = np.argmin(slice)
-                    min_val = slice[idx]
-                    Tmin, Tmax = correct_limits(self.load.hourly_net_resulting_injection_power[idx] if hourly else
-                                                (-1) * self.load.monthly_peak_extraction_simulation_period[idx], Tmin,
-                                                Tmax,
-                                                'min')
-                    self.H = (min_val - self._Tg()) / (Tmin - self._Tg()) * H_prev
+                    if quadrant == 3:
+                        slice_ = self.results.peak_extraction[: 8760 if hourly else 12]
+                        powers = self.load.hourly_net_resulting_injection_power[:8760] if hourly else \
+                            (-1) * self.load.monthly_peak_extraction_simulation_period[:12]
+                    elif quadrant == 4:
+                        slice_ = self.results.peak_extraction[-8760 if hourly else -12:]
+                        powers = self.load.hourly_net_resulting_injection_power[-8760:] if hourly else \
+                            (-1) * self.load.monthly_peak_extraction_simulation_period[-12:]
+                    else:
+                        slice_ = self.results.peak_extraction
+                        powers = self.load.hourly_net_resulting_injection_power if hourly else \
+                            (-1) * self.load.monthly_peak_extraction_simulation_period
+                    idx = np.argmin(slice_)
+                    val = slice_[idx]
+                    Tmin, Tmax = correct_limits(powers[idx], Tmin, Tmax, 'min')
+                    limit = Tmin
+                    r = limit - val
+
+                Tg = self._Tg()
+                # proportional (model-based) update: (T - Tg) ~ 1/H
+                H_prop = (val - Tg) / (limit - Tg) * H_prev
+
+                # with a temperature gradient, the residual can have a minimum that never crosses zero.
+                # If it rises again while the field is still too short, there is no solution on this branch.
+                if self.ground_data.variable_Tg and hi is None and lo is not None and r > 0 \
+                        and H_prev > lo[0] and r >= lo[1]:
+                    return 0, False
+
+                # update bracket
+                if r > 0:
+                    if lo is None or H_prev > lo[0]:
+                        lo = [H_prev, r]
+                        side = 'lo'
+                    else:
+                        side = None
+                else:
+                    if hi is None or H_prev < hi[0]:
+                        hi = [H_prev, r]
+                        side = 'hi'
+                    else:  # pragma: no cover
+                        side = None
+
+                if last is None or r == last[1]:
+                    H_new = H_prop
+                else:
+                    # secant step in x = 1/H
+                    x0, x1 = 1 / last[0], 1 / H_prev
+                    x_new = x1 - r * (x1 - x0) / (r - last[1])
+                    H_new = 1 / x_new if x_new > 0 else H_prop
+                    if lo is None or hi is None:
+                        # no bracket yet: limit the secant step to a factor 2 (a flat residual gives huge jumps)
+                        H_new = min(max(H_new, 0.5 * H_prev), 2 * H_prev)
+
+                if lo is not None and hi is not None and not (lo[0] < H_new < hi[0]):
+                    # Illinois: if the same side was replaced twice in a row, halve the other side's residual
+                    if side is not None and side == last_side:
+                        if side == 'lo':
+                            hi[1] *= 0.5
+                        else:
+                            lo[1] *= 0.5
+                    xl, xh = 1 / lo[0], 1 / hi[0]
+                    H_new = 1 / (xh - hi[1] * (xh - xl) / (hi[1] - lo[1]))
+                if side is not None:
+                    last_side = side
+
+                last = (H_prev, r)
+                self.H = H_new
+                if 0 <= H_new < 1 and r <= 0:
+                    # this limit is not restrictive for any realistic borehole length; stop iterating
+                    break
             elif self.ground_data.variable_Tg:
-                # for when the temperature gradient is active and it is injection
                 self.H = self.calculate_next_depth_deep_sizing(H_prev)
-            if self.H < 0:
+            if not np.isfinite(self.H) or self.H < 0:
                 return 0, False
 
             i += 1
 
-        # calculate the relevant parameters for the sizing check
         if self._calculation_setup.size_based_on == 'average':
             min_temperatures = self.results.peak_extraction
             max_temperatures = self.results.peak_injection
@@ -1960,6 +1996,8 @@ class Borefield(BaseClass):
                                             simulation_period=self.load.simulation_period,
                                             power=power, temperature_borehole_wall=temperature_borehole_wall)
 
+            hourly_load = None
+
             if not hourly:
                 if not self.borehole.use_constant_Rb and isinstance(self.borehole.flow_data, (VariableHourlyFlowRate,
                                                                                               VariableHourlyMultiyearFlowRate)):
@@ -2044,7 +2082,6 @@ class Borefield(BaseClass):
                 # check for hourly data if this is requested
                 if not self.load._hourly:
                     raise ValueError("There is no hourly resolution available!")
-
                 hourly_load = self.load.hourly_net_resulting_injection_power
                 max_idx = (len(hourly_load) - 1) if (indices is None or len(indices) == 0) else np.max(indices)
 
@@ -2052,13 +2089,14 @@ class Borefield(BaseClass):
                     # convolution to get the hourly results
                     result_convolution = np.zeros_like(hourly_load, dtype=float)
 
-                    result_convolution[:max_idx + 1] = convolve(hourly_load[:max_idx + 1] * 1000, g_value_differences)[
-                        :max_idx + 1]
+                    result_convolution[:max_idx + 1] = convolve(hourly_load[:max_idx + 1] * 1000,
+                                                                g_value_differences[:max_idx + 1])[:max_idx + 1]
 
                     self._temp_results['result_convolution'] = result_convolution
-                    self._temp_results['hourly_load_prev'] = hourly_load.copy()
+                    self._temp_results['hourly_load_prev'] = hourly_load
                     self._temp_results['temperature_result'] = None
-                elif np.allclose(self._temp_results['hourly_load_prev'], hourly_load):
+
+                elif np.allclose(self._temp_results['hourly_load_prev'][:max_idx + 1], hourly_load[:max_idx + 1]):
                     pass
                 else:
                     mask = self._temp_results['hourly_load_prev'] != hourly_load
@@ -2069,17 +2107,17 @@ class Borefield(BaseClass):
                         first_idx = np.argmax(mask)
 
                     if first_idx < max_idx:
-                        # update only after this first index, since the first values do not change
-                        delta = (hourly_load[first_idx:max_idx + 1] - self._temp_results['hourly_load_prev'][
-                            first_idx:max_idx + 1]) * 1000
-                        if len(delta) == 0:  # pragma: no cover
-                            pass
-                        update = convolve(delta, g_value_differences)
+                        # update only after this first index, since the first values do not change.
+                        # The update must cover the whole tail: a load change at hour i affects the borehole
+                        # wall temperature of every later hour, also after max_idx. Truncating it at max_idx
+                        # while storing the full new load as hourly_load_prev loses these changes for good.
+                        delta = (hourly_load[first_idx:] - self._temp_results['hourly_load_prev'][first_idx:]) * 1000
+                        update = convolve(delta, g_value_differences[:len(delta)])
 
-                        self._temp_results['result_convolution'][first_idx:max_idx + 1] += update[
-                            :max_idx - first_idx + 1]
-                        self._temp_results['hourly_load_prev'] = hourly_load.copy()
-                        self._temp_results['temperature_result'] = None
+                        self._temp_results['result_convolution'][first_idx:] += update[:len(delta)]
+                        self._temp_results['hourly_load_prev'] = hourly_load
+                        # temperature_result is kept: only the hours in idx are recalculated below, the other
+                        # hours keep their previous fluid temperature instead of falling back to Tb (no Rb term).
 
                 # calculation the borehole wall temperature for every month i
                 Tb = (self._temp_results['result_convolution'] + kwargs.get('offset_convolution', 0)) / (
@@ -2092,7 +2130,7 @@ class Borefield(BaseClass):
                 if indices is not None and (not self.borehole.use_constant_Rb and
                                             not isinstance(self.borehole.flow_data, VariableHourlyFlowRate)):
                     if self._temp_results['temperature_result'] is None:
-                        self._temp_results['temperature_result'] = np.zeros_like(hourly_load, dtype=float)
+                        self._temp_results['temperature_result'] = Tb.copy()
 
                     if variable_efficiency and not (indices is None or len(indices) == 0):
                         # all indices are important up to the last one
@@ -2108,23 +2146,15 @@ class Borefield(BaseClass):
                     self._temp_results['temperature_result'] = Tb + hourly_load * 1000 * (
                             get_rb(results_temperature.peak_injection, Tmax,
                                    hourly_load, temperature_borehole_wall=Tb) / self.number_of_boreholes / H_var)
-
                 # reset other variables
                 results = ResultsHourly(borehole_wall_temp=Tb,
-                                        temperature_fluid=self._temp_results['temperature_result'].copy())
+                                        temperature_fluid=self._temp_results['temperature_result'].copy())  # .copy()
                 if sizing:
                     # do the same for extraction
                     results._Tf_extraction = Tb + hourly_load * 1000 * (
                             get_rb(results_temperature.peak_extraction, Tmin,
                                    hourly_load, temperature_borehole_wall=Tb) / self.number_of_boreholes / H_var)
-                if not self.borehole.use_constant_Rb:
-                    results._Tf_inlet, results._Tf_outlet = self.calculate_borefield_inlet_outlet_temperature(
-                        hourly_load, results.peak_injection, results.Tb, simulation_period=self.load.simulation_period)
-                    if sizing:
-                        results._Tf_extraction_inlet, results._Tf_extraction_outlet = self.calculate_borefield_inlet_outlet_temperature(
-                            hourly_load, results._Tf_extraction, results.Tb,
-                            simulation_period=self.load.simulation_period)
-            return results
+            return results, hourly_load
 
         def calculate_difference(
                 results_old: Union[ResultsMonthly, ResultsHourly], result_new: Union[ResultsMonthly, ResultsHourly],
@@ -2138,6 +2168,20 @@ class Borefield(BaseClass):
 
             return indices, injection_diff, extraction_diff
 
+        def update_results(results, hourly_load):
+            if not self.borehole.use_constant_Rb and isinstance(results, ResultsHourly):
+
+                Tf_inlet, Tf_outlet = self.calculate_borefield_inlet_outlet_temperature(
+                    hourly_load, results.peak_injection, results.Tb, simulation_period=self.load.simulation_period)
+
+                results._Tf_inlet, results._Tf_outlet = Tf_inlet, Tf_outlet
+
+                if sizing:
+                    results._Tf_extraction_inlet, results._Tf_extraction_outlet = self.calculate_borefield_inlet_outlet_temperature(
+                        hourly_load, results._Tf_extraction, results.Tb,
+                        simulation_period=self.load.simulation_period)
+            return results
+
         if isinstance(self.load, _LoadDataBuilding) or \
                 isinstance(self.borehole.fluid_data, TemperatureDependentFluidData):
             # when building load is given, the load should be updated after each temperature calculation.
@@ -2147,12 +2191,13 @@ class Borefield(BaseClass):
                 self.load.reset_results(Tmin, self.load.eer.threshold_temperature)
             else:
                 self.load.reset_results(Tmin, Tmax)
-            results_old = calculate_temperatures(H, hourly=hourly, indices=index_mask)
+            results_old, hourly_load = calculate_temperatures(H, hourly=hourly, indices=index_mask)
             self.load.set_results(results_old)
             if sizing and not variable_efficiency and self._calculation_setup.approximate_req_depth:
                 results = results_old
             else:
-                results = calculate_temperatures(H, hourly=hourly, results_temperature=results_old, indices=index_mask)
+                results, hourly_load = calculate_temperatures(H, hourly=hourly, results_temperature=results_old,
+                                                              indices=index_mask)
 
             # safety
             i = 0
@@ -2162,7 +2207,8 @@ class Borefield(BaseClass):
             while np.any(_differences) and i < self._calculation_setup.max_nb_of_iterations:
                 results_old = results
                 self.load.set_results(results)
-                results = calculate_temperatures(H, hourly=hourly, results_temperature=results, indices=_differences)
+                results, hourly_load = calculate_temperatures(H, hourly=hourly, results_temperature=results,
+                                                              indices=_differences)
                 i += 1
                 injection_old, extraction_old = injection_new, extraction_new
                 _differences, injection_new, extraction_new = calculate_difference(results_old, results,
@@ -2174,11 +2220,19 @@ class Borefield(BaseClass):
             else:
                 pass
                 # results = results_old.__avg__(results)
+            if hourly and i > 0 and not self.borehole.use_constant_Rb:
+                # The iterations above only recalculate the fluid temperature up to the last hour that changed.
+                # One final pass over all hours makes the returned profile consistent with the converged load.
+                self.load.set_results(results)
+                results, hourly_load = calculate_temperatures(H, hourly=hourly, results_temperature=results,
+                                                              indices=index_mask)
             self.results = results
             self.load.set_results(results)
+            self.results = update_results(self.results, hourly_load)
             return
 
-        self.results = calculate_temperatures(H, hourly=hourly)
+        self.results, hourly_load = calculate_temperatures(H, hourly=hourly)
+        self.results = update_results(self.results, hourly_load)
 
     def set_options_gfunction_calculation(self, options: dict) -> None:
         """

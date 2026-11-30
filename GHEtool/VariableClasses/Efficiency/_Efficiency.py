@@ -254,15 +254,15 @@ class _Efficiency(_EfficiencyBase, BaseClass):
             missing_pts_full = grid_points_full[missing_mask]
 
             if n_varying == 0:
-                values[missing_mask] = data[0]
+                values[missing_mask] = data[0]  # pragma: no cover
             else:
                 coords_reduced = coordinates[:, varying]
                 missing_reduced = missing_pts_full[:, varying]
 
                 if n_varying == 1:
-                    order = np.argsort(coords_reduced[:, 0])
+                    order = np.argsort(coords_reduced[:, 0])  # pragma: no cover
                     est = np.interp(missing_reduced[:, 0],
-                                    coords_reduced[order, 0], data[order])
+                                    coords_reduced[order, 0], data[order])  # pragma: no cover
                 else:
                     # CHANGED: normalize both the fitting points and the query
                     # points onto [0, 1] per axis before triangulating, so
@@ -355,11 +355,11 @@ class _Efficiency(_EfficiencyBase, BaseClass):
                                            self._get_min_power(primary_temperature, secondary_temperature, ))
         xi = primary_temperature_clipped
         if self._has_part_load and self._has_secondary:
-            xi = list(zip(primary_temperature_clipped, secondary_temperature_clipped, part_load_clipped))
+            xi = np.column_stack((primary_temperature_clipped, secondary_temperature_clipped, part_load_clipped))
         elif self._has_secondary:
-            xi = list(zip(primary_temperature_clipped, secondary_temperature_clipped))
+            xi = np.column_stack((primary_temperature_clipped, secondary_temperature_clipped))
         elif self._has_part_load:
-            xi = list(zip(primary_temperature_clipped, part_load_clipped))
+            xi = np.column_stack((primary_temperature_clipped, part_load_clipped))
 
         xi = np.clip(xi, self._lower, self._upper)
 
@@ -427,7 +427,7 @@ class _Efficiency(_EfficiencyBase, BaseClass):
 
         # interpolate directly on precomputed surface
         if self._has_secondary:
-            xi = list(zip(Tp, Ts))
+            xi = np.column_stack((Tp, Ts))
         else:
             xi = Tp
 

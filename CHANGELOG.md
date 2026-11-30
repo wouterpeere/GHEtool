@@ -5,31 +5,56 @@ our [project board](https://github.com/users/wouterpeere/projects/2) on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [2.4.2] - Unpublished
+## [2.4.3] - unpublished
+
+### Fixed
+
+- Add overshoot correction to regeneration method.
+- Fix overshoot in rule 2 and 3.
+
+## [2.4.2] - 2026-11-06
 
 ### Added
 
 - Function to get peak temperatures and baseload temperatures based on average, inlet or outlet.
-- Add pressure drop limitation to optimisation (issue #141).
+- Add regeneration (issue #328).
+- Add pressure drop limitation to optimisation (issue #441).
 - Add groundwater filled boreholes (issue #470).
 - Add class for non-modulating heat pumps (issue #476).
 - Added default secondary temperature to EER and COP class (issue #476).
 - Added _get_min_power to _Efficiency class (issue #476).
+- JANSEN powerwave coax (issue #485).
+- Ground temperature profile (issue #517).
 
 ### Changed
 
+- Change the monthly resampling of hourly loads to a reshape when all months are equal (thanks to samuelduchesne).
+- Change the L4 time vector creation to float32, since the float16 attempt always overflows.
+- Change the interpolation query points in the _Efficiency class to be built with np.column_stack.
+- Use Illinois-Secant algorithm for sizing methods.
+- Speed up optimise for balance algorithm (issue #385).
+- Add DHW to optimise for energy (issue #388).
+- MuoviELLIPSE borehole resistance ANN now runs in numpy (cached `.npz` weights). Drop torch, scikit-learn and joblib
+  from install_requires (issue #483).
 - Move calculate_borefield_inlet_outlet_temperature to Borehole class (issue #464).
 - Change implementation ConicalProbe for speed improvement (issue #472).
 - Change implementation of interpolation for _Efficiency class to cope with non-gridded data input (issue #472).
 - Change implementation of combine n heat pumps (issue #472).
 - Change implementation for conversion volume to weight percentage (issue #481).
+- MuoviELLIPSE borehole resistance ANN now runs in numpy (cached `.npz` weights). Drop torch, scikit-learn and joblib
+  from install_requires (issue #483).
 
 ### Fixed
 
-- Fix issue with pyparsing.tools (issue #460, thanks to helgakovacs).
+- Fix the paths in the methods test data so the sizing tests also run on macOS and Linux.
 - Fix problem in optimisation for power/balance.
+- Fix issue with size L4 method and linux systems.
+- Fix issue with pyparsing.tools (issue #460, thanks to helgakovacs).
 - Fix monthly temperature profile and variable flow rate (issue #462).
 - Fix problem with constant temperature difference and unphysical results (issue #466).
+- Fix hourly temperature profile with temperature-dependent efficiency or fluid properties: after a partial
+  convolution update, the fluid temperature fell back to the borehole wall temperature after the last changed hour
+  (thanks to Hermi941).
 
 ## [2.4.1] - 2026-06-15
 
@@ -544,6 +569,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - fixed bug in interpolation
+
+[2.4.2]: https://github.com/wouterpeere/GHEtool/compare/v2.4.1...v2.4.2
 
 [2.4.1]: https://github.com/wouterpeere/GHEtool/compare/v2.4.0...v2.4.1
 

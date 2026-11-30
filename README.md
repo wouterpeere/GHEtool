@@ -61,19 +61,15 @@ our [project board](https://github.com/users/wouterpeere/projects/2) to check ou
 
 ## Requirements
 
-This code is tested with Python 3.11, 3.12, 3.13 and 3.14 and requires the following libraries (the versions
-mentioned are the ones with which the code is tested)
+This code is tested with Python 3.12, 3.13 and 3.14 and requires the following libraries
 
 * matplotlib >= 3.9.2
-* numpy >= 1.26.4
+* numpy >= 2.0.0
 * pandas >= 1.4.3
 * pygfunction >= 2.3.1
-* scipy >= 1.8.1
-* secondarycoolantprops >= 1.1
+* scipy >= 1.18.1
+* secondarycoolantprops >= 1.5
 * optuna >= 3.6.1
-* joblib >= 1.5.3
-* torch >= 2.11.0
-* scikit-learn == 1.8.0
 
 For the tests
 
@@ -142,6 +138,7 @@ Within GHEtool, there are multiple ways of setting the ground data. Currently, y
   geothermal heat flux.
 * _GroundTemperatureGradient_: if you want to model your ground with a varying ground temperature due to a geothermal
   gradient.
+* _GroundLayeredTemperature_: if you want to work with a non-linear ground temperature.
 * You can also use multiple ground layers to define your ground model. Please take a look
   at [our example](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/multiple_ground_layers.html).
 
@@ -164,7 +161,7 @@ Concretely, the classes you can use are:
   design purposes, it is advised to use this with rather small borehole diameters of DN90. For more information, visit
   the [separatus website](https://separatus.ch/en/). An example in GHEtool can be
   found [here](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/separatus.html).
-* _Turbocollector_: The TurboCollector from Muovitech has internal fins which enhances the turbulent flow character
+* _TurboCollector_: The TurboCollector from Muovitech has internal fins which enhances the turbulent flow character
   at lower flow rates. Visit their website for more
   information [TurboCollector website](https://www.muovitech.com/group/?page=turbo). An example in GHEtool can be
   found [here](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/turbocollector.html).
@@ -175,6 +172,11 @@ Concretely, the classes you can use are:
   found [here](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/muoviellipse.html).
   Please note that it is possible to add your own pipe types by inheriting the attributes from the abstract _PipeData
   class.
+* _Powerwave coax_: The JANSEN powerwave coax is a coaxial heat exhanger from JANSEN with a corrugated design enhancing
+  the turbulence at lower flow rates. More information can be found on there
+  website [here](https://www.jansen.com/en/plastic-solutions/products/geothermal-energy/thermal-earth-probes/jansen-powerwave.html).
+  An example in GHEtool can be
+  found [here](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/powerwavecoax.html).
 
 #### Fluid data
 
@@ -277,8 +279,7 @@ atol and rtol is chosen when sizing. The options are:
 To show how all the pieces of GHEtool work together, below you can find a step-by-step example of how, traditionally,
 one would work with GHEtool.
 Start by importing all the relevant classes. In this case we are going to work with a ground model which assumes a
-constant ground temperature (e.g. from a TRT-test),
-and we will provide the load with a monthly resolution.
+constant ground temperature (e.g. from a TRT-test), and we will provide the load with a monthly resolution.
 
 ```Python
 from GHEtool import Borefield, GroundConstantTemperature, MonthlyGeothermalLoadAbsolute
@@ -388,7 +389,7 @@ Please do contact us at [info@ghetool.eu](mailto:info@ghetool.eu).
 
 Please cite GHEtool using the JOSS paper.
 
-Peere, W., Blanke, T.(2022). GHEtool: An open-source tool for borefield sizing in Python. _Journal of Open Source
+Peere, W., Blanke, T. (2022). GHEtool: An open-source tool for borefield sizing in Python. _Journal of Open Source
 Software, 7_(76), 4406, https://doi.org/10.21105/joss.04406
 
 For more information on how to cite GHEtool, please visit the ReadTheDocs
@@ -397,6 +398,10 @@ at [https://ghetool.readthedocs.io/en/latest/](https://ghetool.readthedocs.io/en
 ## References
 
 ### Development of GHEtool
+
+Peere, W. (2027). Towards a more accurate design of borefields: using variable fluid properties, flow rate and heat pump
+efficiency. In Proceedings of GeoTHERM 2026.
+Offenburg (Germany), 26-27 February 2026. [paper submitted]
 
 Peere, W. (2025). Integrating Temperature and Part-Load Dependent COP in Shallow Geothermal Borefield Design. In
 _Proceedings of German Geothermal Congress DGK 2025_. Frankfurt (Germany), 18-20 November 2025.

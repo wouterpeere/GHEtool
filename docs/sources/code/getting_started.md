@@ -2,19 +2,15 @@
 
 ## Requirements
 
-This code is tested with Python 3.11, 3.12, 3.13 and 3.14 and requires the following libraries (the versions
-mentioned are the ones with which the code is tested)
+This code is tested with Python 3.12, 3.13 and 3.14 and requires the following libraries
 
 * matplotlib >= 3.9.2
-* numpy >= 1.26.4
+* numpy >= 2.0.0
 * pandas >= 1.4.3
 * pygfunction >= 2.3.1
-* scipy >= 1.8.1
-* secondarycoolantprops >= 1.1
+* scipy >= 1.18.1
+* secondarycoolantprops >= 1.5
 * optuna >= 3.6.1
-* joblib >= 1.5.3
-* torch >= 2.11.0
-* scikit-learn == 1.8.0
 
 For the tests
 
@@ -82,7 +78,7 @@ Within GHEtool, there are multiple ways of setting the ground data. Currently, y
   geothermal heat flux.
 * _GroundTemperatureGradient_: if you want to model your ground with a varying ground temperature due to a geothermal
   gradient.
-
+* _GroundLayeredTemperature_: if you want to work with a non-linear ground temperature.
 * You can also use multiple ground layers to define your ground model. Please take a look
   at [our example](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/multiple_ground_layers.html).
 
@@ -116,6 +112,11 @@ Concretely, the classes you can use are:
   found [here](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/muoviellipse.html).
   Please note that it is possible to add your own pipe types by inheriting the attributes from the abstract _PipeData
   class.
+* _Powerwave coax_: The JANSEN powerwave coax is a coaxial heat exhanger from JANSEN with a corrugated design enhancing
+  the turbulence at lower flow rates. More information can be found on there
+  website [here](https://www.jansen.com/en/plastic-solutions/products/geothermal-energy/thermal-earth-probes/jansen-powerwave.html).
+  An example in GHEtool can be
+  found [here](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/powerwavecoax.html).
 
 Please note that it is possible to add your own pipe types by inheriting the attributes from the abstract _PipeData
 class.

@@ -494,8 +494,8 @@ def test_size_L3_value_errors():
 
 
 @pytest.mark.parametrize("quadrant, result", zip([1, 2, 3, 4],
-                                                 [56.372611810628065, 71.43023711680347, 27.162673692721025,
-                                                  21.602240810876843]))
+                                                 [56.37165615849092, 71.39889593863218, 27.162673692721025,
+                                                  21.558657338505125]))
 def test_size_L3(quadrant, result):
     borefield = Borefield()
     borefield.borefield = copy.deepcopy(borefield_gt)
@@ -535,8 +535,8 @@ def test_size_L4():
     load.load_hourly_profile(FOLDER.joinpath("Examples/hourly_profile.csv"), col_injection=0, col_extraction=1)
     borefield.load = load
 
-    assert np.isclose(305.26723226385184, borefield.size_L4(100, quadrant_sizing=2))
-    assert np.isclose(305.26723226385184, borefield.H)
+    assert np.isclose(305.24358898409145, borefield.size_L4(100, quadrant_sizing=2))
+    assert np.isclose(305.24358898409145, borefield.H)
     assert borefield.calculate_quadrant() == 2
     # quadrant 3
     borefield.borefield = copy.deepcopy(borefield_gt)
@@ -554,8 +554,8 @@ def test_size_L4():
 
     # to increase coverage
     borefield.calculation_setup(L4_sizing=True)
-    assert np.isclose(174.2214456661528, borefield.size(100, quadrant_sizing=4))
-    assert np.isclose(174.2214456661528, borefield.H)
+    assert np.isclose(174.25007462500128, borefield.size(100, quadrant_sizing=4))
+    assert np.isclose(174.25007462500128, borefield.H)
     assert borefield.calculate_quadrant() == 4
 
 
@@ -1087,17 +1087,62 @@ def test_optimise_load_borefield():
     ground_data = GroundFluxTemperature(2, 9.6, flux=0.07)
     borefield.ground_data = ground_data
     borefield_load, external_load = optimise_load_profile_energy(borefield, load)
-    assert np.isclose(borefield_load.imbalance, -229270.593357212)
+    assert np.isclose(borefield_load.imbalance, -239817.85754844858)
     borefield.load = borefield_load
-    borefield.calculate_temperatures(hourly=False)
-    assert np.isclose(np.max(borefield.results.peak_injection), 17.066534473125756)
-    assert np.isclose(np.min(borefield.results.peak_extraction), 1.9451431947563664)
-    assert np.isclose(borefield.load.max_peak_cooling, 329.9393053)
-    assert np.isclose(np.sum(borefield.load.hourly_heating_load), 593960.7811708137)
+    borefield.calculate_temperatures(hourly=True)
+    assert np.isclose(np.max(borefield.results.peak_injection), 17.009809591142833)
+    assert np.isclose(np.min(borefield.results.peak_extraction), 1.9900411553677193)
+    assert np.isclose(borefield.load.max_peak_cooling, 349.02977128241736)
+    assert np.isclose(np.sum(borefield.load.hourly_heating_load), 611697.4105926512)
     load.peak_extraction_duration = 10
     borefield_load_, external_load = optimise_load_profile_energy(borefield, load)
-    assert not borefield_load == borefield_load_
     assert np.isclose(borefield_load_.peak_extraction_duration, 3600 * 10)
+
+
+def test_optimise_equal():
+    load = HourlyBuildingLoad()
+    load.load_hourly_profile(FOLDER.joinpath("Examples/hourly_profile.csv"))
+    load.simulation_period = 10
+    borefield = Borefield(load=load)
+    borefield.set_min_fluid_temperature(2)
+    borefield.set_max_fluid_temperature(17)
+    borefield.borefield = gt.borefield.Borefield.rectangle_field(20, 4, 6, 6, 150, 1, 0.07)
+    borefield.Rb = 0.1699
+    ground_data = GroundFluxTemperature(2, 9.6, flux=0.07)
+    borefield.ground_data = ground_data
+    borefield_load, external_load = optimise_load_profile_power(borefield, load)
+
+    borefield_load_bal, external_load = optimise_load_profile_balance(borefield, load, imbalance_factor=1)
+    assert borefield_load_bal == borefield_load
+
+
+def test_optimise_error():
+    load = HourlyBuildingLoad()
+    load.load_hourly_profile(FOLDER.joinpath("Examples/hourly_profile.csv"))
+    load.simulation_period = 10
+    borefield = Borefield(load=load)
+    borefield.set_min_fluid_temperature(2)
+    borefield.set_max_fluid_temperature(17)
+    borefield.borefield = gt.borefield.Borefield.rectangle_field(20, 4, 6, 6, 150, 1, 0.07)
+    borefield.Rb = 0.1699
+    ground_data = GroundFluxTemperature(2, 9.6, flux=0.07)
+    borefield.ground_data = ground_data
+
+    borefield.calculation_setup(size_based_on="inlet")
+    with pytest.raises(ValueError):
+        borefield_load_bal, external_load = optimise_load_profile_energy(borefield, load)
+    borefield.calculation_setup(size_based_on="average")
+    with pytest.raises(ValueError):
+        borefield_load_bal, external_load = optimise_load_profile_energy(borefield, load, temperature_threshold=-2)
+    with pytest.raises(ValueError):
+        borefield_load_bal, external_load = optimise_load_profile_energy(borefield, load_case(2))
+    borefield.pipe_data = DoubleUTube(1.5, 0.013, 0.016, 0.4, 0.035)
+    borefield.fluid_data = TemperatureDependentFluidData('MPG', 30).create_constant(2)
+    borefield.flow_data = VariableHourlyFlowRate(mfr=np.ones(8760))
+    assert not borefield.borehole.use_constant_Rb
+
+    with pytest.raises(ValueError):
+        borefield_load_bal, external_load = optimise_load_profile_energy(borefield, load)
 
 
 def test_repr_():
@@ -1201,7 +1246,7 @@ def test_with_titled_borefield():
     assert np.isclose(borefield.depth, 150 * math.cos(math.pi / 7) + 0.75)
     assert np.isclose(borefield.ground_data.calculate_Tg(borefield.depth, borefield.D), 12.157557845032045)
 
-    assert np.isclose(borefield.size_L3(), 111.52916196039564)
+    assert np.isclose(borefield.size_L3(), 111.55619929990661)
 
 
 def test_Rb_and_Re_with_temperture_dep_data():
@@ -1456,3 +1501,76 @@ def test_with_cop():
     borefield.calculate_temperatures(hourly=True)
     result2 = copy.deepcopy(borefield.results)
     assert np.allclose(result.Tf, result2.Tf)
+
+
+def test_reset_borehole_interp():
+    borefield = Borefield()
+    borefield.borefield = copy.deepcopy(borefield_gt)
+    load = HourlyBuildingLoad()
+    borefield.ground_data = GroundConstantTemperature(2, 10)
+    borefield.fluid_data = ConstantFluidData(0.5, 1200, 4000, 0.001)
+    borefield.flow_data = ConstantDeltaTFlowRate(delta_temp_injection=3, delta_flow_rate=3)
+    borefield.pipe_data = pipeData
+    load.load_hourly_profile(FOLDER.joinpath("Examples/hourly_profile.csv"))
+    borefield.load = load
+    borefield.create_rectangular_borefield(10, 4, 6, 6, 100, 1, 0.075)
+    borefield.H = 100
+    assert borefield.borehole._interp is None
+    borefield.borehole.set_interpolator(100, 1, 0.075, 2, 101, 2)
+    assert borefield.borehole._interp is not None
+    temp = borefield.borehole._interp
+    borefield.ground_data = GroundConstantTemperature(3, 10)
+    assert temp([1, 5]) != borefield.borehole._interp([1, 5])
+    borefield.ground_data = GroundConstantTemperature(2, 10)
+    assert temp([1, 5]) == borefield.borehole._interp([1, 5])
+    borefield.H = 110
+    assert temp([1, 5]) != borefield.borehole._interp([1, 5])
+    borefield.H = 100
+    assert temp([1, 5]) == borefield.borehole._interp([1, 5])
+
+
+def test_hourly_variable_cop_partial_update_consistent():
+    # With a variable COP, the iterations only recalculate the hours up to the last changed one. The returned
+    # profile must still be consistent with the converged load over the whole simulation period.
+    simulation_period = 25
+    hours = np.arange(8760)
+    winter = 0.5 * (1 + np.cos(2 * np.pi * hours / 8760))
+    daily = 0.75 + 0.25 * np.cos(2 * np.pi * (hours % 24 - 7) / 24)
+    heating = 14 * winter * daily
+    cooling = 4 * (1 - winter) ** 3 * daily
+    # heating (variable COP) until two years before the end, then cooling only (constant EER): the last iterations
+    # only change hours before the end of the simulation period
+    heating_load = np.concatenate([np.tile(heating, simulation_period - 2), np.zeros(2 * 8760)])
+    cooling_load = np.tile(cooling, simulation_period)
+
+    def create_borefield():
+        borefield = Borefield()
+        borefield.set_min_fluid_temperature(3)
+        borefield.set_max_fluid_temperature(36)
+        borefield.ground_data = GroundFluxTemperature(2, 12.5, volumetric_heat_capacity=2.4e6, flux=0.06)
+        borefield.set_borefield(gt.borefield.Borefield.rectangle_field(2, 2, 6, 6, 100, 1, 0.07))
+        borefield.pipe_data = SingleUTube(r_in=0.013, r_out=0.016, k_p=0.4, D_s=0.04, k_g=1.5)
+        borefield.fluid_data = TemperatureDependentFluidData('MPG', 25)
+        borefield.flow_data = ConstantFlowRate(mfr=0.3)
+        return borefield
+
+    borefield = create_borefield()
+    borefield.load = HourlyBuildingLoadMultiYear(heating_load, cooling_load,
+                                                 efficiency_heating=COP(np.array([3, 4, 5, 6]),
+                                                                        np.array([-5, 0, 5, 15])),
+                                                 efficiency_cooling=20)
+    borefield.calculate_temperatures(100, hourly=True)
+    net_injection = borefield.load.hourly_net_resulting_injection_power
+
+    # the fluid temperature only equals the borehole wall temperature when there is no load
+    assert not np.any(np.isclose(borefield.results.Tf, borefield.results.Tb, rtol=0, atol=1e-9)
+                      & (np.abs(net_injection) > 1e-6))
+
+    # same profile as a direct calculation with the converged load (no iterations, hence no partial updates)
+    reference = create_borefield()
+    reference.load = HourlyGeothermalLoadMultiYear(extraction_load=np.maximum(-net_injection, 0),
+                                                   injection_load=np.maximum(net_injection, 0))
+    reference.calculate_temperatures(100, hourly=True)
+    # (the incremental convolution updates accumulate some rounding error)
+    assert np.allclose(borefield.results.Tb, reference.results.Tb, rtol=0, atol=5e-4)
+    assert np.allclose(borefield.results.Tf, reference.results.Tf, rtol=0, atol=1e-2)

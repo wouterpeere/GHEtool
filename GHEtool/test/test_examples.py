@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from GHEtool import *
+from GHEtool.Examples.regeneration import office
 
 
 def test_main_functionalities(monkeypatch):
@@ -54,23 +55,23 @@ def test_sizing_with_building_load(monkeypatch):
     from GHEtool.Examples.sizing_with_building_load import size_with_scop, \
         size_with_variable_ground_temperature, \
         size_with_part_load_data
-    assert np.allclose(size_with_scop(), (95.94350214711557, 4.072466974615784))
-    assert np.allclose(size_with_variable_ground_temperature(), (94.91607600186884, 4.140667366915088))
-    assert np.allclose(size_with_part_load_data(), (97.40386192373523, 4.633234909628379))
+    assert np.allclose(size_with_scop(), (96.21302266398935, 4.072466974615784))
+    assert np.allclose(size_with_variable_ground_temperature(), (95.08395079598984, 4.140799927138501))
+    assert np.allclose(size_with_part_load_data(), (97.53565571535597, 4.6334444989071955))
 
 
 def test_sizing_with_building_load_hourly(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
     from GHEtool.Examples.sizing_with_building_load_hourly import L3_sizing, L4_sizing
-    assert np.allclose(L3_sizing(), (128.0601612984388, 6.292983056938187))
-    assert np.allclose(L4_sizing(), (153.81812162652483, 6.387522978931683))
+    assert np.allclose(L3_sizing(), (128.11933240130304, 6.293090881795723))
+    assert np.allclose(L4_sizing(), (153.87150862466703, 6.387735092459896))
 
 
 def test_sizing_with_building_load_hourly_limit(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
     from GHEtool.Examples.sizing_with_building_load_hourly_limit import L3_sizing, L4_sizing
-    assert np.allclose(L3_sizing(), 111.90952430960704)
-    assert np.allclose(L4_sizing(), (144.0530102876856, 5.016673877768159))
+    assert np.allclose(L3_sizing(), 111.9601137626077)
+    assert np.allclose(L4_sizing(), (144.1269120380306, 5.016812406022142))
 
 
 def test_combined_active_and_passive_cooling(monkeypatch):
@@ -86,6 +87,18 @@ def test_separatus(monkeypatch):
     design_with_single_U()
     design_with_double_U()
     design_with_separatus()
+
+
+def test_powerwave_coax(monkeypatch):
+    monkeypatch.setattr(plt, 'show', lambda: None)
+    from GHEtool.Examples.powerwave_coax import potsdam, potsdam2, potsdam3, create_graphs, realistic_case, \
+        realistic_case2
+    potsdam()
+    potsdam2()
+    potsdam3()
+    create_graphs()
+    realistic_case()
+    realistic_case2()
 
 
 def test_tilted(monkeypatch):
@@ -145,3 +158,12 @@ def test_groundwater_filled_borehole(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
     from GHEtool.Examples.groundwater_filled_boreholes import graphs
     graphs()
+
+
+def test_regeneration(monkeypatch):
+    monkeypatch.setattr(plt, 'show', lambda: None)
+    from GHEtool.Examples.regeneration import auditorium, auditorium_variation, office, residential
+    auditorium()
+    auditorium_variation()
+    office()
+    residential()

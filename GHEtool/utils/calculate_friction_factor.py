@@ -180,13 +180,17 @@ def calculate_convective_resistance(flow_data: _FlowData, fluid_data: _FluidData
     References
     ----------
     .. [#Gnielinksi2013] Gnielinski, V. (2013). On heat transfer in tubes.
-        International Journal of Heat and Mass Transfer, 63, 134–140.
-        https://doi.org/10.1016/j.ijheatmasstransfer.2013.04.015
+            International Journal of Heat and Mass Transfer, 63, 134–140.
+            https://doi.org/10.1016/j.ijheatmasstransfer.2013.04.015
     """
     low_re = 2300.0
     high_re = 4000.0
 
-    m_dot = np.atleast_1d(np.asarray(flow_data.mfr_borehole(**kwargs, fluid_data=fluid_data), dtype=np.float64))
+    if 'mfr_borehole' in kwargs:
+        m_dot = kwargs['mfr_borehole']
+    else:
+        m_dot = np.atleast_1d(
+            np.asarray(flow_data.mfr_borehole(**kwargs, fluid_data=fluid_data), dtype=np.float64))
 
     # Reynolds number
     re = 4.0 * m_dot / (fluid_data.mu(**kwargs) * np.pi * r_in * 2) / nb_of_pipes
