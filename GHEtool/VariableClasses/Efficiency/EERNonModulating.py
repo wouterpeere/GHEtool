@@ -45,7 +45,7 @@ class EERNonModulating:
     def __init__(self, temp_cond: np.ndarray, temp_eva: np.ndarray, power: np.ndarray, efficiency: np.ndarray,
                  min_temperature_lift: float = 20, min_condenser_temperature: float = 20,
                  max_condenser_temperature: float = 60,
-                 default_evaporator_temperature: float = 33.5) -> None:
+                 default_evaporator_temperature: Union[float | np.ndarray] = 33.5) -> None:
         """
         Create an efficiency correlation based on the temperature lift.
 
@@ -65,7 +65,7 @@ class EERNonModulating:
             The lowest (average) temperature the heat pump can deliver at the condenser [°C]
         max_condenser_temperature : float
             The highest (average) temperature the heat pump can deliver at the condenser [°C]
-        default_evaporator_temperature : float
+        default_evaporator_temperature : float or np.ndarray
             The default average condenser temperature [°C]
 
         Raises
@@ -181,7 +181,7 @@ class EERNonModulating:
         if secondary_temperature is None:
             _secondary_temperature = self._secondary_temp
 
-        # Ensure a minimum temperature lift of 25 K
+        # Ensure a minimum temperature lift
         primary_temperature = np.maximum(primary_temperature, _secondary_temperature + self._min_lift)
 
         # Make sure the temperatures are within the working range of the heat pump
