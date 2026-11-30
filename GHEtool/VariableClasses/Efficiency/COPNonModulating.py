@@ -158,7 +158,7 @@ class COPNonModulating:
     def _get_efficiency(self,
                         primary_temperature: Union[float, np.ndarray],
                         secondary_temperature: Union[float, np.ndarray] = None,
-                        power: Union[float, np.ndarray] = None) -> np.ndarray:
+                        power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
         """
         This function calculates the efficiency, with the help of the correlations it created.
 
@@ -179,7 +179,10 @@ class COPNonModulating:
         _secondary_temperature = copy.copy(secondary_temperature)
 
         if secondary_temperature is None:
-            _secondary_temperature = self._secondary_temp
+            if isinstance(self._secondary_temp, (np.ndarray, list)):
+                _secondary_temperature = np.squeeze(self._secondary_temp[kwargs.get('indices')])
+            else:
+                _secondary_temperature = self._secondary_temp
 
         # Ensure a minimum temperature lift of x K
         _secondary_temperature = np.maximum(_secondary_temperature, primary_temperature + self._min_lift)
@@ -213,7 +216,10 @@ class COPNonModulating:
             np.ndarray or float
         """
         if secondary_temperature is None:
-            secondary_temperature = self._secondary_temp
+            if isinstance(self._secondary_temp, (np.ndarray, list)):
+                _secondary_temperature = np.squeeze(self._secondary_temp[kwargs.get('indices')])
+            else:
+                _secondary_temperature = self._secondary_temp
         secondary_temperature = self._fit_within_range(copy.copy(secondary_temperature))
 
         primary_arr, secondary_arr = np.broadcast_arrays(

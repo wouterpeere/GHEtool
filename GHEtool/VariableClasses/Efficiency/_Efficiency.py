@@ -286,7 +286,7 @@ class _Efficiency(_EfficiencyBase, BaseClass):
     def _get_efficiency(self,
                         primary_temperature: Union[float, np.ndarray],
                         secondary_temperature: Union[float, np.ndarray] = None,
-                        power: Union[float, np.ndarray] = None) -> np.ndarray:
+                        power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
         """
         This function calculates the efficiency. This function uses interpolation and sets the out-of-bound values
         to the nearest value in the dataset. This function does hence not extrapolate.
@@ -331,7 +331,10 @@ class _Efficiency(_EfficiencyBase, BaseClass):
                 np.full(_max_length, secondary_temperature) if isinstance(secondary_temperature,
                                                                           (float, int)) else secondary_temperature)
         elif self._default_secondary_temperature is not None:
-            secondary_temperature = np.full(_max_length, self._default_secondary_temperature)
+            if isinstance(self._default_secondary_temperature, (np.ndarray, list)):
+                secondary_temperature = np.squeeze(self._default_secondary_temperature[kwargs.get('indices')])
+            else:
+                secondary_temperature = np.full(_max_length, self._default_secondary_temperature)
 
         power = np.array(np.full(_max_length, power) if isinstance(power, (float, int)) else power)
 
@@ -349,10 +352,10 @@ class _Efficiency(_EfficiencyBase, BaseClass):
 
             # make sure it stays below the maximum available power
             part_load_clipped = np.minimum(part_load_clipped,
-                                           self._get_max_power(primary_temperature, secondary_temperature))
+                                           self._get_max_power(primary_temperature, secondary_temperature, **kwargs))
             # make sure it stays above the minimum available power
             part_load_clipped = np.maximum(part_load_clipped,
-                                           self._get_min_power(primary_temperature, secondary_temperature, ))
+                                           self._get_min_power(primary_temperature, secondary_temperature, **kwargs))
         xi = primary_temperature_clipped
         if self._has_part_load and self._has_secondary:
             xi = np.column_stack((primary_temperature_clipped, secondary_temperature_clipped, part_load_clipped))
@@ -412,7 +415,10 @@ class _Efficiency(_EfficiencyBase, BaseClass):
                 if self._default_secondary_temperature is None:
                     raise ValueError("Secondary temperature is required.")
                 else:
-                    secondary_temperature = self._default_secondary_temperature
+                    if isinstance(self._default_secondary_temperature, (np.ndarray, list)):
+                        secondary_temperature = np.squeeze(self._default_secondary_temperature[kwargs.get('indices')])
+                    else:
+                        secondary_temperature = self._default_secondary_temperature
 
             Ts = np.array(
                 np.full(_max_length, secondary_temperature)

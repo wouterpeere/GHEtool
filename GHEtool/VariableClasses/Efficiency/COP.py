@@ -55,7 +55,7 @@ class COP(_Efficiency):
     def get_COP(self,
                 primary_temperature: Union[float, np.ndarray],
                 secondary_temperature: Union[float, np.ndarray] = None,
-                power: Union[float, np.ndarray] = None) -> np.ndarray:
+                power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
         """
         This function calculates the COP. This function uses a linear interpolation and sets the out-of-bound values
         to the nearest value in the dataset. This function does hence not extrapolate.
@@ -79,7 +79,7 @@ class COP(_Efficiency):
         COP
             np.ndarray
         """
-        return self._get_efficiency(primary_temperature, secondary_temperature, power)
+        return self._get_efficiency(primary_temperature, secondary_temperature, power, **kwargs)
 
     def get_SCOP(self,
                  power: np.ndarray,

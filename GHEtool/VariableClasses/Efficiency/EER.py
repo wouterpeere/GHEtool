@@ -80,7 +80,7 @@ class EER(_Efficiency):
         EER
             np.ndarray
         """
-        return self._get_efficiency(primary_temperature, secondary_temperature, power)
+        return self._get_efficiency(primary_temperature, secondary_temperature, power, **kwargs)
 
     def get_SEER(self,
                  power: np.ndarray,

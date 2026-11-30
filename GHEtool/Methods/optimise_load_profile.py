@@ -1112,7 +1112,7 @@ def optimise_load_profile_energy(
             return fluid_temperature_average + delta_temperature / 2
         return fluid_temperature_average - delta_temperature / 2
 
-    def calculate_conversion_factors(hours: slice, fluid_temperature_average: np.ndarray) -> tuple:
+    def calculate_conversion_factors(hours: slice, fluid_temperature_average: np.ndarray, indices: None) -> tuple:
         """
         This function calculates the factors to convert the secondary (building) load to the primary (ground) load
         for a range of hours, together with the building load that can actually be delivered by the heat pump.
@@ -1134,27 +1134,29 @@ def optimise_load_profile_energy(
         heating, cooling, dhw = heating_load[hours], cooling_load[hours], dhw_load[hours]
         months = month_indices[hours]
         factor_heating = 1 - 1 / np.asarray(
-            cop_heating.get_COP(fluid_temperature_average, power=np.nan_to_num(heating)))
-        factor_dhw = 1 - 1 / np.asarray(cop_dhw.get_COP(fluid_temperature_average, power=np.nan_to_num(dhw)))
+            cop_heating.get_COP(fluid_temperature_average, power=np.nan_to_num(heating), indices=indices))
+        factor_dhw = 1 - 1 / np.asarray(
+            cop_dhw.get_COP(fluid_temperature_average, power=np.nan_to_num(dhw), indices=indices))
         factor_cooling = 1 + 1 / np.asarray(
-            eer_cooling.get_EER(fluid_temperature_average, power=np.nan_to_num(cooling), month_indices=months))
+            eer_cooling.get_EER(fluid_temperature_average, power=np.nan_to_num(cooling), month_indices=months,
+                                indices=indices))
         factor_heating, factor_dhw, factor_cooling = (np.broadcast_to(factor, heating.shape).astype(float)
                                                       for factor in (factor_heating, factor_dhw, factor_cooling))
         if limit_to_max_heat_pump_power:  # pragma: no cover
             if not isinstance(cop_heating, SCOP):
-                heating = np.minimum(heating, cop_heating._get_max_power(fluid_temperature_average))
+                heating = np.minimum(heating, cop_heating._get_max_power(fluid_temperature_average, indices=indices))
             if not isinstance(cop_dhw, SCOP):
-                dhw = np.minimum(dhw, cop_dhw._get_max_power(fluid_temperature_average))
+                dhw = np.minimum(dhw, cop_dhw._get_max_power(fluid_temperature_average, indices=indices))
             if not isinstance(eer_cooling, SEER):
                 cooling = np.minimum(cooling, eer_cooling._get_max_power(fluid_temperature_average,
-                                                                         month_indices=months))
+                                                                         month_indices=months, indices=indices))
         return factor_heating, factor_dhw, factor_cooling, heating, dhw, cooling
 
     ground_temperature = borefield._Tg(borehole_length)
     if constant_delta_t:
         # fix the minimum flow rate based on the peak of the original ground load
         factor_heating, factor_dhw, factor_cooling, available_heating, available_dhw, available_cooling = \
-            calculate_conversion_factors(slice(None), np.full(len(heating_load), ground_temperature))
+            calculate_conversion_factors(slice(None), np.full(len(heating_load), ground_temperature), indices=None)
         ground_power_estimate = (available_cooling * factor_cooling - available_heating * factor_heating
                                  - available_dhw * factor_dhw) * 1000
         minimum_mass_flow_borefield = flow_data._min_flow_percentage / 100 * np.max(
@@ -1290,7 +1292,7 @@ def optimise_load_profile_energy(
             # temperatures for the window, iterate for temperature dependent efficiencies and Rb
             for _ in range(3 if variable_efficiency else 2):
                 factor_heating, factor_dhw, factor_cooling, available_heating, available_dhw, available_cooling = \
-                    calculate_conversion_factors(window, fluid_temperature_average)
+                    calculate_conversion_factors(window, fluid_temperature_average, indices=window)
                 ground_power[window] = (available_cooling * factor_cooling - available_heating * factor_heating
                                         - available_dhw * factor_dhw) * 1000
                 convolution_window = convolve(ground_power[window], g_value_differences[:window_length])[:window_length]
