@@ -18,7 +18,7 @@ class COP(_Efficiency):
                  secondary: bool = False,
                  reference_nominal_power: float = None,
                  nominal_power: float = None,
-                 default_secondary_temperature: Union[float | np.ndarray] = None):
+                 default_secondary_temperature: Union[float, np.ndarray] = None):
         """
 
         Parameters

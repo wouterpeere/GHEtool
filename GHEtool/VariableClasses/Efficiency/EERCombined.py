@@ -87,7 +87,7 @@ class EERCombined:
                 primary_temperature: Union[float, np.ndarray],
                 secondary_temperature: Union[float, np.ndarray] = None,
                 power: Union[float, np.ndarray] = None,
-                month_indices: Union[float, np.ndarray] = None) -> Union[np.ndarray, float]:
+                month_indices: Union[float, np.ndarray] = None, **kwargs) -> Union[np.ndarray, float]:
         """
         This function calculates the EER. This function uses a linear interpolation and sets the out-of-bound values
         to the nearest value in the dataset. This function does hence not extrapolate.
@@ -129,12 +129,15 @@ class EERCombined:
                 active_cooling_bool = month_indices in self.months_active_cooling
 
             if active_cooling_bool:
-                return self.efficiency_active_cooling.get_EER(primary_temperature, secondary_temperature, power)
-            return self.efficiency_passive_cooling.get_EER(primary_temperature, secondary_temperature, power)
+                return self.efficiency_active_cooling.get_EER(primary_temperature, secondary_temperature, power,
+                                                              **kwargs)
+            return self.efficiency_passive_cooling.get_EER(primary_temperature, secondary_temperature, power, **kwargs)
 
         # now for monthly loads
-        active_cooling_eer = self.efficiency_active_cooling.get_EER(primary_temperature, secondary_temperature, power)
-        passive_cooling_eer = self.efficiency_passive_cooling.get_EER(primary_temperature, secondary_temperature, power)
+        active_cooling_eer = self.efficiency_active_cooling.get_EER(primary_temperature, secondary_temperature, power,
+                                                                    **kwargs)
+        passive_cooling_eer = self.efficiency_passive_cooling.get_EER(primary_temperature, secondary_temperature,
+                                                                      power, **kwargs)
 
         if month_indices is not None and isinstance(primary_temperature, (float, int)):
             primary_temperature = np.full(month_indices.shape, primary_temperature)
@@ -189,7 +192,7 @@ class EERCombined:
     def _get_max_power(self,
                        primary_temperature: Union[float, np.ndarray],
                        secondary_temperature: Union[float, np.ndarray] = None,
-                       month_indices: Union[float, np.ndarray] = None) -> Union[np.ndarray, float]:
+                       month_indices: Union[float, np.ndarray] = None, **kwargs) -> Union[np.ndarray, float]:
         """
         This function calculates the maximum available power for a given primary and secondary temperature.
 
@@ -228,13 +231,16 @@ class EERCombined:
                 active_cooling_bool = month_indices in self.months_active_cooling
 
             if active_cooling_bool:
-                return self.efficiency_active_cooling._get_max_power(primary_temperature, secondary_temperature)
-            return self.efficiency_passive_cooling._get_max_power(primary_temperature, secondary_temperature)
+                return self.efficiency_active_cooling._get_max_power(primary_temperature, secondary_temperature,
+                                                                     **kwargs)
+            return self.efficiency_passive_cooling._get_max_power(primary_temperature, secondary_temperature,
+                                                                  **kwargs)
 
         # now for monthly loads
-        active_cooling_power = self.efficiency_active_cooling._get_max_power(primary_temperature, secondary_temperature)
+        active_cooling_power = self.efficiency_active_cooling._get_max_power(primary_temperature, secondary_temperature,
+                                                                             **kwargs)
         passive_cooling_power = self.efficiency_passive_cooling._get_max_power(primary_temperature,
-                                                                               secondary_temperature)
+                                                                               secondary_temperature, **kwargs)
 
         if month_indices is not None and isinstance(primary_temperature, (float, int)):
             primary_temperature = np.full(month_indices.shape, primary_temperature)
