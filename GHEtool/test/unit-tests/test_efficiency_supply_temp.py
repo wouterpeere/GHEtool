@@ -368,7 +368,8 @@ def test_regeneration_heating_curve():
     borefield = _borefield(_cop(SUPPLY_TEMPERATURE), simulation_period=1)
     regeneration = Regeneration(temperature=OUTSIDE_TEMPERATURE, a1=2000)
     load, regeneration_load = calculate_regeneration(borefield, regeneration, 'yearly', simulation_horizon=168)
-    assert np.isclose(np.sum(regeneration_load), 5639.474836252499)
+    # regeneration decides hour by hour, so round-off differences between platforms can change a few hours
+    assert np.isclose(np.sum(regeneration_load), 5639.474836252499, rtol=1e-3)
     assert np.allclose(load.hourly_regeneration_load_simulation_period, regeneration_load)
 
 
@@ -377,7 +378,8 @@ def test_regeneration_heating_curve_limit_to_max_power():
     borefield.load._limit_to_max_heat_pump_power = True
     regeneration = Regeneration(temperature=OUTSIDE_TEMPERATURE, a1=2000)
     _, regeneration_load = calculate_regeneration(borefield, regeneration, 'yearly', simulation_horizon=168)
-    assert np.isclose(np.sum(regeneration_load), 5507.362880765913)
+    # regeneration decides hour by hour, so round-off differences between platforms can change a few hours
+    assert np.isclose(np.sum(regeneration_load), 5507.362880765913, rtol=1e-3)
 
 
 ### example with non-modulating heat pumps
@@ -405,4 +407,5 @@ def test_non_modulating_heating_curve():
         _borefield(_cop_non_modulating(SUPPLY_TEMPERATURE), _eer_non_modulating(COOLING_SUPPLY_TEMPERATURE),
                    simulation_period=1), Regeneration(temperature=OUTSIDE_TEMPERATURE, a1=2000), 'yearly',
         simulation_horizon=168)
-    assert np.isclose(np.sum(regeneration_load), 5436.338558253043)
+    # regeneration decides hour by hour, so round-off differences between platforms can change a few hours
+    assert np.isclose(np.sum(regeneration_load), 5436.338558253043, rtol=1e-3)
