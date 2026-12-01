@@ -106,7 +106,8 @@ def _borefield(efficiency_heating, efficiency_cooling=20, simulation_period: int
     """Case of the issue: a small residential building with a heating curve."""
     load = HourlyBuildingLoad(efficiency_heating=efficiency_heating, efficiency_cooling=efficiency_cooling,
                               efficiency_dhw=_cop(50), dhw=2400)
-    load.load_hourly_profile(FOLDER.joinpath('Examples/stooklijn_load.csv'), col_heating=0, col_cooling=1)
+    load.load_hourly_profile(FOLDER.joinpath('Examples/hourly_load_temperature_corrected.csv'), col_heating=0,
+                             col_cooling=1)
     load.simulation_period = simulation_period
 
     borefield = Borefield()
