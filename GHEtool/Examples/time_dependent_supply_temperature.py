@@ -81,7 +81,8 @@ def time_dependent_supply_temperature() -> Tuple[Tuple[float, float, float], Tup
         eer = cop.convert_to_eer_non_modulating(default_evaporator_temperature=cooling)
 
         load = HourlyBuildingLoad(efficiency_heating=cop, efficiency_cooling=eer)
-        load.load_hourly_profile(FOLDER.joinpath('Examples/stooklijn_load.csv'), col_heating=0, col_cooling=1)
+        load.load_hourly_profile(FOLDER.joinpath('Examples/hourly_load_temperature_corrected.csv'), col_heating=0,
+                                 col_cooling=1)
         load.simulation_period = 20
 
         borefield = Borefield()
