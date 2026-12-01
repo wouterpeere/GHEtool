@@ -167,3 +167,11 @@ def test_regeneration(monkeypatch):
     auditorium_variation()
     office()
     residential()
+
+
+def test_time_dependent_supply_temperature(monkeypatch):
+    monkeypatch.setattr(plt, 'show', lambda: None)
+    from GHEtool.Examples.time_dependent_supply_temperature import time_dependent_supply_temperature
+    constant, curve = time_dependent_supply_temperature()
+    assert np.allclose(constant, (127.91828982707487, 3.418061247669099, 3.2622716364975357))
+    assert np.allclose(curve, (132.51007406792604, 3.7403289195035074, 3.3239981877199143))
