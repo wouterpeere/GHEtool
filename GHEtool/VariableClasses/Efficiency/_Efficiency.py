@@ -10,6 +10,71 @@ from scipy.interpolate import interpn
 from typing import Union
 
 
+def _is_time_dependent(temperature) -> bool:
+    """
+    Returns True if the given (default) secondary temperature is time-dependent, i.e. an array or list of values.
+
+    Parameters
+    ----------
+    temperature : float, list or np.ndarray
+        (Default) secondary temperature [°C]
+
+    Returns
+    -------
+    bool
+    """
+    return isinstance(temperature, (np.ndarray, list, tuple)) and np.ndim(temperature) > 0
+
+
+def _get_time_dependent_temperature(temperature: Union[list, np.ndarray], length: int,
+                                    indices: Union[None, slice, int, np.ndarray] = None) -> np.ndarray:
+    """
+    Returns the values of a time-dependent (default) secondary temperature for the requested hours.
+
+    The time-dependent temperature can either be given for the whole simulation period, or for a shorter period
+    (e.g. a single year of 8760 hours) which is then repeated.
+
+    Parameters
+    ----------
+    temperature : list or np.ndarray
+        Time-dependent secondary temperature [°C]
+    length : int
+        Number of values that is requested (i.e. the length of the primary temperature array) [-]
+    indices : None, slice, int or np.ndarray
+        Hours for which the temperature is requested. When None, the first `length` hours are taken, and the length
+        of the temperature array should be equal to `length` or `length` should be a multiple of it. When None and
+        `length` is 1 (i.e. a scalar primary temperature), the whole time-dependent temperature array is returned.
+
+    Returns
+    -------
+    np.ndarray
+        Secondary temperature for the requested hours [°C]
+
+    Raises
+    ------
+    ValueError
+        When the length of the time-dependent temperature does not match the requested number of values.
+    """
+    temperature = np.asarray(temperature, dtype=float)
+    nb_of_values = len(temperature)
+    if indices is None:
+        if length in (1, nb_of_values):
+            return temperature
+        if length % nb_of_values == 0:
+            # e.g. a single year that is repeated over the simulation period
+            return np.tile(temperature, length // nb_of_values)
+        raise ValueError(f'The time-dependent secondary temperature has {nb_of_values} values, whereas {length} are '
+                         f'requested. Time-dependent secondary temperatures can only be used with an hourly '
+                         f'simulation (e.g. L4 sizing or calculate_temperatures(hourly=True)) and should have a length '
+                         f'equal to the simulation period or 8760.')
+    if isinstance(indices, slice):
+        start = 0 if indices.start is None else indices.start
+        step = 1 if indices.step is None else indices.step
+        stop = start + length * step if indices.stop is None else indices.stop
+        indices = np.arange(start, stop, step)
+    return np.atleast_1d(temperature[np.asarray(indices) % nb_of_values])
+
+
 class _EfficiencyBase(BaseClass):
 
     def __eq__(self, other) -> bool:
@@ -42,7 +107,7 @@ class _Efficiency(_EfficiencyBase, BaseClass):
                  secondary: bool = False,
                  reference_nominal_power: float = None,
                  nominal_power: float = None,
-                 default_secondary_temperature: float = None):
+                 default_secondary_temperature: Union[float, np.ndarray] = None):
         """
 
         Parameters
@@ -63,7 +128,7 @@ class _Efficiency(_EfficiencyBase, BaseClass):
             The nominal power at which to define the current efficiency class. This converts the provided efficiency data
             from the reference_nominal_power to the nominal_power. This is only relevant when part load data is available
             and the reference_nominal_power is provided.
-        default_secondary_temperature : float
+        default_secondary_temperature : float or np.ndarray
             Default average temperature at the secondary side of the heat pump. This is used to calculate the correct efficiency
             in for example heating or dhw [°C]
 
@@ -83,7 +148,9 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         self._coordinates_: np.ndarray = coordinates
         self._reference_nominal_power: float = reference_nominal_power
         self._nominal_power: float = nominal_power
-        self._default_secondary_temperature: float = default_secondary_temperature
+        if _is_time_dependent(default_secondary_temperature):
+            default_secondary_temperature = np.asarray(default_secondary_temperature, dtype=float)
+        self._default_secondary_temperature: Union[float, np.ndarray] = default_secondary_temperature
 
         self._range_primary: np.ndarray = np.array([])
         self._range_secondary: np.ndarray = np.array([])
@@ -286,7 +353,7 @@ class _Efficiency(_EfficiencyBase, BaseClass):
     def _get_efficiency(self,
                         primary_temperature: Union[float, np.ndarray],
                         secondary_temperature: Union[float, np.ndarray] = None,
-                        power: Union[float, np.ndarray] = None) -> np.ndarray:
+                        power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
         """
         This function calculates the efficiency. This function uses interpolation and sets the out-of-bound values
         to the nearest value in the dataset. This function does hence not extrapolate.
@@ -299,6 +366,9 @@ class _Efficiency(_EfficiencyBase, BaseClass):
             Value(s) for the average secondary temperature of the heat pump for the efficiency calculation.
         power : np.ndarray or float
             Value(s) for the part load data of the heat pump for the efficiency calculation.
+        indices : slice, int or np.ndarray (optional keyword argument)
+            Hours of the simulation period for which the efficiency is requested. Only used to select the correct values
+            of a time-dependent default secondary temperature.
 
         Raises
         ------
@@ -321,6 +391,12 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         # get maximum length
         _max_length = np.max([len(i) if i is not None and not isinstance(i, (float, int)) else 1 for i in
                               (primary_temperature, secondary_temperature, power)])
+
+        # get the time-dependent default secondary temperature for the requested hours
+        if secondary_temperature is None and _is_time_dependent(self._default_secondary_temperature):
+            secondary_temperature = _get_time_dependent_temperature(self._default_secondary_temperature,
+                                                                    _max_length, kwargs.get('indices'))
+            _max_length = len(secondary_temperature)
 
         # convert to arrays
         primary_temperature = np.array(
@@ -349,10 +425,10 @@ class _Efficiency(_EfficiencyBase, BaseClass):
 
             # make sure it stays below the maximum available power
             part_load_clipped = np.minimum(part_load_clipped,
-                                           self._get_max_power(primary_temperature, secondary_temperature))
+                                           self._get_max_power(primary_temperature, secondary_temperature, **kwargs))
             # make sure it stays above the minimum available power
             part_load_clipped = np.maximum(part_load_clipped,
-                                           self._get_min_power(primary_temperature, secondary_temperature, ))
+                                           self._get_min_power(primary_temperature, secondary_temperature, **kwargs))
         xi = primary_temperature_clipped
         if self._has_part_load and self._has_secondary:
             xi = np.column_stack((primary_temperature_clipped, secondary_temperature_clipped, part_load_clipped))
@@ -411,6 +487,12 @@ class _Efficiency(_EfficiencyBase, BaseClass):
             if secondary_temperature is None:
                 if self._default_secondary_temperature is None:
                     raise ValueError("Secondary temperature is required.")
+                if _is_time_dependent(self._default_secondary_temperature):
+                    secondary_temperature = _get_time_dependent_temperature(self._default_secondary_temperature,
+                                                                            _max_length, kwargs.get('indices'))
+                    _max_length = len(secondary_temperature)
+                    if isinstance(primary_temperature, (float, int)):
+                        Tp = np.full(_max_length, primary_temperature)
                 else:
                     secondary_temperature = self._default_secondary_temperature
 
@@ -485,7 +567,8 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         if self._has_secondary:
             Ts = np.clip(Ts, np.min(self._range_secondary), np.max(self._range_secondary))
 
-        xi = list(zip(Tp, Ts)) if self._has_secondary else Tp
+        # column_stack is much faster than a list of tuples for long arrays
+        xi = np.column_stack((Tp, Ts)) if self._has_secondary else Tp
 
         return interpn(self._points[:1 + self._has_secondary], self._min_part_load, xi, bounds_error=False,
                        fill_value=np.nan)

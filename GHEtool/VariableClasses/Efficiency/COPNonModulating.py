@@ -8,6 +8,8 @@ from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from scipy.spatial import QhullError
 from typing import Union
 
+from GHEtool.VariableClasses.Efficiency._Efficiency import _is_time_dependent, _get_time_dependent_temperature
+
 
 def _cop_carnot(temp_eva: Union[float, np.ndarray], temp_cond: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
     """
@@ -45,7 +47,7 @@ class COPNonModulating:
     def __init__(self, temp_cond: np.ndarray, temp_eva: np.ndarray, power: np.ndarray, efficiency: np.ndarray,
                  min_temperature_lift: float = 20, min_condenser_temperature: float = 20,
                  max_condenser_temperature: float = 60,
-                 default_condenser_temperature: float = 33.5) -> None:
+                 default_condenser_temperature: Union[float, np.ndarray] = 33.5) -> None:
         """
         Create an efficiency correlation based on the temperature lift.
 
@@ -65,7 +67,7 @@ class COPNonModulating:
             The lowest (average) temperature the heat pump can deliver at the condenser [°C]
         max_condenser_temperature : float
             The highest (average) temperature the heat pump can deliver at the condenser [°C]
-        default_condenser_temperature : float
+        default_condenser_temperature : float or np.ndarray
             The default average condenser temperature [°C]
 
         Raises
@@ -133,6 +135,30 @@ class COPNonModulating:
         plt.legend()
         plt.show()
 
+    def _get_default_secondary_temperature(self, primary_temperature: Union[float, np.ndarray],
+                                           power: Union[float, np.ndarray] = None,
+                                           **kwargs) -> Union[float, np.ndarray]:
+        """
+        This function returns the default secondary temperature. When this is time-dependent, only the values for
+        the requested hours (keyword argument 'indices') are returned.
+
+        Parameters
+        ----------
+        primary_temperature : np.ndarray or float
+            Value(s) for the average primary temperature of the heat pump. Used to determine the number of values.
+        power : np.ndarray or float
+            Value(s) for the part load. Used to determine the number of values.
+
+        Returns
+        -------
+        float or np.ndarray
+            Default secondary temperature [°C]
+        """
+        if _is_time_dependent(self._secondary_temp):
+            length = max(np.size(primary_temperature), 1 if power is None else np.size(power))
+            return _get_time_dependent_temperature(self._secondary_temp, length, kwargs.get('indices'))
+        return self._secondary_temp
+
     def _fit_within_range(self, secondary_temperature: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
         """
         This function makes sure the secondary temperatures are within the minimum and maximum condenser temperatures
@@ -158,7 +184,7 @@ class COPNonModulating:
     def _get_efficiency(self,
                         primary_temperature: Union[float, np.ndarray],
                         secondary_temperature: Union[float, np.ndarray] = None,
-                        power: Union[float, np.ndarray] = None) -> np.ndarray:
+                        power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
         """
         This function calculates the efficiency, with the help of the correlations it created.
 
@@ -179,7 +205,8 @@ class COPNonModulating:
         _secondary_temperature = copy.copy(secondary_temperature)
 
         if secondary_temperature is None:
-            _secondary_temperature = self._secondary_temp
+            _secondary_temperature = self._get_default_secondary_temperature(primary_temperature, power,
+                                                                             **kwargs)
 
         # Ensure a minimum temperature lift of x K
         _secondary_temperature = np.maximum(_secondary_temperature, primary_temperature + self._min_lift)
@@ -213,7 +240,7 @@ class COPNonModulating:
             np.ndarray or float
         """
         if secondary_temperature is None:
-            secondary_temperature = self._secondary_temp
+            secondary_temperature = self._get_default_secondary_temperature(primary_temperature, **kwargs)
         secondary_temperature = self._fit_within_range(copy.copy(secondary_temperature))
 
         primary_arr, secondary_arr = np.broadcast_arrays(
@@ -239,7 +266,7 @@ class COPNonModulating:
     def get_COP(self,
                 primary_temperature: Union[float, np.ndarray],
                 secondary_temperature: Union[float, np.ndarray] = None,
-                power: Union[float, np.ndarray] = None) -> np.ndarray:
+                power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
         """
         This function calculates the COP using the quadratic model and the Carnot efficiency.
 
@@ -262,7 +289,7 @@ class COPNonModulating:
         COP
             np.ndarray
         """
-        return self._get_efficiency(primary_temperature, secondary_temperature, power)
+        return self._get_efficiency(primary_temperature, secondary_temperature, power, **kwargs)
 
     def get_SCOP(self, power: np.ndarray, primary_temperature: np.ndarray,
                  secondary_temperature: np.ndarray = None) -> float:

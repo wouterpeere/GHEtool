@@ -1121,7 +1121,8 @@ def optimise_load_profile_energy(
         Parameters
         ----------
         hours : slice
-            Hours of the simulation period for which the factors should be calculated
+            Hours of the simulation period for which the factors should be calculated. These are also passed on to the
+            efficiency classes, to select the correct values of a time-dependent secondary temperature.
         fluid_temperature_average : np.ndarray
             Average fluid temperature for these hours [°C]
 
@@ -1134,20 +1135,22 @@ def optimise_load_profile_energy(
         heating, cooling, dhw = heating_load[hours], cooling_load[hours], dhw_load[hours]
         months = month_indices[hours]
         factor_heating = 1 - 1 / np.asarray(
-            cop_heating.get_COP(fluid_temperature_average, power=np.nan_to_num(heating)))
-        factor_dhw = 1 - 1 / np.asarray(cop_dhw.get_COP(fluid_temperature_average, power=np.nan_to_num(dhw)))
+            cop_heating.get_COP(fluid_temperature_average, power=np.nan_to_num(heating), indices=hours))
+        factor_dhw = 1 - 1 / np.asarray(
+            cop_dhw.get_COP(fluid_temperature_average, power=np.nan_to_num(dhw), indices=hours))
         factor_cooling = 1 + 1 / np.asarray(
-            eer_cooling.get_EER(fluid_temperature_average, power=np.nan_to_num(cooling), month_indices=months))
+            eer_cooling.get_EER(fluid_temperature_average, power=np.nan_to_num(cooling), month_indices=months,
+                                indices=hours))
         factor_heating, factor_dhw, factor_cooling = (np.broadcast_to(factor, heating.shape).astype(float)
                                                       for factor in (factor_heating, factor_dhw, factor_cooling))
         if limit_to_max_heat_pump_power:  # pragma: no cover
             if not isinstance(cop_heating, SCOP):
-                heating = np.minimum(heating, cop_heating._get_max_power(fluid_temperature_average))
+                heating = np.minimum(heating, cop_heating._get_max_power(fluid_temperature_average, indices=hours))
             if not isinstance(cop_dhw, SCOP):
-                dhw = np.minimum(dhw, cop_dhw._get_max_power(fluid_temperature_average))
+                dhw = np.minimum(dhw, cop_dhw._get_max_power(fluid_temperature_average, indices=hours))
             if not isinstance(eer_cooling, SEER):
                 cooling = np.minimum(cooling, eer_cooling._get_max_power(fluid_temperature_average,
-                                                                         month_indices=months))
+                                                                         month_indices=months, indices=hours))
         return factor_heating, factor_dhw, factor_cooling, heating, dhw, cooling
 
     ground_temperature = borefield._Tg(borehole_length)

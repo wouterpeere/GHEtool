@@ -18,7 +18,7 @@ class COP(_Efficiency):
                  secondary: bool = False,
                  reference_nominal_power: float = None,
                  nominal_power: float = None,
-                 default_secondary_temperature: float = None):
+                 default_secondary_temperature: Union[float, np.ndarray] = None):
         """
 
         Parameters
@@ -39,7 +39,7 @@ class COP(_Efficiency):
             The nominal power at which to define the current efficiency class. This converts the provided efficiency data
             from the reference_nominal_power to the nominal_power. This is only relevant when part load data is available
             and the reference_nominal_power is provided.
-        default_secondary_temperature : float
+        default_secondary_temperature : float or np.ndarray
             Default average temperature at the secondary side of the heat pump. This is used to calculate the correct efficiency
             in for example heating or dhw [°C]
 
@@ -55,7 +55,7 @@ class COP(_Efficiency):
     def get_COP(self,
                 primary_temperature: Union[float, np.ndarray],
                 secondary_temperature: Union[float, np.ndarray] = None,
-                power: Union[float, np.ndarray] = None) -> np.ndarray:
+                power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
         """
         This function calculates the COP. This function uses a linear interpolation and sets the out-of-bound values
         to the nearest value in the dataset. This function does hence not extrapolate.
@@ -79,7 +79,7 @@ class COP(_Efficiency):
         COP
             np.ndarray
         """
-        return self._get_efficiency(primary_temperature, secondary_temperature, power)
+        return self._get_efficiency(primary_temperature, secondary_temperature, power, **kwargs)
 
     def get_SCOP(self,
                  power: np.ndarray,

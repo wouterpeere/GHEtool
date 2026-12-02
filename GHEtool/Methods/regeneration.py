@@ -269,10 +269,43 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
     load = np.zeros(0)
     future_offset = np.zeros(total_length)
     if variable_efficiency:
-        # temperatures over the whole simulation period, needed to calculate the efficiencies. They start from the
-        # simulation without regeneration and every recalculated window overwrites its own part.
-        Tb_simulation_period = np.array(borefield.results.Tb, dtype=float)
-        Tf_simulation_period = np.array(borefield.results.Tf, dtype=float)
+        # The efficiencies only depend on the fluid temperature of the hour itself, so when the temperatures of a window
+        # change, only the ground load of that window has to be recalculated.
+        building_load = borefield.load
+        heating_simulation_period = building_load.hourly_heating_load_simulation_period
+        dhw_simulation_period = building_load.hourly_dhw_load_simulation_period
+        cooling_simulation_period = building_load.hourly_cooling_load_simulation_period
+        # can be 0 when no regeneration was set before
+        regeneration_simulation_period = np.broadcast_to(building_load.hourly_regeneration_load_simulation_period,
+                                                         heating_simulation_period.shape)
+        month_indices = building_load.month_indices
+
+        def calculate_net_injection_window(fluid_temperature: np.ndarray, hours: slice) -> np.ndarray:
+            """
+            Net resulting injection power [kW] for the given hours, based on the fluid temperature of these hours.
+            This is identical to borefield.load.hourly_net_resulting_injection_power[hours] when the results of the
+            load are set to this fluid temperature.
+            """
+            heating, dhw, cooling = (heating_simulation_period[hours], dhw_simulation_period[hours],
+                                     cooling_simulation_period[hours])
+            months = month_indices[hours]
+            cop_heating = building_load.cop.get_COP(fluid_temperature, power=np.nan_to_num(heating), indices=hours)
+            cop_dhw = building_load.cop_dhw.get_COP(fluid_temperature, power=np.nan_to_num(dhw), indices=hours)
+            eer = building_load.eer.get_EER(fluid_temperature, power=np.nan_to_num(cooling), month_indices=months,
+                                            indices=hours)
+            if building_load._limit_to_max_heat_pump_power:
+                if not isinstance(building_load.cop, SCOP):
+                    heating = np.minimum(heating, building_load.cop._get_max_power(fluid_temperature, indices=hours))
+                if not isinstance(building_load.cop_dhw, SCOP):
+                    dhw = np.minimum(dhw, building_load.cop_dhw._get_max_power(fluid_temperature, indices=hours))
+                if not isinstance(building_load.eer, SEER):
+                    cooling = np.minimum(cooling, building_load.eer._get_max_power(fluid_temperature,
+                                                                                   month_indices=months,
+                                                                                   indices=hours))
+            return (cooling * building_load.conversion_factor_secondary_to_primary_cooling(eer)
+                    - heating * building_load.conversion_factor_secondary_to_primary_heating(cop_heating)
+                    - dhw * building_load.conversion_factor_secondary_to_primary_heating(cop_dhw)
+                    + regeneration_simulation_period[hours])
 
     year = 0
 
@@ -293,7 +326,6 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
         # start a new year. This is independent from the recalculation window below, since a year
         # boundary no longer necessarily coincides with a window boundary once simulation_horizon != 8760.
         if i % 8760 == 0 and i > 0:
-            print(year)
             year += 1
             if algorithm == 'yearly':
                 remaining_imbalance = np.sum(hourly_load[year * 8760:(year + 1) * 8760]) * 1000  # in Wh
@@ -335,16 +367,11 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
 
                 # with variable efficiency, the ground load should be updated as well
                 if variable_efficiency:
-                    load = (hourly_load[window.window_start:window.window_end] * 1000 +
-                            regeneration_array[window.window_start:window.window_end])
-                    Tb = convolve(load, g_value_differences[:window.length])[:window.length] + future_offset[
-                        window.window_start:window.window_end]
+                    hours = slice(window.window_start, window.window_end)
+                    load = hourly_load[hours] * 1000 + regeneration_array[hours]
+                    Tb = convolve(load, g_value_differences[:window.length])[:window.length] + future_offset[hours]
                     Tb = Tb / corr + borefield._Tg(borefield.H)
-
-                    Tb_simulation_period[window.window_start:window.window_end] = Tb
-                    Tf_simulation_period[window.window_start:window.window_end] = Tf_avg
-                    borefield.load.set_results(ResultsHourly(Tb_simulation_period.copy(), Tf_simulation_period.copy()))
-                    hourly_load = borefield.load.hourly_net_resulting_injection_power
+                    hourly_load[hours] = calculate_net_injection_window(Tf_avg, hours)
 
             # update imbalance when there is a variable efficiency
             if algorithm in ('yearly', 'total') and variable_efficiency:
