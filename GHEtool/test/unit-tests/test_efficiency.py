@@ -1309,7 +1309,8 @@ def test_convert_eer_to_cop():
     assert cop._min_lift == 22
     assert cop._min_temperature == 25
     assert cop._max_temperature == 55
-    assert np.isclose(cop._power[0], 4.916825396825398)
+    # Ql = 3.52 kW with an EER of 3.52 gives W = 1 kW, so Qh = 4.52 kW
+    assert np.isclose(cop._power[0], 4.52)
     assert cop._efficiency[0] == 4.52
 
 
@@ -1506,8 +1507,23 @@ def test_convert_cop_eer_cop_delta_t_secondary():
         35 + _DELTA_T_COND / 2, _DELTA_T_COND)
     primary = np.linspace(-5, 15, 50)
     assert np.allclose(cop_back.get_COP(primary), cop.get_COP(primary))
+    assert np.allclose(cop_back._get_max_power(primary), cop._get_max_power(primary))
     assert np.allclose(cop_back._efficiency, cop._efficiency)
+    assert np.allclose(cop_back._power, cop._power)
     assert np.allclose(cop_back._temp_cond, cop._temp_cond)
     assert np.allclose(cop_back._temp_eva, cop._temp_eva)
     assert np.isclose(cop_back._min_temperature, cop._min_temperature)
     assert np.isclose(cop_back._max_temperature, cop._max_temperature)
+
+
+def test_convert_cop_eer_round_trip():
+    # converting COP -> EER -> COP and EER -> COP -> EER gives the same heat pump
+    cop = _cop_average()
+    cop_back = cop.convert_to_eer_non_modulating(8.5).convert_to_cop_non_modulating(35)
+    assert np.allclose(cop_back._efficiency, cop._efficiency)
+    assert np.allclose(cop_back._power, cop._power)
+
+    eer = _eer_average()
+    eer_back = eer.convert_to_cop_non_modulating(35).convert_to_eer_non_modulating(8.5)
+    assert np.allclose(eer_back._efficiency, eer._efficiency)
+    assert np.allclose(eer_back._power, eer._power)

@@ -410,7 +410,7 @@ class EERNonModulating:
             temp_cond=self._temp_cond + delta_t_secondary / 2,
             temp_eva=self._temp_eva,
             efficiency=self._efficiency + 1,  # EER = COP -1
-            power=self._power / (1 - 1 / self._efficiency),  # Ql = Qh(1-1/COP)
+            power=self._power / (1 - 1 / (self._efficiency + 1)),  # Qh = Ql/(1-1/COP) with COP = EER + 1
             min_temperature_lift=self._min_lift,
             max_condenser_temperature=self._max_temperature + delta_t_secondary / 2,
             min_condenser_temperature=self._min_temperature + delta_t_secondary / 2,

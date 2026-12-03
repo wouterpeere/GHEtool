@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Power conversion in EERNonModulating.convert_to_cop_non_modulating.
 - Add overshoot correction to regeneration method.
 - Fix overshoot in rule 2 and 3.
 
