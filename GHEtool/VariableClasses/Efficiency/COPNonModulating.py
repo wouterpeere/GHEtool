@@ -42,33 +42,49 @@ class COPNonModulating:
     Class for COP efficiency for non-modulating heat pumps.
     The efficiency is calculated based on at least three measuring points and use these points to correct
     the carnot efficiency of the entire working range.
+
+    The model (Carnot efficiency, temperature lift and power interpolation) is always based on the average fluid
+    temperatures in the condenser and evaporator. When a temperature difference over the secondary side
+    (delta_t_secondary) is given, all secondary (condenser) temperatures that are given to or asked from this class
+    are condenser outlet temperatures (i.e. supply temperatures). These are converted internally to average
+    temperatures, so the efficiency is the same as when the average condenser temperatures were given directly.
     """
 
     def __init__(self, temp_cond: np.ndarray, temp_eva: np.ndarray, power: np.ndarray, efficiency: np.ndarray,
                  min_temperature_lift: float = 20, min_condenser_temperature: float = 20,
                  max_condenser_temperature: float = 60,
-                 default_condenser_temperature: Union[float, np.ndarray] = 33.5) -> None:
+                 default_condenser_temperature: Union[float, np.ndarray] = 33.5,
+                 delta_t_secondary: float = 0.) -> None:
         """
         Create an efficiency correlation based on the temperature lift.
 
         Parameters
         ----------
         temp_cond : np.ndarray
-            Condenser temperatures [°C]
+            Condenser temperatures [°C]. These are average temperatures when delta_t_secondary is 0, and condenser
+            outlet temperatures otherwise.
         temp_eva : np.ndarray
-            Evaporator temperatures [°C]
+            Average evaporator temperatures [°C]
         power : np.ndarray
             Heat pump power values [kW]
         efficiency : np.ndarray
             Heat pump efficiency values [-]
         min_temperature_lift : float
-            The minimum temperature lift between the evaporator and condenser side of the heat pump [°C]
+            The minimum temperature lift between the average evaporator and average condenser temperature
+            of the heat pump [°C]
         min_condenser_temperature : float
-            The lowest (average) temperature the heat pump can deliver at the condenser [°C]
+            The lowest temperature the heat pump can deliver at the condenser [°C]. This is an average temperature
+            when delta_t_secondary is 0, and an outlet temperature otherwise.
         max_condenser_temperature : float
-            The highest (average) temperature the heat pump can deliver at the condenser [°C]
+            The highest temperature the heat pump can deliver at the condenser [°C]. This is an average temperature
+            when delta_t_secondary is 0, and an outlet temperature otherwise.
         default_condenser_temperature : float or np.ndarray
-            The default average condenser temperature [°C]
+            The default condenser temperature [°C]. This is an average temperature when delta_t_secondary is 0, and
+            an outlet temperature otherwise.
+        delta_t_secondary : float
+            Temperature difference over the condenser (secondary side) [K]. When this is larger than 0, all condenser
+            temperatures are outlet temperatures, which are converted to average temperatures by subtracting
+            half of this temperature difference.
 
         Raises
         ------
@@ -77,9 +93,17 @@ class COPNonModulating:
             If there are less than 3 different temperatures lifts defined.
             If not all condenser fluid temperatures are above the evaporator ones.
             Not all powers and efficiencies are above 0.
+            If the temperature difference over the secondary side is negative.
         """
         if not (temp_cond.size == temp_eva.size == power.size == efficiency.size):
             raise ValueError("All input arrays must have equal lengths.")
+
+        if delta_t_secondary < 0:
+            raise ValueError("The temperature difference over the secondary side should be positive.")
+        self._delta_t_secondary = delta_t_secondary
+
+        # internally, the model is based on the average condenser temperatures
+        temp_cond = self._secondary_to_average(temp_cond)
 
         if np.unique(temp_cond - temp_eva).size < 3:
             raise ValueError("At least three different temperature lifts should be defined.")
@@ -90,7 +114,7 @@ class COPNonModulating:
         if not (np.all(efficiency > 0) and np.all(power > 0)):
             raise ValueError('All efficiencies and powers should be larger than 0.')
 
-        # store variables
+        # store variables (all temperatures are average temperatures)
         self._temp_cond = temp_cond
         self._temp_eva = temp_eva
         self._power = power
@@ -117,9 +141,33 @@ class COPNonModulating:
 
         # defaults
         self._min_lift = min_temperature_lift
-        self._min_temperature = min_condenser_temperature
-        self._max_temperature = max_condenser_temperature
+        # average condenser temperatures
+        self._min_temperature = self._secondary_to_average(min_condenser_temperature)
+        self._max_temperature = self._secondary_to_average(max_condenser_temperature)
+        # the default secondary temperature is kept as given (outlet temperature when delta_t_secondary > 0)
         self._secondary_temp = default_condenser_temperature
+
+    def _secondary_to_average(self, secondary_temperature: Union[float, list, np.ndarray]) \
+            -> Union[float, np.ndarray]:
+        """
+        This function converts a given secondary (condenser) temperature to the average condenser temperature.
+        When delta_t_secondary is 0, the given temperature is already an average one.
+
+        Parameters
+        ----------
+        secondary_temperature : float, list or np.ndarray
+            Condenser temperature as given to this class [°C]
+
+        Returns
+        -------
+        float or np.ndarray
+            Average condenser temperature [°C]
+        """
+        if isinstance(secondary_temperature, (list, tuple)):
+            secondary_temperature = np.asarray(secondary_temperature, dtype=float)
+        if self._delta_t_secondary == 0:
+            return secondary_temperature
+        return secondary_temperature - self._delta_t_secondary / 2
 
     def plot_efficiency_curve(self):
         """
@@ -193,7 +241,8 @@ class COPNonModulating:
         primary_temperature : np.ndarray or float
             Value(s) for the average primary temperature of the heat pump for the efficiency calculation.
         secondary_temperature : np.ndarray or float
-            Value(s) for the average secondary temperature of the heat pump for the efficiency calculation.
+            Value(s) for the secondary temperature of the heat pump for the efficiency calculation. This is an
+            average temperature when delta_t_secondary is 0, and an outlet temperature otherwise.
         power : np.ndarray or float
             Value(s) for the part load data of the heat pump for the efficiency calculation.
 
@@ -207,6 +256,7 @@ class COPNonModulating:
         if secondary_temperature is None:
             _secondary_temperature = self._get_default_secondary_temperature(primary_temperature, power,
                                                                              **kwargs)
+        _secondary_temperature = self._secondary_to_average(_secondary_temperature)
 
         # Ensure a minimum temperature lift of x K
         _secondary_temperature = np.maximum(_secondary_temperature, primary_temperature + self._min_lift)
@@ -232,7 +282,8 @@ class COPNonModulating:
         primary_temperature : np.ndarray or float
             Value(s) for the average primary (evaporator) temperature of the heat pump.
         secondary_temperature : np.ndarray or float
-            Value(s) for the average secondary (condenser) temperature of the heat pump.
+            Value(s) for the secondary (condenser) temperature of the heat pump. This is an average temperature
+            when delta_t_secondary is 0, and an outlet temperature otherwise.
 
         Returns
         -------
@@ -241,7 +292,8 @@ class COPNonModulating:
         """
         if secondary_temperature is None:
             secondary_temperature = self._get_default_secondary_temperature(primary_temperature, **kwargs)
-        secondary_temperature = self._fit_within_range(copy.copy(secondary_temperature))
+        secondary_temperature = self._secondary_to_average(copy.copy(secondary_temperature))
+        secondary_temperature = self._fit_within_range(secondary_temperature)
 
         primary_arr, secondary_arr = np.broadcast_arrays(
             np.asarray(primary_temperature, dtype=float),
@@ -275,7 +327,8 @@ class COPNonModulating:
         primary_temperature : np.ndarray or float
             Value(s) for the average primary temperature of the heat pump for the COP calculation.
         secondary_temperature : np.ndarray or float
-            Value(s) for the average secondary temperature of the heat pump for the COP calculation.
+            Value(s) for the secondary temperature of the heat pump for the COP calculation. This is an average
+            temperature when delta_t_secondary is 0, and a condenser outlet temperature otherwise.
         power : np.ndarray or float
             Value(s) for the part load data of the heat pump for the COP calculation. (Not used)
 
@@ -303,7 +356,8 @@ class COPNonModulating:
         primary_temperature : np.ndarray
             Values for the average primary temperature of the heat pump for the COP calculation [°C].
         secondary_temperature : np.ndarray
-            Values for the average secondary temperature of the heat pump for the COP calculation [°C].
+            Values for the secondary temperature of the heat pump for the COP calculation [°C]. This is an average
+            temperature when delta_t_secondary is 0, and a condenser outlet temperature otherwise.
 
         Raises
         ------
@@ -327,14 +381,20 @@ class COPNonModulating:
 
         return np.sum(power) / np.sum(w_array)
 
-    def convert_to_eer_non_modulating(self, default_evaporator_temperature: float = 12):
+    def convert_to_eer_non_modulating(self, default_evaporator_temperature: Union[float, np.ndarray] = 12,
+                                      delta_t_secondary: float = 0.):
         """
         This function converts the current class to its equivalent EER class.
+        During cooling, the condenser is connected to the borefield (primary side) and hence its temperatures are
+        average temperatures, whereas the evaporator is connected to the building (secondary side).
 
         Parameters
         ----------
-        default_evaporator_temperature : float
-            Default average fluid temperature in the evaporator during cooling [°C]
+        default_evaporator_temperature : float or np.ndarray
+            Default fluid temperature in the evaporator during cooling [°C]. This is an average temperature when
+            delta_t_secondary is 0, and an evaporator outlet temperature otherwise.
+        delta_t_secondary : float
+            Temperature difference over the evaporator (secondary side during cooling) [K]
 
         Returns
         -------
@@ -344,13 +404,15 @@ class COPNonModulating:
 
         eer = EERNonModulating(
             temp_cond=self._temp_cond,
-            temp_eva=self._temp_eva,
+            # convert the average evaporator temperatures to outlet temperatures
+            temp_eva=self._temp_eva - delta_t_secondary / 2,
             efficiency=self._efficiency - 1,  # EER = COP -1
             power=self._power * (1 - 1 / self._efficiency),  # Ql = Qh(1-1/COP)
             min_temperature_lift=self._min_lift,
             max_condenser_temperature=self._max_temperature,
             min_condenser_temperature=self._min_temperature,
-            default_evaporator_temperature=default_evaporator_temperature
+            default_evaporator_temperature=default_evaporator_temperature,
+            delta_t_secondary=delta_t_secondary
         )
         return eer
 
@@ -371,11 +433,14 @@ class COPNonModulating:
         Returns
         -------
         COP
-            COP object with the efficiency of the heat pump
+            COP object with the efficiency of the heat pump. Its secondary temperatures are condenser outlet
+            temperatures when delta_t_secondary > 0, and average temperatures otherwise.
         """
 
         eva_temperatures = np.linspace(min_evaporator_temperature, max_evaporator_temperature, nb_of_elements)
-        cond_temperatures = np.linspace(self._min_temperature, self._max_temperature, nb_of_elements)
+        # the grid is expressed in the condenser temperatures as given to this class (outlet when delta_t_secondary > 0)
+        cond_temperatures = np.linspace(self._min_temperature + self._delta_t_secondary / 2,
+                                        self._max_temperature + self._delta_t_secondary / 2, nb_of_elements)
 
         data = []
         eff = []

@@ -42,33 +42,48 @@ class EERNonModulating:
     Class for EER efficiency for non-modulating heat pumps.
     The efficiency is calculated based on at least three measuring points and use these points to correct
     the carnot efficiency of the entire working range.
+
+    The model (Carnot efficiency, temperature lift and power interpolation) is always based on the average fluid
+    temperatures in the condenser and evaporator. When a temperature difference over the secondary side
+    (delta_t_secondary) is given, all secondary (evaporator) temperatures that are given to or asked from this class
+    are evaporator outlet temperatures (i.e. supply temperatures). These are converted internally to average
+    temperatures, so the efficiency is the same as when the average evaporator temperatures were given directly.
+    The condenser is connected to the borefield (primary side), so its temperatures are always average temperatures.
     """
 
     def __init__(self, temp_cond: np.ndarray, temp_eva: np.ndarray, power: np.ndarray, efficiency: np.ndarray,
                  min_temperature_lift: float = 20, min_condenser_temperature: float = 20,
                  max_condenser_temperature: float = 60,
-                 default_evaporator_temperature: Union[float, np.ndarray] = 33.5) -> None:
+                 default_evaporator_temperature: Union[float, np.ndarray] = 33.5,
+                 delta_t_secondary: float = 0.) -> None:
         """
         Create an efficiency correlation based on the temperature lift.
 
         Parameters
         ----------
         temp_cond : np.ndarray
-            Condenser temperatures [°C]
+            Average condenser temperatures [°C]
         temp_eva : np.ndarray
-            Evaporator temperatures [°C]
+            Evaporator temperatures [°C]. These are average temperatures when delta_t_secondary is 0, and evaporator
+            outlet temperatures otherwise.
         power : np.ndarray
             Heat pump power values [kW]
         efficiency : np.ndarray
             Heat pump efficiency values [-]
         min_temperature_lift : float
-            The minimum temperature lift between the evaporator and condenser side of the heat pump [°C]
+            The minimum temperature lift between the average evaporator and average condenser temperature
+            of the heat pump [°C]
         min_condenser_temperature : float
-            The lowest (average) temperature the heat pump can deliver at the condenser [°C]
+            The lowest (average) temperature the heat pump can have at the condenser [°C]
         max_condenser_temperature : float
-            The highest (average) temperature the heat pump can deliver at the condenser [°C]
+            The highest (average) temperature the heat pump can have at the condenser [°C]
         default_evaporator_temperature : float or np.ndarray
-            The default average condenser temperature [°C]
+            The default evaporator temperature [°C]. This is an average temperature when delta_t_secondary is 0, and
+            an outlet temperature otherwise.
+        delta_t_secondary : float
+            Temperature difference over the evaporator (secondary side) [K]. When this is larger than 0, all
+            evaporator temperatures are outlet temperatures, which are converted to average temperatures by adding
+            half of this temperature difference.
 
         Raises
         ------
@@ -77,9 +92,17 @@ class EERNonModulating:
             If there are less than 3 different temperatures lifts defined.
             If not all condenser fluid temperatures are above the evaporator ones.
             Not all powers and efficiencies are above 0.
+            If the temperature difference over the secondary side is negative.
         """
         if not (temp_cond.size == temp_eva.size == power.size == efficiency.size):
             raise ValueError("All input arrays must have equal lengths.")
+
+        if delta_t_secondary < 0:
+            raise ValueError("The temperature difference over the secondary side should be positive.")
+        self._delta_t_secondary = delta_t_secondary
+
+        # internally, the model is based on the average evaporator temperatures
+        temp_eva = self._secondary_to_average(temp_eva)
 
         if np.unique(temp_cond - temp_eva).size < 3:
             raise ValueError("At least three different temperature lifts should be defined.")
@@ -119,7 +142,30 @@ class EERNonModulating:
         self._min_lift = min_temperature_lift
         self._min_temperature = min_condenser_temperature
         self._max_temperature = max_condenser_temperature
+        # the default secondary temperature is kept as given (outlet temperature when delta_t_secondary > 0)
         self._secondary_temp = default_evaporator_temperature
+
+    def _secondary_to_average(self, secondary_temperature: Union[float, list, np.ndarray]) \
+            -> Union[float, np.ndarray]:
+        """
+        This function converts a given secondary (evaporator) temperature to the average evaporator temperature.
+        When delta_t_secondary is 0, the given temperature is already an average one.
+
+        Parameters
+        ----------
+        secondary_temperature : float, list or np.ndarray
+            Evaporator temperature as given to this class [°C]
+
+        Returns
+        -------
+        float or np.ndarray
+            Average evaporator temperature [°C]
+        """
+        if isinstance(secondary_temperature, (list, tuple)):
+            secondary_temperature = np.asarray(secondary_temperature, dtype=float)
+        if self._delta_t_secondary == 0:
+            return secondary_temperature
+        return secondary_temperature + self._delta_t_secondary / 2
 
     def plot_efficiency_curve(self):
         """
@@ -193,7 +239,8 @@ class EERNonModulating:
         primary_temperature : np.ndarray or float
             Value(s) for the average primary temperature of the heat pump for the efficiency calculation.
         secondary_temperature : np.ndarray or float
-            Value(s) for the average secondary temperature of the heat pump for the efficiency calculation.
+            Value(s) for the secondary temperature of the heat pump for the efficiency calculation. This is an
+            average temperature when delta_t_secondary is 0, and an evaporator outlet temperature otherwise.
         power : np.ndarray or float
             Value(s) for the part load data of the heat pump for the efficiency calculation.
 
@@ -207,6 +254,7 @@ class EERNonModulating:
         if secondary_temperature is None:
             _secondary_temperature = self._get_default_secondary_temperature(primary_temperature, power,
                                                                              **kwargs)
+        _secondary_temperature = self._secondary_to_average(_secondary_temperature)
 
         # Ensure a minimum temperature lift
         primary_temperature = np.maximum(primary_temperature, _secondary_temperature + self._min_lift)
@@ -232,7 +280,8 @@ class EERNonModulating:
         primary_temperature : np.ndarray or float
             Value(s) for the average primary temperature of the heat pump for the efficiency calculation.
         secondary_temperature : np.ndarray or float
-            Value(s) for the average secondary temperature of the heat pump for the efficiency calculation.
+            Value(s) for the secondary temperature of the heat pump for the efficiency calculation. This is an
+            average temperature when delta_t_secondary is 0, and an evaporator outlet temperature otherwise.
 
         Raises
         ------
@@ -246,6 +295,7 @@ class EERNonModulating:
         """
         if secondary_temperature is None:
             secondary_temperature = self._get_default_secondary_temperature(primary_temperature, **kwargs)
+        secondary_temperature = self._secondary_to_average(copy.copy(secondary_temperature))
         primary_temperature = self._fit_within_range(copy.copy(primary_temperature))
 
         primary_arr, secondary_arr = np.broadcast_arrays(
@@ -280,7 +330,8 @@ class EERNonModulating:
         primary_temperature : np.ndarray or float
             Value(s) for the average primary temperature of the heat pump for the EER calculation.
         secondary_temperature : np.ndarray or float
-            Value(s) for the average secondary temperature of the heat pump for the EER calculation.
+            Value(s) for the secondary temperature of the heat pump for the EER calculation. This is an average
+            temperature when delta_t_secondary is 0, and an evaporator outlet temperature otherwise.
         power : np.ndarray or float
             Value(s) for the part load data of the heat pump for the EER calculation. (not used)
 
@@ -308,7 +359,8 @@ class EERNonModulating:
         primary_temperature : np.ndarray
             Values for the average primary temperature of the heat pump for the EER calculation.
         secondary_temperature : np.ndarray
-            Values for the average secondary temperature of the heat pump for the EER calculation.
+            Values for the secondary temperature of the heat pump for the EER calculation. This is an average
+            temperature when delta_t_secondary is 0, and an evaporator outlet temperature otherwise.
 
         Raises
         ------
@@ -332,30 +384,38 @@ class EERNonModulating:
 
         return np.sum(power) / np.sum(w_array)
 
-    def convert_to_cop_non_modulating(self, default_condenser_temperature: float = 12):
+    def convert_to_cop_non_modulating(self, default_condenser_temperature: Union[float, np.ndarray] = 12,
+                                      delta_t_secondary: float = 0.):
         """
-        This function converts the current class to its equivalent EER class.
+        This function converts the current class to its equivalent COP class.
+        During heating, the evaporator is connected to the borefield (primary side) and hence its temperatures are
+        average temperatures, whereas the condenser is connected to the building (secondary side).
 
         Parameters
         ----------
-        default_condenser_temperature : float
-            Default average fluid temperature in the condenser during heating [°C]
+        default_condenser_temperature : float or np.ndarray
+            Default fluid temperature in the condenser during heating [°C]. This is an average temperature when
+            delta_t_secondary is 0, and a condenser outlet temperature otherwise.
+        delta_t_secondary : float
+            Temperature difference over the condenser (secondary side during heating) [K]
 
         Returns
         -------
-        EERNonModulating
+        COPNonModulating
         """
         from GHEtool.VariableClasses.Efficiency.COPNonModulating import COPNonModulating
 
         cop = COPNonModulating(
-            temp_cond=self._temp_cond,
+            # convert the average condenser temperatures to outlet temperatures
+            temp_cond=self._temp_cond + delta_t_secondary / 2,
             temp_eva=self._temp_eva,
             efficiency=self._efficiency + 1,  # EER = COP -1
             power=self._power / (1 - 1 / self._efficiency),  # Ql = Qh(1-1/COP)
             min_temperature_lift=self._min_lift,
-            max_condenser_temperature=self._max_temperature,
-            min_condenser_temperature=self._min_temperature,
-            default_condenser_temperature=default_condenser_temperature
+            max_condenser_temperature=self._max_temperature + delta_t_secondary / 2,
+            min_condenser_temperature=self._min_temperature + delta_t_secondary / 2,
+            default_condenser_temperature=default_condenser_temperature,
+            delta_t_secondary=delta_t_secondary
         )
         return cop
 
@@ -367,16 +427,19 @@ class EERNonModulating:
         Parameters
         ----------
         min_evaporator_temperature : float
-            Minimum evaporator temperature to consider [°C]
+            Minimum evaporator temperature to consider [°C]. This is an average temperature when delta_t_secondary
+            is 0, and an evaporator outlet temperature otherwise.
         max_evaporator_temperature : float
-            Maximum evaporator temperature to consider [°C]
+            Maximum evaporator temperature to consider [°C]. This is an average temperature when delta_t_secondary
+            is 0, and an evaporator outlet temperature otherwise.
         nb_of_elements : int
             Number of elements in the interpolation grid [-]
 
         Returns
         -------
         EER
-            EER object with the efficiency of the heat pump
+            EER object with the efficiency of the heat pump. Its secondary temperatures are evaporator outlet
+            temperatures when delta_t_secondary > 0, and average temperatures otherwise.
         """
 
         eva_temperatures = np.linspace(min_evaporator_temperature, max_evaporator_temperature, nb_of_elements)
