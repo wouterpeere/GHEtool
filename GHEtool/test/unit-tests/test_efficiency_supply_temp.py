@@ -281,6 +281,59 @@ def test_eer_non_modulating_time_dependent_default():
     assert np.allclose(eer._get_max_power(30), reference._get_max_power(np.full(100, 30.), secondary))
 
 
+
+def test_non_modulating_time_dependent_default_delta_t_secondary():
+    # with a temperature difference over the secondary side, the time-dependent default is an outlet temperature
+    delta_t = 5
+    secondary = SUPPLY_TEMPERATURE[:100]
+    primary = np.linspace(-5, 10, 100)
+    data = dict(NON_MODULATING, temp_cond=NON_MODULATING['temp_cond'] + delta_t / 2)
+    cop = COPNonModulating(**data, min_condenser_temperature=25 + delta_t / 2,
+                           max_condenser_temperature=55 + delta_t / 2, default_condenser_temperature=secondary,
+                           min_temperature_lift=22, delta_t_secondary=delta_t)
+    reference = _cop_non_modulating(secondary - delta_t / 2)
+    assert np.allclose(cop.get_COP(primary), reference.get_COP(primary))
+    assert np.allclose(cop.get_COP(primary[10:20], indices=slice(10, 20)),
+                       reference.get_COP(primary[10:20], indices=slice(10, 20)))
+    assert np.allclose(cop._get_max_power(primary), reference._get_max_power(primary))
+    assert np.allclose(cop._get_max_power(primary[10:20], indices=slice(10, 20)),
+                       reference._get_max_power(primary[10:20], indices=slice(10, 20)))
+
+    secondary = COOLING_SUPPLY_TEMPERATURE[:100]
+    primary = np.linspace(20, 40, 100)
+    data = dict(NON_MODULATING, temp_eva=NON_MODULATING['temp_eva'] - delta_t / 2)
+    eer = EERNonModulating(**data, min_condenser_temperature=25, max_condenser_temperature=55,
+                           default_evaporator_temperature=secondary, min_temperature_lift=22,
+                           delta_t_secondary=delta_t)
+    reference = _eer_non_modulating(secondary + delta_t / 2)
+    assert np.allclose(eer.get_EER(primary), reference.get_EER(primary))
+    assert np.allclose(eer.get_EER(primary[10:20], indices=slice(10, 20)),
+                       reference.get_EER(primary[10:20], indices=slice(10, 20)))
+    assert np.allclose(eer._get_max_power(primary), reference._get_max_power(primary))
+
+
+def test_non_modulating_delta_t_secondary_heating_curve():
+    # a borefield with outlet temperatures and delta T gives the same result as with the average temperatures
+    delta_t_cond, delta_t_eva = 5, 3
+    cop = COPNonModulating(**dict(NON_MODULATING, temp_cond=NON_MODULATING['temp_cond'] + delta_t_cond / 2),
+                           min_condenser_temperature=25 + delta_t_cond / 2,
+                           max_condenser_temperature=55 + delta_t_cond / 2,
+                           default_condenser_temperature=SUPPLY_TEMPERATURE, min_temperature_lift=22,
+                           delta_t_secondary=delta_t_cond)
+    eer = EERNonModulating(**dict(NON_MODULATING, temp_eva=NON_MODULATING['temp_eva'] - delta_t_eva / 2),
+                           min_condenser_temperature=25, max_condenser_temperature=55,
+                           default_evaporator_temperature=COOLING_SUPPLY_TEMPERATURE, min_temperature_lift=22,
+                           delta_t_secondary=delta_t_eva)
+    borefield_outlet = _borefield(cop, eer)
+    borefield_outlet.calculate_temperatures(hourly=True)
+    borefield_average = _borefield(_cop_non_modulating(SUPPLY_TEMPERATURE - delta_t_cond / 2),
+                                   _eer_non_modulating(COOLING_SUPPLY_TEMPERATURE + delta_t_eva / 2))
+    borefield_average.calculate_temperatures(hourly=True)
+    assert np.allclose(borefield_outlet.results.Tf, borefield_average.results.Tf)
+    assert np.isclose(borefield_outlet.load.SCOP_heating, borefield_average.load.SCOP_heating)
+    assert np.isclose(borefield_outlet.load.SEER, borefield_average.load.SEER)
+
+
 ### methods
 def test_calculate_temperatures_constant_profile_equals_scalar():
     borefield_scalar = _borefield(_cop(50))

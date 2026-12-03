@@ -1309,5 +1309,221 @@ def test_convert_eer_to_cop():
     assert cop._min_lift == 22
     assert cop._min_temperature == 25
     assert cop._max_temperature == 55
-    assert np.isclose(cop._power[0], 4.916825396825398)
+    # Ql = 3.52 kW with an EER of 3.52 gives W = 1 kW, so Qh = 4.52 kW
+    assert np.isclose(cop._power[0], 4.52)
     assert cop._efficiency[0] == 4.52
+
+
+### non-modulating heat pumps with a temperature difference over the secondary side
+# With delta_t_secondary, all secondary temperatures are outlet temperatures. The model itself is still based on the
+# average temperatures, so the results should be identical to the ones with the equivalent average temperatures.
+_DELTA_T_COND = 5
+_DELTA_T_EVA = 3
+_TEMP_COND_AVG = np.array([35, 45, 55, 60, 65] * 6, dtype=float)
+_TEMP_EVA_AVG = np.repeat([0, 2, 4, 6, 8, 10], 5).astype(float)
+_NON_MODULATING_DATA = np.array(
+    [3.52, 3.19, 2.86, 2.65, 2.44, 3.69, 3.36, 3.01, 2.8, 2.61, 3.86, 3.51, 3.16, 2.94, 2.76, 4.02, 3.67, 3.3,
+     3.08, 2.88, 4.18, 3.88, 3.44, 3.2, 3.00, 4.33, 3.95, 3.57, 3.33, 3.11])
+
+
+def _cop_average(default_condenser_temperature=35.):
+    return COPNonModulating(_TEMP_COND_AVG, _TEMP_EVA_AVG, _NON_MODULATING_DATA, _NON_MODULATING_DATA,
+                            min_temperature_lift=22, min_condenser_temperature=25, max_condenser_temperature=55,
+                            default_condenser_temperature=default_condenser_temperature)
+
+
+def _cop_outlet(default_condenser_temperature=35. + _DELTA_T_COND / 2):
+    return COPNonModulating(_TEMP_COND_AVG + _DELTA_T_COND / 2, _TEMP_EVA_AVG, _NON_MODULATING_DATA,
+                            _NON_MODULATING_DATA, min_temperature_lift=22,
+                            min_condenser_temperature=25 + _DELTA_T_COND / 2,
+                            max_condenser_temperature=55 + _DELTA_T_COND / 2,
+                            default_condenser_temperature=default_condenser_temperature,
+                            delta_t_secondary=_DELTA_T_COND)
+
+
+def _eer_average(default_evaporator_temperature=8.5):
+    return EERNonModulating(_TEMP_COND_AVG, _TEMP_EVA_AVG, _NON_MODULATING_DATA, _NON_MODULATING_DATA,
+                            min_temperature_lift=22, min_condenser_temperature=25, max_condenser_temperature=55,
+                            default_evaporator_temperature=default_evaporator_temperature)
+
+
+def _eer_outlet(default_evaporator_temperature=8.5 - _DELTA_T_EVA / 2):
+    return EERNonModulating(_TEMP_COND_AVG, _TEMP_EVA_AVG - _DELTA_T_EVA / 2, _NON_MODULATING_DATA,
+                            _NON_MODULATING_DATA, min_temperature_lift=22, min_condenser_temperature=25,
+                            max_condenser_temperature=55,
+                            default_evaporator_temperature=default_evaporator_temperature,
+                            delta_t_secondary=_DELTA_T_EVA)
+
+
+def test_non_modulating_delta_t_secondary_error():
+    with pytest.raises(ValueError):
+        COPNonModulating(_TEMP_COND_AVG, _TEMP_EVA_AVG, _NON_MODULATING_DATA, _NON_MODULATING_DATA,
+                         delta_t_secondary=-1)
+    with pytest.raises(ValueError):
+        EERNonModulating(_TEMP_COND_AVG, _TEMP_EVA_AVG, _NON_MODULATING_DATA, _NON_MODULATING_DATA,
+                         delta_t_secondary=-1)
+    # the check on the condenser temperature is done with the average temperatures
+    with pytest.raises(ValueError):
+        COPNonModulating(np.array([11, 12, 13.]), np.array([10, 10, 10.]), np.ones(3), np.ones(3),
+                         delta_t_secondary=4)
+    with pytest.raises(ValueError):
+        EERNonModulating(np.array([11, 12, 13.]), np.array([10, 10, 10.]), np.ones(3), np.ones(3),
+                         delta_t_secondary=4)
+    # without the temperature difference, these are valid
+    COPNonModulating(np.array([11, 12, 13.]), np.array([10, 10, 10.]), np.ones(3), np.ones(3))
+    EERNonModulating(np.array([11, 12, 13.]), np.array([10, 10, 10.]), np.ones(3), np.ones(3))
+
+
+def test_cop_non_modulating_delta_t_secondary():
+    cop_avg = _cop_average()
+    cop_out = _cop_outlet()
+
+    # the model is based on the average temperatures
+    assert cop_out._delta_t_secondary == _DELTA_T_COND
+    assert np.allclose(cop_out._temp_cond, cop_avg._temp_cond)
+    assert np.allclose(cop_out.model.coefficients, cop_avg.model.coefficients)
+    assert np.isclose(cop_out._min_temperature, 25)
+    assert np.isclose(cop_out._max_temperature, 55)
+    assert cop_out._secondary_temp == 35 + _DELTA_T_COND / 2
+
+    primary = np.linspace(-5, 15, 50)
+    secondary_avg = np.linspace(20, 60, 50)  # also covers the limits of the working range
+    # default secondary temperature
+    assert np.allclose(cop_out.get_COP(primary), cop_avg.get_COP(primary))
+    assert np.allclose(cop_out._get_max_power(primary), cop_avg._get_max_power(primary))
+    # given secondary temperature
+    assert np.allclose(cop_out.get_COP(primary, secondary_avg + _DELTA_T_COND / 2),
+                       cop_avg.get_COP(primary, secondary_avg))
+    assert np.allclose(cop_out._get_max_power(primary, secondary_avg + _DELTA_T_COND / 2),
+                       cop_avg._get_max_power(primary, secondary_avg))
+    assert np.isclose(cop_out.get_COP(5, 40), cop_avg.get_COP(5, 40 - _DELTA_T_COND / 2))
+    assert np.isclose(cop_out._get_max_power(5, 40), cop_avg._get_max_power(5, 40 - _DELTA_T_COND / 2))
+    assert np.allclose(cop_out.get_COP(np.array([0, 5.]), [40, 45]), cop_avg.get_COP(np.array([0, 5.]), [37.5, 42.5]))
+    assert np.isclose(cop_out.get_SCOP(np.ones(50), primary, secondary_avg + _DELTA_T_COND / 2),
+                      cop_avg.get_SCOP(np.ones(50), primary, secondary_avg))
+    # it is different from the same temperatures without delta T
+    assert not np.isclose(cop_out.get_COP(5, 40), cop_avg.get_COP(5, 40))
+
+
+def test_eer_non_modulating_delta_t_secondary():
+    eer_avg = _eer_average()
+    eer_out = _eer_outlet()
+
+    # the model is based on the average temperatures
+    assert eer_out._delta_t_secondary == _DELTA_T_EVA
+    assert np.allclose(eer_out._temp_eva, eer_avg._temp_eva)
+    assert np.allclose(eer_out.model.coefficients, eer_avg.model.coefficients)
+    assert eer_out._min_temperature == 25
+    assert eer_out._max_temperature == 55
+    assert eer_out._secondary_temp == 8.5 - _DELTA_T_EVA / 2
+
+    primary = np.linspace(15, 60, 50)
+    secondary_avg = np.linspace(5, 20, 50)
+    # default secondary temperature
+    assert np.allclose(eer_out.get_EER(primary), eer_avg.get_EER(primary))
+    assert np.allclose(eer_out._get_max_power(primary), eer_avg._get_max_power(primary))
+    # given secondary temperature
+    assert np.allclose(eer_out.get_EER(primary, secondary_avg - _DELTA_T_EVA / 2),
+                       eer_avg.get_EER(primary, secondary_avg))
+    assert np.allclose(eer_out._get_max_power(primary, secondary_avg - _DELTA_T_EVA / 2),
+                       eer_avg._get_max_power(primary, secondary_avg))
+    assert np.isclose(eer_out.get_EER(30, 7), eer_avg.get_EER(30, 7 + _DELTA_T_EVA / 2))
+    assert np.isclose(eer_out._get_max_power(30, 7), eer_avg._get_max_power(30, 7 + _DELTA_T_EVA / 2))
+    assert np.allclose(eer_out.get_EER(np.array([30, 35.]), [7, 12]), eer_avg.get_EER(np.array([30, 35.]), [8.5, 13.5]))
+    assert np.isclose(eer_out.get_SEER(np.ones(50), primary, secondary_avg - _DELTA_T_EVA / 2),
+                      eer_avg.get_SEER(np.ones(50), primary, secondary_avg))
+    # it is different from the same temperatures without delta T
+    assert not np.isclose(eer_out.get_EER(30, 7), eer_avg.get_EER(30, 7))
+
+
+def test_cop_non_modulating_delta_t_secondary_convert_regular():
+    regular_avg = _cop_average().convert_to_regular_COP(-5, 15)
+    regular_out = _cop_outlet().convert_to_regular_COP(-5, 15)
+
+    # same efficiencies, but the condenser coordinates are outlet temperatures
+    assert np.allclose(regular_out._data_, regular_avg._data_)
+    assert np.allclose(regular_out._coordinates_[:, 0], regular_avg._coordinates_[:, 0])
+    assert np.allclose(regular_out._coordinates_[:, 1], regular_avg._coordinates_[:, 1] + _DELTA_T_COND / 2)
+    assert np.allclose(regular_out._coordinates_[:, 2], regular_avg._coordinates_[:, 2])
+    assert np.min(regular_out._coordinates_[:, 1]) == 25 + _DELTA_T_COND / 2
+    assert np.max(regular_out._coordinates_[:, 1]) == 55 + _DELTA_T_COND / 2
+    assert regular_out._default_secondary_temperature == 35 + _DELTA_T_COND / 2
+
+
+def test_eer_non_modulating_delta_t_secondary_convert_regular():
+    regular_avg = _eer_average().convert_to_regular_EER(5, 20)
+    regular_out = _eer_outlet().convert_to_regular_EER(5 - _DELTA_T_EVA / 2, 20 - _DELTA_T_EVA / 2)
+
+    # same efficiencies, but the evaporator coordinates are outlet temperatures
+    assert np.allclose(regular_out._data_, regular_avg._data_)
+    assert np.allclose(regular_out._coordinates_[:, 0], regular_avg._coordinates_[:, 0])
+    assert np.allclose(regular_out._coordinates_[:, 1], regular_avg._coordinates_[:, 1] - _DELTA_T_EVA / 2)
+    assert np.allclose(regular_out._coordinates_[:, 2], regular_avg._coordinates_[:, 2])
+    assert regular_out._default_secondary_temperature == 8.5 - _DELTA_T_EVA / 2
+
+
+def test_convert_cop_to_eer_delta_t_secondary():
+    # the COP is defined with condenser outlet temperatures, the EER with evaporator outlet temperatures
+    eer_out = _cop_outlet().convert_to_eer_non_modulating(7, delta_t_secondary=_DELTA_T_EVA)
+    eer_avg = _cop_average().convert_to_eer_non_modulating(7 + _DELTA_T_EVA / 2)
+
+    assert eer_out._delta_t_secondary == _DELTA_T_EVA
+    assert eer_out._min_lift == 22
+    assert np.isclose(eer_out._min_temperature, 25)
+    assert np.isclose(eer_out._max_temperature, 55)
+    assert np.allclose(eer_out._temp_cond, _TEMP_COND_AVG)
+    assert np.allclose(eer_out._temp_eva, _TEMP_EVA_AVG)
+    assert eer_out._secondary_temp == 7
+    assert np.allclose(eer_out.model.coefficients, eer_avg.model.coefficients)
+
+    primary = np.linspace(15, 60, 50)
+    assert np.allclose(eer_out.get_EER(primary), eer_avg.get_EER(primary))
+    assert np.allclose(eer_out._get_max_power(primary), eer_avg._get_max_power(primary))
+
+
+def test_convert_eer_to_cop_delta_t_secondary():
+    # the EER is defined with evaporator outlet temperatures, the COP with condenser outlet temperatures
+    cop_out = _eer_outlet().convert_to_cop_non_modulating(40, delta_t_secondary=_DELTA_T_COND)
+    cop_avg = _eer_average().convert_to_cop_non_modulating(40 - _DELTA_T_COND / 2)
+
+    assert cop_out._delta_t_secondary == _DELTA_T_COND
+    assert cop_out._min_lift == 22
+    assert np.isclose(cop_out._min_temperature, 25)
+    assert np.isclose(cop_out._max_temperature, 55)
+    assert np.allclose(cop_out._temp_cond, _TEMP_COND_AVG)
+    assert np.allclose(cop_out._temp_eva, _TEMP_EVA_AVG)
+    assert cop_out._secondary_temp == 40
+    assert np.allclose(cop_out.model.coefficients, cop_avg.model.coefficients)
+
+    primary = np.linspace(-5, 15, 50)
+    assert np.allclose(cop_out.get_COP(primary), cop_avg.get_COP(primary))
+    assert np.allclose(cop_out._get_max_power(primary), cop_avg._get_max_power(primary))
+
+
+def test_convert_cop_eer_cop_delta_t_secondary():
+    # converting back and forth gives the same heat pump
+    cop = _cop_outlet()
+    cop_back = cop.convert_to_eer_non_modulating(7, _DELTA_T_EVA).convert_to_cop_non_modulating(
+        35 + _DELTA_T_COND / 2, _DELTA_T_COND)
+    primary = np.linspace(-5, 15, 50)
+    assert np.allclose(cop_back.get_COP(primary), cop.get_COP(primary))
+    assert np.allclose(cop_back._get_max_power(primary), cop._get_max_power(primary))
+    assert np.allclose(cop_back._efficiency, cop._efficiency)
+    assert np.allclose(cop_back._power, cop._power)
+    assert np.allclose(cop_back._temp_cond, cop._temp_cond)
+    assert np.allclose(cop_back._temp_eva, cop._temp_eva)
+    assert np.isclose(cop_back._min_temperature, cop._min_temperature)
+    assert np.isclose(cop_back._max_temperature, cop._max_temperature)
+
+
+def test_convert_cop_eer_round_trip():
+    # converting COP -> EER -> COP and EER -> COP -> EER gives the same heat pump
+    cop = _cop_average()
+    cop_back = cop.convert_to_eer_non_modulating(8.5).convert_to_cop_non_modulating(35)
+    assert np.allclose(cop_back._efficiency, cop._efficiency)
+    assert np.allclose(cop_back._power, cop._power)
+
+    eer = _eer_average()
+    eer_back = eer.convert_to_cop_non_modulating(35).convert_to_eer_non_modulating(8.5)
+    assert np.allclose(eer_back._efficiency, eer._efficiency)
+    assert np.allclose(eer_back._power, eer._power)

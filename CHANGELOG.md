@@ -10,9 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - Time-dependent supply temperatures in efficiency class (issue #521).
+- Temperature difference over the secondary side (delta_t_secondary) for the non-modulating efficiency classes, so
+  they can be defined with outlet (supply) temperatures (issue #521).
 
 ### Fixed
 
+- Power conversion in EERNonModulating.convert_to_cop_non_modulating.
 - Add overshoot correction to regeneration method.
 - Fix overshoot in rule 2 and 3.
 
