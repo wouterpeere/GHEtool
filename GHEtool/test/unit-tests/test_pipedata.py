@@ -1069,6 +1069,101 @@ def test_groundwater_filled():
                                                 power=-30 * 80 * 9 / 1000, nb_of_boreholes=9)
     with pytest.raises(ValueError):
         pipe.pipe_model(2, borehole)
+    # also with a geometry where the pipes do not touch the borehole wall
+    pipe_free = MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.03, number_of_pipes=1, groundwater_filled=True)
+    with pytest.raises(ValueError):
+        pipe_free.pipe_model(2, borehole)
+
+    # array input gives the same result as scalar input
+    fluid_mpg = TemperatureDependentFluidData('MPG', 25)
+    flow_gw = ConstantFlowRate(vfr=0.3)
+    bh = gt.boreholes.Borehole(200, 0, 0.115 / 2, 0, 0)
+    for nb_pipes in (1, 2):
+        pipe_gw = MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.04, number_of_pipes=nb_pipes, groundwater_filled=True)
+        T_f = np.array([2.6, 3.8, 13.2, 14.4])
+        T_b = np.array([5., 5., 12., 12.])
+        power = np.array([-8., -4., 4., 8.])
+        scalar = [pipe_gw.explicit_model_borehole_resistance(fluid_mpg, flow_gw, 3, bh, temperature=T_f[i],
+                                                             temperature_borehole_wall=T_b[i], power=power[i],
+                                                             nb_of_boreholes=1) for i in range(4)]
+        array = pipe_gw.explicit_model_borehole_resistance(fluid_mpg, flow_gw, 3, bh, temperature=T_f,
+                                                           temperature_borehole_wall=T_b, power=power,
+                                                           nb_of_boreholes=1)
+        assert np.allclose(scalar, array, rtol=2e-3)
+
+
+# Spitler, J. D., Javed, S., & Ramstad, R. K. (2016). Natural convection in groundwater-filled boreholes used as ground
+# heat exchangers. Applied Energy, 164, 352-365. https://doi.org/10.1016/j.apenergy.2015.11.041
+# Table 3: TRT, heat rejection rate q [W/m] (negative = extraction, test 5), mean fluid temperature [°C],
+# effective borehole resistance Rb* [mK/W], local borehole resistance Rb [mK/W], h_poc [W/(m²K)], h_BHW [W/(m²K)]
+SPITLER_TABLE_3 = np.array([
+    [1, 67.26, 19.69, 0.0573, 0.0551, 258, 209], [1, 66.55, 20.16, 0.0578, 0.0556, 251, 207],
+    [1, 67.46, 20.72, 0.0570, 0.0549, 252, 216], [1, 66.66, 21.10, 0.0557, 0.0536, 268, 223],
+    [1, 67.76, 21.66, 0.0549, 0.0528, 232, 291], [1, 67.15, 20.92, 0.0562, 0.0541, 214, 295],
+    [2, 68.43, 20.46, 0.0638, 0.0617, 236, 152], [2, 69.35, 20.95, 0.0626, 0.0604, 243, 158],
+    [2, 69.23, 21.45, 0.0624, 0.0602, 259, 152], [2, 68.99, 21.91, 0.0618, 0.0597, 269, 150],
+    [2, 69.25, 22.41, 0.0612, 0.0591, 285, 149], [2, 68.96, 21.64, 0.0621, 0.0600, 262, 152],
+    [3, 24.93, 14.05, 0.0981, 0.0955, 141, 72], [3, 24.86, 14.56, 0.0978, 0.0951, 150, 70],
+    [3, 24.85, 14.93, 0.0970, 0.0939, 176, 66], [3, 24.88, 14.65, 0.0975, 0.0947, 159, 68],
+    [4, 24.77, 13.44, 0.0713, 0.0687, 212, 125], [4, 24.62, 14.05, 0.0707, 0.0681, 232, 120],
+    [4, 24.64, 13.94, 0.0708, 0.0682, 228, 121], [4, 49.38, 18.35, 0.0590, 0.0550, 291, 200],
+    [4, 49.78, 18.85, 0.0587, 0.0542, 297, 210], [4, 49.89, 19.42, 0.0587, 0.0539, 305, 209],
+    [4, 49.78, 19.10, 0.0587, 0.0542, 300, 208], [4, 75.14, 23.57, 0.0510, 0.0456, 369, 358],
+    [4, 75.41, 24.10, 0.0502, 0.0453, 383, 343], [4, 75.21, 24.50, 0.0485, 0.0438, 416, 368],
+    [4, 75.56, 24.97, 0.0469, 0.0423, 428, 434], [4, 75.36, 24.48, 0.0485, 0.0437, 407, 383],
+    [5, -44.61, 0.12, 0.0910, 0.0889, 124, 106], [5, -43.24, 0.16, 0.0865, 0.0842, 131, 119],
+    [5, -41.73, 0.20, 0.0847, 0.0822, 171, 99], [5, -40.81, 0.55, 0.0854, 0.0828, 178, 95],
+    [5, -36.97, 0.09, 0.0848, 0.0822, 174, 97], [5, -35.67, 0.30, 0.0859, 0.0834, 157, 101],
+    [5, -37.85, 0.18, 0.0848, 0.0823, 170, 99], [5, -37.73, 0.02, 0.0820, 0.0794, 176, 107],
+    [5, -38.94, 0.39, 0.0829, 0.0803, 175, 104], [5, -39.02, 0.57, 0.0816, 0.0790, 190, 103],
+    [5, -39.61, 0.21, 0.0843, 0.0817, 169, 102]])
+
+
+def _spitler_setup(test, q):
+    """Borehole, pipe, fluid and flow rate of the Chalmers test borehole (Spitler et al., 2016, section 2.1, Table 2)."""
+    if test == 4:
+        vfr = {25: 2.4, 50: 2.0, 75: 2.1}[int(round(abs(q) / 25) * 25)]  # m³/h, three heat input steps
+    else:
+        vfr = {1: 2.86, 2: 2.82, 3: 2.10, 5: 2.30}[test]  # m³/h
+    fluid = TemperatureDependentFluidData('MEA', 26.4)  # 26.4 wt% ethanol
+    pipe = MultipleUTube(1.5, 0.0354 / 2, 0.020, 0.4, 0.035, number_of_pipes=1, groundwater_filled=True)
+    borehole = gt.boreholes.Borehole(80, 0, 0.110 / 2, 0, 0)
+    return fluid, pipe, borehole, ConstantFlowRate(vfr=vfr / 3.6)
+
+
+def test_groundwater_filled_network_spitler_table3():
+    # with the measured convection coefficients, the resistance network should reproduce the local borehole
+    # resistance of Table 3 (differences are due to R_p, which is calculated here and estimated in the paper).
+    # Counting the lumped outer pipe resistance twice (i.e. halving it) gives deviations of -8 to -16 %.
+    for test, q, T_f, Rb_star, Rb, h_po, h_bhw in SPITLER_TABLE_3:
+        fluid, pipe, borehole, flow = _spitler_setup(int(test), q)
+        R_p = pipe.calculate_conductive_resistance() + pipe.calculate_convective_resistance(flow, fluid,
+                                                                                            temperature=T_f)
+        R_b = pipe._groundwater_filled_resistances(R_p, h_po, h_bhw, borehole.r_b)[0]
+        assert np.isclose(R_b, Rb, rtol=0.05)
+
+
+def test_groundwater_filled_spitler_table3():
+    # full model with the correlations of Spitler et al. (2016) for the borehole on which they were fitted.
+    # The correlations underpredict the measured Nusselt numbers by 5-14 % on average (cf. Table 5 of the paper),
+    # so the model is conservative on average, as reported in the paper.
+    rel_error = []
+    results = []
+    for test, q, T_f, Rb_star, Rb, h_po, h_bhw in SPITLER_TABLE_3:
+        fluid, pipe, borehole, flow = _spitler_setup(int(test), q)
+        T_b = T_f - q * Rb_star  # eq. 5
+        result = pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, temperature=T_f,
+                                                         temperature_borehole_wall=T_b, power=q * 80 / 1000,
+                                                         nb_of_boreholes=1)
+        results.append(result)
+        rel_error.append(result / Rb_star - 1)
+    rel_error = np.array(rel_error)
+    assert 0 < np.mean(rel_error) < 0.2
+    assert np.sqrt(np.mean(rel_error ** 2)) < 0.2
+    assert np.all((rel_error > -0.25) & (rel_error < 0.35))
+    # regression values (injection at 67 W/m, injection at 25 W/m and extraction at 45 W/m)
+    assert np.allclose([results[0], results[12], results[28]],
+                       [0.06175915783573838, 0.0794653017780045, 0.1049670750643741], rtol=1e-3)
 
 
 def test_convective_resistance_variable_flow_constant_fluid():
