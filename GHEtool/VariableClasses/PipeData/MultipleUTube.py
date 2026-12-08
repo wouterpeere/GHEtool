@@ -414,23 +414,19 @@ class MultipleUTube(_PipeData):
                 m_dot = flow_rate_data.mfr_borehole(**kwargs, fluid_data=fluid_data)
             r_v = borehole.H / (m_dot * fluid_data.cp(**kwargs) / self.number_of_pipes)
 
-            # iterate on the annulus temperature, since the water properties are evaluated
-            # at the film temperatures of the pipe wall and the borehole wall (Spitler et al., 2016)
-            T_ann = (T_po + T_bhw) / 2
-            for _ in range(50):
-                # outer pipe wall: Nu_po = 0.30 Ra_po^0.25, 4.1E7 > Ra_po > 1.8E6 (eq. 27)
-                h_po = convection_coefficient(0.30, q_po, (T_po + T_ann) / 2, 1.8e6)
-                # borehole wall: Nu_BHW = 0.20 Ra_BHW^0.25, 2.9E7 > Ra_BHW > 5.4E5 (eq. 28)
-                h_bhw = convection_coefficient(0.20, q_bhw, (T_bhw + T_ann) / 2, 5.4e5)
+            # Annulus temperature (Spitler et al., 2016, eq. 16), needed for the film temperatures at which the water
+            # properties are evaluated. Solving T_ann = T_bhw + q R_bhw(T_ann) self-consistently has up to three
+            # solutions when the film temperature is close to the density maximum of water (4 °C), which leads to
+            # jumps in Rb*. Therefore, one explicit step is used, with R_bhw evaluated at the borehole wall temperature.
+            # This is continuous and within a few percent of the self-consistent solution outside that region.
+            h_bhw_wall = convection_coefficient(0.20, q_bhw, T_bhw, 5.4e5)
+            T_ann = T_bhw + q / (2 * np.pi * r_b * h_bhw_wall)
 
-                R_b, R_a, R_bhw = self._groundwater_filled_resistances(R_p, h_po, h_bhw, r_b)
-
-                # annulus temperature (Spitler et al., 2016, eq. 16)
-                T_ann_new = T_bhw + q * R_bhw
-                converged = np.max(np.abs(T_ann_new - T_ann)) < 1e-3
-                T_ann = T_ann_new
-                if converged:
-                    break
+            # outer pipe wall: Nu_po = 0.30 Ra_po^0.25, 4.1E7 > Ra_po > 1.8E6 (eq. 27)
+            h_po = convection_coefficient(0.30, q_po, (T_po + T_ann) / 2, 1.8e6)
+            # borehole wall: Nu_BHW = 0.20 Ra_BHW^0.25, 2.9E7 > Ra_BHW > 5.4E5 (eq. 28)
+            h_bhw = convection_coefficient(0.20, q_bhw, (T_bhw + T_ann) / 2, 5.4e5)
+            R_b, R_a, R_bhw = self._groundwater_filled_resistances(R_p, h_po, h_bhw, r_b)
 
             # effective borehole resistance with uniform borehole wall temperature (eq. 6 and 7)
             n = r_v / (self.number_of_pipes * R_b * R_a) ** 0.5

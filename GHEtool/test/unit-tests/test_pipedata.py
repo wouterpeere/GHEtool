@@ -1163,7 +1163,21 @@ def test_groundwater_filled_spitler_table3():
     assert np.all((rel_error > -0.25) & (rel_error < 0.35))
     # regression values (injection at 67 W/m, injection at 25 W/m and extraction at 45 W/m)
     assert np.allclose([results[0], results[12], results[28]],
-                       [0.06175915783573838, 0.0794653017780045, 0.1049670750643741], rtol=1e-3)
+                       [0.061752008961304936, 0.07945879280474817, 0.10453888666895976], rtol=1e-3)
+
+
+def test_groundwater_filled_continuous_near_density_maximum():
+    # near 4 °C the self-consistent annulus temperature has multiple solutions, which gave jumps in Rb*;
+    # Rb* should change smoothly with the heat extraction rate
+    fluid = TemperatureDependentFluidData('MEA', 25)
+    flow = ConstantFlowRate(vfr=0.8)
+    pipe = MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.075 / 2, number_of_pipes=1, groundwater_filled=True)
+    borehole = gt.boreholes.Borehole(100, 0, 0.075, 0, 0)
+    q = np.arange(-35, -25, 0.1)
+    rb = pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, temperature=np.zeros(q.shape),
+                                                 temperature_borehole_wall=np.full(q.shape, 5.),
+                                                 power=q * 100 / 1000, nb_of_boreholes=1)
+    assert np.max(np.abs(np.diff(rb))) < 1e-3
 
 
 def test_convective_resistance_variable_flow_constant_fluid():
