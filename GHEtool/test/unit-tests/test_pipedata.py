@@ -1337,3 +1337,23 @@ def test_repr_():
             'spacing [mm]': 35.0,
             'start thickness [mm]': 2.5,
             'type': 'Conical'} == vario.__export__()
+
+
+def test_groundwater_filled_input_checks_and_mfr():
+    fluid = TemperatureDependentFluidData('MPG', 25)
+    flow = ConstantFlowRate(vfr=0.3)
+    pipe = MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.04, number_of_pipes=1, groundwater_filled=True)
+    borehole = gt.boreholes.Borehole(200, 0, 0.115 / 2, 0, 0)
+    kwargs = dict(temperature=3., temperature_borehole_wall=5., power=-8., nb_of_boreholes=1)
+    # each of power, nb_of_boreholes and temperature is required
+    for missing in ('power', 'nb_of_boreholes', 'temperature'):
+        incomplete = {key: value for key, value in kwargs.items() if key != missing}
+        with pytest.raises(ValueError):
+            pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, **incomplete)
+    # a given mass flow rate per borehole is used instead of the flow rate data
+    reference = pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, **kwargs)
+    mfr = flow.mfr_borehole(fluid_data=fluid, temperature=3.)
+    assert np.isclose(pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, mfr_borehole=mfr, **kwargs),
+                      reference)
+    assert not np.isclose(pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, mfr_borehole=mfr / 2,
+                                                                  **kwargs), reference)
