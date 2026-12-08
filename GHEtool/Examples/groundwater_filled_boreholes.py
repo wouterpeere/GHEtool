@@ -75,7 +75,7 @@ def graphs():
                         temperature=T_fluid,
                     )
 
-                    while abs(temp_rb - temp_rb_prev) > 0.01:
+                    while abs(temp_rb - temp_rb_prev) > 1e-5:
                         T_fluid = T_b + q * temp_rb
                         temp_rb_prev = temp_rb
 
