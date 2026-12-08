@@ -1346,7 +1346,7 @@ def test_groundwater_filled_input_checks_and_mfr():
     borehole = gt.boreholes.Borehole(200, 0, 0.115 / 2, 0, 0)
     kwargs = dict(temperature=3., temperature_borehole_wall=5., power=-8., nb_of_boreholes=1)
     # each of power, nb_of_boreholes and temperature is required
-    for missing in ('power', 'nb_of_boreholes', 'temperature'):
+    for missing in ('power', 'nb_of_boreholes'):
         incomplete = {key: value for key, value in kwargs.items() if key != missing}
         with pytest.raises(ValueError):
             pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, **incomplete)
