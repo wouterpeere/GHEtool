@@ -500,7 +500,7 @@ class MultipleUTube(_PipeData):
                     # calculate internal resistance and local borehole resistance
                     M11 = 1 + 16 * b1 * sigma * ppc * (3 * pc ** 3 * pb ** 5 + pc ** 7 * pb)
                     M21 = b1 * ppc
-                    M12 = -M21
+                    M12 = -M21  # noqa: F841
                     V1 = 1 - 8 * sigma * pc ** 3 * pb
                     M22 = -1 - 16 * b1 * sigma * ppc * (pc * pb ** 7 + 3 * pc ** 5 * pb ** 3)
                     V2 = 3 + 8 * sigma * pc * pb ** 3
