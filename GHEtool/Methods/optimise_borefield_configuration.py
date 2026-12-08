@@ -1,6 +1,7 @@
 """
 This file contains the code for the optimisation function of the borefield configuration.
 """
+
 import copy
 
 import numpy as np
@@ -24,8 +25,9 @@ def _find_borefield(borefield, n_1, n_2, b_1, b_2, shape, **kwargs) -> gt.borefi
     elif shape < 4:
         return gt.borefield.Borefield.rectangle_field(n_1, n_2, b_1, b_2, 100, borefield.D, borefield.r_b)
     else:
-        return gt.borefield.Borefield.staggered_rectangle_field(n_1, n_2, b_1, b_2, 100, borefield.D, borefield.r_b,
-                                                                False)
+        return gt.borefield.Borefield.staggered_rectangle_field(
+            n_1, n_2, b_1, b_2, 100, borefield.D, borefield.r_b, False
+        )
 
 
 def _check_identical_field(new_params: dict, seen_params: set) -> bool:
@@ -36,47 +38,54 @@ def _check_identical_field(new_params: dict, seen_params: set) -> bool:
 
         # check for line
         if (new_params.get('n_1') == 1 or new_params.get('n_2') == 1) and (
-                temp.get('n_1') == 1 or temp.get('n_2') == 1):
+            temp.get('n_1') == 1 or temp.get('n_2') == 1
+        ):
             nb_new = max(new_params.get('n_1'), new_params.get('n_2'))
             distance = new_params.get('b_1') if nb_new == new_params.get('n_1') else new_params.get('b_2')
             if nb_new == max(temp.get('n_1'), temp.get('n_2')) and distance == (
-                    temp.get('b_1') if nb_new == temp.get('n_1') else temp.get('b_2')):
+                temp.get('b_1') if nb_new == temp.get('n_1') else temp.get('b_2')
+            ):
                 return False
 
         # check for symmetrical solution in case of dense, rectangle, box or L
         if new_params.get('shape') in (0, 2, 3, 4):
             if new_params.get('shape') == temp.get('shape') and (
-                    (new_params.get('n_1') == temp.get('n_1') and
-                     new_params.get('n_2') == temp.get('n_2') and
-                     new_params.get('b_1') == temp.get('b_1') and
-                     new_params.get('b_2') == temp.get('b_2')) or
-                    (new_params.get('n_1') == temp.get('n_2') and
-                     new_params.get('n_2') == temp.get('n_1') and
-                     new_params.get('b_1') == temp.get('b_2') and
-                     new_params.get('b_2') == temp.get('b_1'))
+                (
+                    new_params.get('n_1') == temp.get('n_1')
+                    and new_params.get('n_2') == temp.get('n_2')
+                    and new_params.get('b_1') == temp.get('b_1')
+                    and new_params.get('b_2') == temp.get('b_2')
+                )
+                or (
+                    new_params.get('n_1') == temp.get('n_2')
+                    and new_params.get('n_2') == temp.get('n_1')
+                    and new_params.get('b_1') == temp.get('b_2')
+                    and new_params.get('b_2') == temp.get('b_1')
+                )
             ):
                 return False
     return True
 
 
 def optimise_borefield_configuration(
-        borefield: Borefield,
-        l_1_max: float,
-        l_2_max: float,
-        b_min: float,
-        b_max: float,
-        b_step: float,
-        h_min: float,
-        h_max: float,
-        nb_min: int = 1,
-        nb_max: int = 999,
-        nb_of_trials: int = 100,
-        types: list = [0, 1, 2, 3, 4],
-        size_L3: bool = True,
-        optimise: str = 'length',
-        dense: bool = False,
-        max_dp: float = 1e10,
-        **kwargs) -> list:
+    borefield: Borefield,
+    l_1_max: float,
+    l_2_max: float,
+    b_min: float,
+    b_max: float,
+    b_step: float,
+    h_min: float,
+    h_max: float,
+    nb_min: int = 1,
+    nb_max: int = 999,
+    nb_of_trials: int = 100,
+    types: list = [0, 1, 2, 3, 4],
+    size_L3: bool = True,
+    optimise: str = 'length',
+    dense: bool = False,
+    max_dp: float = 1e10,
+    **kwargs,
+) -> list:
     """
     This function calculates the optimal borefield configuration within a certain area.
     This is done using the hyperparameter optimization framework optuna.
@@ -132,7 +141,8 @@ def optimise_borefield_configuration(
     if 'flow_field' in kwargs:
         raise AttributeError(
             'flow_field is no longer an option to this function. Please define your borefield with a flow rate '
-            'per borefield to achieve the same result.')
+            'per borefield to achieve the same result.'
+        )
 
     # set a theoretical maximum value of the total borehole length
     max_value = int(l_1_max / b_min) * int(l_2_max / b_min) * h_max
@@ -181,22 +191,33 @@ def optimise_borefield_configuration(
                     length = borefield_temp.size_L3(optimise=True)
                 else:
                     length = borefield_temp.size_L4(optimise=True)
-            if not borefield_temp.borehole.use_constant_Rb and borefield_temp.borehole.pipe_data.pressure_drop(
-                    borefield_temp.fluid_data, borefield_temp.flow_data,
+            if (
+                not borefield_temp.borehole.use_constant_Rb
+                and borefield_temp.borehole.pipe_data.pressure_drop(
+                    borefield_temp.fluid_data,
+                    borefield_temp.flow_data,
                     length,
-                    power=max(borefield_temp.load.max_peak_extraction,
-                              borefield_temp.load.max_peak_injection),
+                    power=max(borefield_temp.load.max_peak_extraction, borefield_temp.load.max_peak_injection),
                     temperature=borefield_temp.Tf_min,
-                    nb_of_boreholes=borefield_temp.number_of_boreholes) > max_dp:
+                    nb_of_boreholes=borefield_temp.number_of_boreholes,
+                )
+                > max_dp
+            ):
                 return max_value * 2, max_value * 2
             if h_min <= length + borefield_temp.D <= h_max:
                 return length * borefield_temp.number_of_boreholes, borefield_temp.number_of_boreholes
             elif length + borefield_temp.D <= h_min:
                 # check min length
                 borefield_temp._calculate_temperature_profile(h_min - borefield_temp.D, hourly=not size_L3, sizing=True)
-                if borefield_temp.results.min_temperature + borefield_temp._calculation_setup.atol > borefield_temp.Tf_min and borefield_temp.results.max_temperature - borefield_temp._calculation_setup.atol < borefield_temp.Tf_max:
-                    return (h_min - borefield_temp.D) * borefield_temp.number_of_boreholes, \
-                        borefield_temp.number_of_boreholes
+                if (
+                    borefield_temp.results.min_temperature + borefield_temp._calculation_setup.atol
+                    > borefield_temp.Tf_min
+                    and borefield_temp.results.max_temperature - borefield_temp._calculation_setup.atol
+                    < borefield_temp.Tf_max
+                ):
+                    return (
+                        h_min - borefield_temp.D
+                    ) * borefield_temp.number_of_boreholes, borefield_temp.number_of_boreholes
             return max_value * 2, max_value * 2
         except:
             return max_value * 2, max_value * 2
@@ -251,8 +272,11 @@ def optimise_borefield_configuration(
         params_key = tuple(sorted(params.items()))
 
         # keep only if both value and params are new
-        if _check_identical_field(params, seen_params) and (n_boreholes, total_length) not in seen_values and \
-                total_length != max_value * 2:
+        if (
+            _check_identical_field(params, seen_params)
+            and (n_boreholes, total_length) not in seen_values
+            and total_length != max_value * 2
+        ):
             seen_params.add(params_key)
             seen_values.add((n_boreholes, total_length))
             results.append((total_length, params, n_boreholes if n_boreholes is not None else n_boreholes))
@@ -280,36 +304,76 @@ def optimise_borefield_configuration(
         """
         # return optimised field
         if params['shape'] < 1:
-            temp = gt.borefield.Borefield.L_shaped_field(params['n_1'], params['n_2'], params['b_1'], params['b_2'],
-                                                         total_borehole_length, borefield.D, borefield.r_b)
+            temp = gt.borefield.Borefield.L_shaped_field(
+                params['n_1'],
+                params['n_2'],
+                params['b_1'],
+                params['b_2'],
+                total_borehole_length,
+                borefield.D,
+                borefield.r_b,
+            )
             temp.H = total_borehole_length / temp.nBoreholes
             return temp
         elif params['shape'] < 2:
-            temp = gt.borefield.Borefield.U_shaped_field(params['n_1'], params['n_2'], params['b_1'], params['b_2'],
-                                                         total_borehole_length, borefield.D, borefield.r_b)
+            temp = gt.borefield.Borefield.U_shaped_field(
+                params['n_1'],
+                params['n_2'],
+                params['b_1'],
+                params['b_2'],
+                total_borehole_length,
+                borefield.D,
+                borefield.r_b,
+            )
             temp.H = total_borehole_length / temp.nBoreholes
             return temp
         elif params['shape'] < 3:
-            temp = gt.borefield.Borefield.box_shaped_field(params['n_1'], params['n_2'], params['b_1'], params['b_2'],
-                                                           total_borehole_length, borefield.D, borefield.r_b)
+            temp = gt.borefield.Borefield.box_shaped_field(
+                params['n_1'],
+                params['n_2'],
+                params['b_1'],
+                params['b_2'],
+                total_borehole_length,
+                borefield.D,
+                borefield.r_b,
+            )
             temp.H = total_borehole_length / temp.nBoreholes
             return temp
         elif params['shape'] < 4:
-            temp = gt.borefield.Borefield.rectangle_field(params['n_1'], params['n_2'], params['b_1'], params['b_2'],
-                                                          total_borehole_length, borefield.D, borefield.r_b)
+            temp = gt.borefield.Borefield.rectangle_field(
+                params['n_1'],
+                params['n_2'],
+                params['b_1'],
+                params['b_2'],
+                total_borehole_length,
+                borefield.D,
+                borefield.r_b,
+            )
             temp.H = total_borehole_length / temp.nBoreholes
             return temp
         else:
             if dense:
-                temp = gt.borefield.Borefield.staggered_rectangle_field(params['n_1'], params['n_2'], params['b_1'],
-                                                                        params['b_1'], total_borehole_length,
-                                                                        borefield.D,
-                                                                        borefield.r_b, False)
+                temp = gt.borefield.Borefield.staggered_rectangle_field(
+                    params['n_1'],
+                    params['n_2'],
+                    params['b_1'],
+                    params['b_1'],
+                    total_borehole_length,
+                    borefield.D,
+                    borefield.r_b,
+                    False,
+                )
             else:
-                temp = gt.borefield.Borefield.staggered_rectangle_field(params['n_1'], params['n_2'], params['b_1'],
-                                                                        params['b_2'], total_borehole_length,
-                                                                        borefield.D,
-                                                                        borefield.r_b, False)
+                temp = gt.borefield.Borefield.staggered_rectangle_field(
+                    params['n_1'],
+                    params['n_2'],
+                    params['b_1'],
+                    params['b_2'],
+                    total_borehole_length,
+                    borefield.D,
+                    borefield.r_b,
+                    False,
+                )
             temp.H = total_borehole_length / temp.nBoreholes
             return temp
 
@@ -322,17 +386,17 @@ def optimise_borefield_configuration(
 
 
 def brute_force_config(
-        borefield: Borefield,
-        l_1_max: float,
-        l_2_max: float,
-        b_min: float,
-        b_max: float,
-        b_step: float,
-        h_min: float,
-        h_max: float,
-        types: list = [0, 1, 2, 3, 4],
-        size_L3: bool = True,
-        optimise: str = 'length'
+    borefield: Borefield,
+    l_1_max: float,
+    l_2_max: float,
+    b_min: float,
+    b_max: float,
+    b_step: float,
+    h_min: float,
+    h_max: float,
+    types: list = [0, 1, 2, 3, 4],
+    size_L3: bool = True,
+    optimise: str = 'length',
 ):
     borefield_temp = copy.deepcopy(borefield)
 
@@ -348,15 +412,19 @@ def brute_force_config(
                     for n_2 in range(1, int(l_2_max / b_2) + 1):
                         borefield_temp.borefield = _find_borefield(borefield, n_1, n_2, b_1, b_2, shape)
                         # set description
-                        borefield_temp._borefield_description = {'B_1': b_1, 'B_2': b_2, 'N_1': n_1, 'N_2': n_2,
-                                                                 'type': shape}
+                        borefield_temp._borefield_description = {
+                            'B_1': b_1,
+                            'B_2': b_2,
+                            'N_1': n_1,
+                            'N_2': n_2,
+                            'type': shape,
+                        }
                         try:
                             if size_L3:
                                 length = borefield_temp.size_L3(optimise=True)
                             else:  # pragma: no cover
                                 length = borefield_temp.size_L4(optimise=True)
                             if h_min <= length + borefield_temp.D <= h_max:
-
                                 if optimise == 'length':
                                     if length * borefield_temp.number_of_boreholes < total_length:
                                         total_length = length * borefield_temp.number_of_boreholes

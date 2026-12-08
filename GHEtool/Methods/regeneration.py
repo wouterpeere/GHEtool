@@ -1,13 +1,8 @@
-import matplotlib.pyplot as plt
-from matplotlib.pyplot import ylabel
-
 from GHEtool import *
 from GHEtool.VariableClasses.LoadData import _LoadDataBuilding
 from scipy.signal import convolve
 
 import numpy as np
-
-from GHEtool.VariableClasses.LoadData.Baseclasses import _HourlyDataBuilding
 
 
 class _RegenerationWindow:
@@ -97,16 +92,18 @@ def _correct_overshoot(predicted_power: float, corrected_power: float) -> float:
     if predicted_power == 0 or corrected_power / predicted_power >= 1:
         # power does not decrease with the fluid temperature change, so there is no overshoot to correct
         return corrected_power
-    return predicted_power ** 2 / (2 * predicted_power - corrected_power)
+    return predicted_power**2 / (2 * predicted_power - corrected_power)
 
 
-def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
-                           algorithm: str = 'yearly',
-                           position_regeneration: str = "inlet",
-                           rules=(1, 2, 3),
-                           simulation_horizon: int = 4380,
-                           **kwargs
-                           ) -> tuple[HourlyBuildingLoadMultiYear, np.ndarray]:
+def calculate_regeneration(
+    borefield: Borefield,
+    regen_obj: Regeneration,
+    algorithm: str = 'yearly',
+    position_regeneration: str = "inlet",
+    rules=(1, 2, 3),
+    simulation_horizon: int = 4380,
+    **kwargs,
+) -> tuple[HourlyBuildingLoadMultiYear, np.ndarray]:
     """
     This function calculates the possible regeneration for a certain borefield a regeneration object.
     The updated hourly load profile as well as the regeneration array are returned.
@@ -147,8 +144,10 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
 
     # get imbalance
     variable_efficiency = isinstance(borefield.load, _LoadDataBuilding) and not (
-            isinstance(borefield.load.cop, SCOP) and isinstance(borefield.load.cop_dhw, SCOP) and isinstance(
-        borefield.load.eer, SEER))
+        isinstance(borefield.load.cop, SCOP)
+        and isinstance(borefield.load.cop_dhw, SCOP)
+        and isinstance(borefield.load.eer, SEER)
+    )
     if not variable_efficiency:
         # for constant efficiency, this is known a priori
         injection_dominated = borefield.load.imbalance > 0
@@ -170,10 +169,15 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
         while np.abs(q_1 - q_0) > 0.1:
             power = q_1 * borefield.number_of_boreholes * borefield.H * (-1) * extraction_dominated / 1000
             resistance = borefield.borehole.get_Rb(
-                borefield.H, borefield.D, borefield.r_b, borefield.ground_data.k_s(borefield.depth, borefield.D),
+                borefield.H,
+                borefield.D,
+                borefield.r_b,
+                borefield.ground_data.k_s(borefield.depth, borefield.D),
                 borefield.depth,
-                temperature=borefield.Tf_min if injection_dominated else borefield.Tf_max, use_explicit_models=True,
-                nb_of_boreholes=borefield.number_of_boreholes, power=power
+                temperature=borefield.Tf_min if injection_dominated else borefield.Tf_max,
+                use_explicit_models=True,
+                nb_of_boreholes=borefield.number_of_boreholes,
+                power=power,
             )
             q_0 = q_1
             q_1 = max_delta / resistance
@@ -185,25 +189,45 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
 
     # calculate the maximum and minimum flow rate
     max_flow = max(
-        borefield.flow_data.mfr_borehole(power=max_power, fluid_data=borefield.fluid_data,
-                                         nb_of_boreholes=borefield.number_of_boreholes, temperature=25),
-        borefield.flow_data.mfr_borehole(power=(-1) * max_power, fluid_data=borefield.fluid_data,
-                                         nb_of_boreholes=borefield.number_of_boreholes, temperature=25))
+        borefield.flow_data.mfr_borehole(
+            power=max_power,
+            fluid_data=borefield.fluid_data,
+            nb_of_boreholes=borefield.number_of_boreholes,
+            temperature=25,
+        ),
+        borefield.flow_data.mfr_borehole(
+            power=(-1) * max_power,
+            fluid_data=borefield.fluid_data,
+            nb_of_boreholes=borefield.number_of_boreholes,
+            temperature=25,
+        ),
+    )
     min_flow = max_flow * (
-        borefield.flow_data._min_flow_percentage / 100 if isinstance(borefield.flow_data,
-                                                                     ConstantDeltaTFlowRate) else 1)
+        borefield.flow_data._min_flow_percentage / 100 if isinstance(borefield.flow_data, ConstantDeltaTFlowRate) else 1
+    )
 
     # set the interpolation function for the borehole resistance
     borefield.borehole.set_interpolator(
-        borefield.H, borefield.D, borefield.r_b, borefield.ground_data.k_s(borefield.depth, borefield.D),
-        borefield.depth, nb_of_boreholes=borefield.number_of_boreholes)
+        borefield.H,
+        borefield.D,
+        borefield.r_b,
+        borefield.ground_data.k_s(borefield.depth, borefield.D),
+        borefield.depth,
+        nb_of_boreholes=borefield.number_of_boreholes,
+    )
 
     def get_Rb(borefield, power, temp) -> np.ndarray:
-        return borefield.borehole.get_Rb(borefield.H, borefield.D, borefield.r_b,
-                                         borefield.ground_data.k_s(borefield.depth, borefield.D),
-                                         borefield.depth, temperature=temp, power=power / 1000,
-                                         use_explicit_models=True,
-                                         nb_of_boreholes=borefield.number_of_boreholes)
+        return borefield.borehole.get_Rb(
+            borefield.H,
+            borefield.D,
+            borefield.r_b,
+            borefield.ground_data.k_s(borefield.depth, borefield.D),
+            borefield.depth,
+            temperature=temp,
+            power=power / 1000,
+            use_explicit_models=True,
+            nb_of_boreholes=borefield.number_of_boreholes,
+        )
 
     # Rule 2 evaluates the borehole resistance and the flow rate at the temperature limits only, so they only depend
     # on the power. Tabulate them once (with the same library calls), since the scalar calls are slow.
@@ -215,21 +239,43 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
     for temp in (borefield.Tf_min, borefield.Tf_max):
         if isinstance(borefield.flow_data, ConstantDeltaTFlowRate):
             flow_grid = borefield.borehole._interp.grid[1]  # flow rate per borehole [kg/s]
-            flow_per_watt = {sign: borefield.flow_data.mfr_borehole(
-                fluid_data=borefield.fluid_data, nb_of_boreholes=borefield.number_of_boreholes, power=sign * 1.,
-                temperature=temp, **no_min_flow) / 1000 for sign in (-1, 1)}
+            flow_per_watt = {
+                sign: borefield.flow_data.mfr_borehole(
+                    fluid_data=borefield.fluid_data,
+                    nb_of_boreholes=borefield.number_of_boreholes,
+                    power=sign * 1.0,
+                    temperature=temp,
+                    **no_min_flow,
+                )
+                / 1000
+                for sign in (-1, 1)
+            }
             power_nodes = np.concatenate([-flow_grid[::-1] / flow_per_watt[-1], [0], flow_grid / flow_per_watt[1]])
         else:
             # constant flow rate, so Rb does not depend on the power
             power_nodes = np.array([-1e12, 0, 1e12])
-        Rb_nodes = borefield.borehole.get_Rb(borefield.H, borefield.D, borefield.r_b,
-                                             borefield.ground_data.k_s(borefield.depth, borefield.D), borefield.depth,
-                                             temperature=np.full_like(power_nodes, temp), power=power_nodes / 1000,
-                                             use_explicit_models=True, nb_of_boreholes=borefield.number_of_boreholes,
-                                             **no_min_flow)
-        mfr_nodes = np.broadcast_to(borefield.flow_data.mfr_borefield(
-            nb_of_boreholes=borefield.number_of_boreholes, power=power_nodes / 1000, temperature=temp,
-            fluid_data=borefield.fluid_data, **no_min_flow), power_nodes.shape)
+        Rb_nodes = borefield.borehole.get_Rb(
+            borefield.H,
+            borefield.D,
+            borefield.r_b,
+            borefield.ground_data.k_s(borefield.depth, borefield.D),
+            borefield.depth,
+            temperature=np.full_like(power_nodes, temp),
+            power=power_nodes / 1000,
+            use_explicit_models=True,
+            nb_of_boreholes=borefield.number_of_boreholes,
+            **no_min_flow,
+        )
+        mfr_nodes = np.broadcast_to(
+            borefield.flow_data.mfr_borefield(
+                nb_of_boreholes=borefield.number_of_boreholes,
+                power=power_nodes / 1000,
+                temperature=temp,
+                fluid_data=borefield.fluid_data,
+                **no_min_flow,
+            ),
+            power_nodes.shape,
+        )
         limit_tables[temp] = (power_nodes, Rb_nodes, mfr_nodes)
     cp_Tf_max = borefield.fluid_data.cp(temperature=borefield.Tf_max)
 
@@ -242,9 +288,12 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
     def get_mfr_limit(power, temp) -> float:
         power_nodes, _, mfr_nodes = limit_tables[temp]
         if not power_nodes[0] <= power <= power_nodes[-1]:
-            return borefield.flow_data.mfr_borefield(nb_of_boreholes=borefield.number_of_boreholes,
-                                                     power=power / 1000, temperature=temp,
-                                                     fluid_data=borefield.fluid_data)  # pragma: no cover
+            return borefield.flow_data.mfr_borefield(
+                nb_of_boreholes=borefield.number_of_boreholes,
+                power=power / 1000,
+                temperature=temp,
+                fluid_data=borefield.fluid_data,
+            )  # pragma: no cover
         return np.interp(power, power_nodes, mfr_nodes)
 
     # START OF THE ACTUAL SIMULATION
@@ -257,8 +306,12 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
     hourly_load = borefield.load.hourly_net_resulting_injection_power
 
     # correction factor to convert the g-function values to the ground temperature
-    corr = 2 * np.pi * borefield.ground_data.k_s(borefield.calculate_depth(borefield.H, borefield.D), borefield.D) * (
-            borefield.H * borefield.number_of_boreholes)
+    corr = (
+        2
+        * np.pi
+        * borefield.ground_data.k_s(borefield.calculate_depth(borefield.H, borefield.D), borefield.D)
+        * (borefield.H * borefield.number_of_boreholes)
+    )
     g0_corr = g_value_differences[0] / corr
 
     # initiate objects
@@ -276,8 +329,9 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
         dhw_simulation_period = building_load.hourly_dhw_load_simulation_period
         cooling_simulation_period = building_load.hourly_cooling_load_simulation_period
         # can be 0 when no regeneration was set before
-        regeneration_simulation_period = np.broadcast_to(building_load.hourly_regeneration_load_simulation_period,
-                                                         heating_simulation_period.shape)
+        regeneration_simulation_period = np.broadcast_to(
+            building_load.hourly_regeneration_load_simulation_period, heating_simulation_period.shape
+        )
         month_indices = building_load.month_indices
 
         def calculate_net_injection_window(fluid_temperature: np.ndarray, hours: slice) -> np.ndarray:
@@ -286,26 +340,33 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
             This is identical to borefield.load.hourly_net_resulting_injection_power[hours] when the results of the
             load are set to this fluid temperature.
             """
-            heating, dhw, cooling = (heating_simulation_period[hours], dhw_simulation_period[hours],
-                                     cooling_simulation_period[hours])
+            heating, dhw, cooling = (
+                heating_simulation_period[hours],
+                dhw_simulation_period[hours],
+                cooling_simulation_period[hours],
+            )
             months = month_indices[hours]
             cop_heating = building_load.cop.get_COP(fluid_temperature, power=np.nan_to_num(heating), indices=hours)
             cop_dhw = building_load.cop_dhw.get_COP(fluid_temperature, power=np.nan_to_num(dhw), indices=hours)
-            eer = building_load.eer.get_EER(fluid_temperature, power=np.nan_to_num(cooling), month_indices=months,
-                                            indices=hours)
+            eer = building_load.eer.get_EER(
+                fluid_temperature, power=np.nan_to_num(cooling), month_indices=months, indices=hours
+            )
             if building_load._limit_to_max_heat_pump_power:
                 if not isinstance(building_load.cop, SCOP):
                     heating = np.minimum(heating, building_load.cop._get_max_power(fluid_temperature, indices=hours))
                 if not isinstance(building_load.cop_dhw, SCOP):
                     dhw = np.minimum(dhw, building_load.cop_dhw._get_max_power(fluid_temperature, indices=hours))
                 if not isinstance(building_load.eer, SEER):
-                    cooling = np.minimum(cooling, building_load.eer._get_max_power(fluid_temperature,
-                                                                                   month_indices=months,
-                                                                                   indices=hours))
-            return (cooling * building_load.conversion_factor_secondary_to_primary_cooling(eer)
-                    - heating * building_load.conversion_factor_secondary_to_primary_heating(cop_heating)
-                    - dhw * building_load.conversion_factor_secondary_to_primary_heating(cop_dhw)
-                    + regeneration_simulation_period[hours])
+                    cooling = np.minimum(
+                        cooling,
+                        building_load.eer._get_max_power(fluid_temperature, month_indices=months, indices=hours),
+                    )
+            return (
+                cooling * building_load.conversion_factor_secondary_to_primary_cooling(eer)
+                - heating * building_load.conversion_factor_secondary_to_primary_heating(cop_heating)
+                - dhw * building_load.conversion_factor_secondary_to_primary_heating(cop_dhw)
+                + regeneration_simulation_period[hours]
+            )
 
     year = 0
 
@@ -328,36 +389,43 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
         if i % 8760 == 0 and i > 0:
             year += 1
             if algorithm == 'yearly':
-                remaining_imbalance = np.sum(hourly_load[year * 8760:(year + 1) * 8760]) * 1000  # in Wh
+                remaining_imbalance = np.sum(hourly_load[year * 8760 : (year + 1) * 8760]) * 1000  # in Wh
                 building_imbalance = remaining_imbalance
 
         # check if the (fluid) temperatures need recalculation
         if window.needs_recalculation(i):
-
             finalised_length = i - window.window_start
             if finalised_length > 0:
-                finalised_load = (hourly_load[window.window_start:i] * 1000 + regeneration_array[window.window_start:i])
+                finalised_load = (
+                    hourly_load[window.window_start : i] * 1000 + regeneration_array[window.window_start : i]
+                )
                 contribution = convolve(finalised_load, g_value_differences)
-                future_offset[i:total_length] += contribution[finalised_length:total_length - window.window_start]
+                future_offset[i:total_length] += contribution[finalised_length : total_length - window.window_start]
 
             window.recalculate(i)
 
             # calculate borehole wall temperature for the new window
             Tf_avg = np.full(window.length, borefield.Tf_min if injection_dominated else borefield.Tf_max)
-            load = (hourly_load[window.window_start:window.window_end] * 1000 +
-                    regeneration_array[window.window_start:window.window_end])
-            Tb = ((convolve(load, g_value_differences[:window.length])[:window.length]
-                   + future_offset[window.window_start:window.window_end]) / corr + borefield._Tg(borefield.H))
+            load = (
+                hourly_load[window.window_start : window.window_end] * 1000
+                + regeneration_array[window.window_start : window.window_end]
+            )
+            Tb = (
+                convolve(load, g_value_differences[: window.length])[: window.length]
+                + future_offset[window.window_start : window.window_end]
+            ) / corr + borefield._Tg(borefield.H)
 
             # iterate to converge for the fluid temperature
             for _ in range(2):  # 3 more than enough to converge
                 Tf_avg = Tb + load * (get_Rb(borefield, load, Tf_avg) / borefield.number_of_boreholes / borefield.H)
                 if position_regeneration == 'inlet':
-                    Tf_to_regeneration = \
-                        borefield.calculate_borefield_inlet_outlet_temperature(load / 1000, Tf_avg, Tb)[0]
+                    Tf_to_regeneration = borefield.calculate_borefield_inlet_outlet_temperature(
+                        load / 1000, Tf_avg, Tb
+                    )[0]
                 else:
-                    Tf_to_regeneration = \
-                        borefield.calculate_borefield_inlet_outlet_temperature(load / 1000, Tf_avg, Tb)[1]
+                    Tf_to_regeneration = borefield.calculate_borefield_inlet_outlet_temperature(
+                        load / 1000, Tf_avg, Tb
+                    )[1]
 
                 # calculate reference temperature
                 if borefield._calculation_setup.size_based_on == 'average':
@@ -369,7 +437,7 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
                 if variable_efficiency:
                     hours = slice(window.window_start, window.window_end)
                     load = hourly_load[hours] * 1000 + regeneration_array[hours]
-                    Tb = convolve(load, g_value_differences[:window.length])[:window.length] + future_offset[hours]
+                    Tb = convolve(load, g_value_differences[: window.length])[: window.length] + future_offset[hours]
                     Tb = Tb / corr + borefield._Tg(borefield.H)
                     hourly_load[hours] = calculate_net_injection_window(Tf_avg, hours)
 
@@ -378,7 +446,7 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
                 remaining_imbalance -= building_imbalance
                 if algorithm == 'yearly':
                     # every year the imbalance should be compensated
-                    building_imbalance = np.sum(hourly_load[year * 8760:(year + 1) * 8760]) * 1000
+                    building_imbalance = np.sum(hourly_load[year * 8760 : (year + 1) * 8760]) * 1000
                 else:
                     # imbalance may be compensated sooner
                     building_imbalance = np.sum(hourly_load) * 1000
@@ -393,41 +461,59 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
 
         # calculate possible regeneration power (W)
         possible_regen_power = regen_obj.get_regeneration_power_inlet(
-            i, Tf_to_regeneration[idx],
-            max(min_flow, borefield.flow_data.mfr_borefield(
-                nb_of_boreholes=borefield.number_of_boreholes,
-                power=load[idx] / 1000,
-                temperature=Tf_to_regeneration[idx],
-                fluid_data=borefield.fluid_data)),
-            borefield.fluid_data.cp(
-                temperature=Tf_to_regeneration[idx]))
+            i,
+            Tf_to_regeneration[idx],
+            max(
+                min_flow,
+                borefield.flow_data.mfr_borefield(
+                    nb_of_boreholes=borefield.number_of_boreholes,
+                    power=load[idx] / 1000,
+                    temperature=Tf_to_regeneration[idx],
+                    fluid_data=borefield.fluid_data,
+                ),
+            ),
+            borefield.fluid_data.cp(temperature=Tf_to_regeneration[idx]),
+        )
 
         base_Tb = Tb[idx] - load[idx] * g0_corr
 
-        if (extraction_dominated and algorithm != 'proceeding_extra' or algorithm == 'proceeding_extra') \
-                and possible_regen_power > 0 and (remaining_imbalance < 0 or 1 not in rules):
+        if (
+            (extraction_dominated and algorithm != 'proceeding_extra' or algorithm == 'proceeding_extra')
+            and possible_regen_power > 0
+            and (remaining_imbalance < 0 or 1 not in rules)
+        ):
             # calculate new load based on regeneration
             new_load = load[idx] + possible_regen_power  # W
             Tf_avg_new = Tb[idx] + new_load * (
-                    get_Rb(borefield, new_load, Tf_avg[idx])[0] / borefield.number_of_boreholes / borefield.H +
-                    g_value_differences[0] / corr)
+                get_Rb(borefield, new_load, Tf_avg[idx])[0] / borefield.number_of_boreholes / borefield.H
+                + g_value_differences[0] / corr
+            )
 
             # calculate fluid temperature for regeneration based on if it is placed at the borefield inlet or outlet
             if position_regeneration == 'inlet':
-                Tf_to_regeneration_temp = \
-                    borefield.calculate_borefield_inlet_outlet_temperature(new_load / 1000, Tf_avg_new, Tb[idx])[0]
+                Tf_to_regeneration_temp = borefield.calculate_borefield_inlet_outlet_temperature(
+                    new_load / 1000, Tf_avg_new, Tb[idx]
+                )[0]
             else:
-                Tf_to_regeneration_temp = \
-                    borefield.calculate_borefield_inlet_outlet_temperature(new_load / 1000, Tf_avg_new, Tb[idx])[1]
+                Tf_to_regeneration_temp = borefield.calculate_borefield_inlet_outlet_temperature(
+                    new_load / 1000, Tf_avg_new, Tb[idx]
+                )[1]
 
             # update possible regeneration power
             max_reg = regen_obj.get_regeneration_power_inlet(
-                i, Tf_to_regeneration_temp,
-                max(min_flow, borefield.flow_data.mfr_borefield(
-                    nb_of_boreholes=borefield.number_of_boreholes,
-                    power=new_load / 1000, temperature=Tf_avg_new,
-                    fluid_data=borefield.fluid_data)),
-                borefield.fluid_data.cp(temperature=Tf_avg_new))
+                i,
+                Tf_to_regeneration_temp,
+                max(
+                    min_flow,
+                    borefield.flow_data.mfr_borefield(
+                        nb_of_boreholes=borefield.number_of_boreholes,
+                        power=new_load / 1000,
+                        temperature=Tf_avg_new,
+                        fluid_data=borefield.fluid_data,
+                    ),
+                ),
+                borefield.fluid_data.cp(temperature=Tf_avg_new),
+            )
             # avoid overshoot when the regeneration is stiff compared to the borefield
             max_reg = _correct_overshoot(possible_regen_power, max_reg)
 
@@ -438,6 +524,7 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
 
             # 2. Make sure current limit is not crossed
             if 2 in rules:
+
                 def calculate_max_power(power):
                     resistance = get_Rb_limit(power, borefield.Tf_max)
                     Tb_corrected = base_Tb + (load[idx] + power) * g0_corr
@@ -482,29 +569,42 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
             if max_reg != 0:
                 window.invalidate(i)
 
-        if (injection_dominated and algorithm != 'proceeding_extra' or algorithm == 'proceeding_extra') \
-                and possible_regen_power < 0 and (remaining_imbalance > 0 or 1 not in rules):
+        if (
+            (injection_dominated and algorithm != 'proceeding_extra' or algorithm == 'proceeding_extra')
+            and possible_regen_power < 0
+            and (remaining_imbalance > 0 or 1 not in rules)
+        ):
             # calculate new load based on regeneration
             new_load = load[idx] + possible_regen_power  # W
             Tf_avg_new = Tb[idx] + new_load * (
-                    get_Rb(borefield, new_load, Tf_avg[idx])[0] / borefield.number_of_boreholes / borefield.H)
+                get_Rb(borefield, new_load, Tf_avg[idx])[0] / borefield.number_of_boreholes / borefield.H
+            )
 
             # calculate fluid temperature for regeneration based on if it is placed at the borefield inlet or outlet
             if position_regeneration == 'inlet':
-                Tf_to_regeneration_temp = \
-                    borefield.calculate_borefield_inlet_outlet_temperature(new_load / 1000, Tf_avg_new, Tb[idx])[0]
+                Tf_to_regeneration_temp = borefield.calculate_borefield_inlet_outlet_temperature(
+                    new_load / 1000, Tf_avg_new, Tb[idx]
+                )[0]
             else:
-                Tf_to_regeneration_temp = \
-                    borefield.calculate_borefield_inlet_outlet_temperature(new_load / 1000, Tf_avg_new, Tb[idx])[1]
+                Tf_to_regeneration_temp = borefield.calculate_borefield_inlet_outlet_temperature(
+                    new_load / 1000, Tf_avg_new, Tb[idx]
+                )[1]
 
             # update possible regeneration power
             max_reg = regen_obj.get_regeneration_power_inlet(
-                i, Tf_to_regeneration_temp,
-                max(min_flow, borefield.flow_data.mfr_borefield(
-                    nb_of_boreholes=borefield.number_of_boreholes,
-                    power=new_load / 1000, temperature=Tf_avg_new,
-                    fluid_data=borefield.fluid_data)),
-                borefield.fluid_data.cp(temperature=Tf_avg_new))
+                i,
+                Tf_to_regeneration_temp,
+                max(
+                    min_flow,
+                    borefield.flow_data.mfr_borefield(
+                        nb_of_boreholes=borefield.number_of_boreholes,
+                        power=new_load / 1000,
+                        temperature=Tf_avg_new,
+                        fluid_data=borefield.fluid_data,
+                    ),
+                ),
+                borefield.fluid_data.cp(temperature=Tf_avg_new),
+            )
             # avoid overshoot when the regeneration is stiff compared to the borefield
             max_reg = _correct_overshoot(possible_regen_power, max_reg)
 
@@ -512,21 +612,33 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
             ## RULES TO LIMIT THE REGENERATION
             # 1. Do not allow more regeneration than the imbalance
             if 1 in rules:
-                max_reg = max(0, min(remaining_imbalance, max_reg), )
+                max_reg = max(
+                    0,
+                    min(remaining_imbalance, max_reg),
+                )
 
             # 2. Make sure current limit is not crossed
             if 2 in rules:
+
                 def calculate_max_power(power):
                     resistance = get_Rb_limit(power, borefield.Tf_min)
                     Tb_corrected = base_Tb + (load[idx] - power) * g0_corr
                     max_delta = max(0, Tb_corrected - borefield.Tf_min)
                     # difference between the inlet/outlet and the average fluid temperature at Tf_min
                     if borefield._calculation_setup.size_based_on == 'inlet':
-                        max_delta += borefield.calculate_borefield_inlet_outlet_temperature(
-                            (-1) * power / 1000, borefield.Tf_min)[0] - borefield.Tf_min
+                        max_delta += (
+                            borefield.calculate_borefield_inlet_outlet_temperature(
+                                (-1) * power / 1000, borefield.Tf_min
+                            )[0]
+                            - borefield.Tf_min
+                        )
                     elif borefield._calculation_setup.size_based_on == 'outlet':
-                        max_delta += borefield.calculate_borefield_inlet_outlet_temperature(
-                            (-1) * power / 1000, borefield.Tf_min)[1] - borefield.Tf_min
+                        max_delta += (
+                            borefield.calculate_borefield_inlet_outlet_temperature(
+                                (-1) * power / 1000, borefield.Tf_min
+                            )[1]
+                            - borefield.Tf_min
+                        )
 
                     return max_delta / resistance * borefield.number_of_boreholes * borefield.H - np.abs(load[idx])
 
@@ -574,12 +686,12 @@ def calculate_regeneration(borefield: Borefield, regen_obj: Regeneration,
             borefield.load.cop,
             borefield.load.eer,
             borefield.load.hourly_dhw_load_simulation_period,
-            borefield.load.cop_dhw
+            borefield.load.cop_dhw,
         )
     else:
         multiyear_load: HourlyGeothermalLoadMultiYear = HourlyGeothermalLoadMultiYear(
             borefield.load.hourly_extraction_load_simulation_period,
-            borefield.load.hourly_injection_load_simulation_period
+            borefield.load.hourly_injection_load_simulation_period,
         )
     multiyear_load.hourly_regeneration_load_simulation_period = regeneration_array / 1000  # convert to kWh
 

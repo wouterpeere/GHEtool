@@ -2,6 +2,7 @@
 This document contains the CalculationSetup class.
 This class contains all the relevant settings for the sizing options
 """
+
 import copy
 
 import numpy as np
@@ -14,19 +15,45 @@ class CalculationSetup(BaseClass):
     This class contains all the settings related to the GHEtool methods.
     """
 
-    __slots__ = '_L2_sizing', '_L3_sizing', '_L4_sizing', 'quadrant_sizing', '_backup', \
-        'atol', 'rtol', 'max_nb_of_iterations', 'interpolate_gfunctions', 'H_init', \
-        'use_precalculated_dataset', 'deep_sizing', 'force_deep_sizing', 'use_neural_network', 'approximate_req_depth', \
-        'size_based_on', 'use_explicit_multipole'
+    __slots__ = (
+        '_L2_sizing',
+        '_L3_sizing',
+        '_L4_sizing',
+        'quadrant_sizing',
+        '_backup',
+        'atol',
+        'rtol',
+        'max_nb_of_iterations',
+        'interpolate_gfunctions',
+        'H_init',
+        'use_precalculated_dataset',
+        'deep_sizing',
+        'force_deep_sizing',
+        'use_neural_network',
+        'approximate_req_depth',
+        'size_based_on',
+        'use_explicit_multipole',
+    )
 
-    def __init__(self, quadrant_sizing: int = 0,
-                 L2_sizing: bool = None, L3_sizing: bool = None, L4_sizing: bool = None,
-                 atol: float = 0.05, rtol: float = 0.005, max_nb_of_iterations: int = 40,
-                 interpolate_gfunctions: bool = None, H_init: float = 100.,
-                 use_precalculated_dataset: bool = True, deep_sizing: bool = False,
-                 force_deep_sizing: bool = False, use_neural_network: bool = False,
-                 approximate_req_depth: bool = False, size_based_on: str = 'average',
-                 use_explicit_multipole: bool = True):
+    def __init__(
+        self,
+        quadrant_sizing: int = 0,
+        L2_sizing: bool = None,
+        L3_sizing: bool = None,
+        L4_sizing: bool = None,
+        atol: float = 0.05,
+        rtol: float = 0.005,
+        max_nb_of_iterations: int = 40,
+        interpolate_gfunctions: bool = None,
+        H_init: float = 100.0,
+        use_precalculated_dataset: bool = True,
+        deep_sizing: bool = False,
+        force_deep_sizing: bool = False,
+        use_neural_network: bool = False,
+        approximate_req_depth: bool = False,
+        size_based_on: str = 'average',
+        use_explicit_multipole: bool = True,
+    ):
         """
 
         Parameters
@@ -188,8 +215,16 @@ class CalculationSetup(BaseClass):
             This function raises a value error when more than 1 sizing methodology is set to True
         """
         # check if just one sizing is given
-        if np.sum([L2_sizing if L2_sizing is not None else 0, L3_sizing if L3_sizing is not None else 0,
-                   L4_sizing if L4_sizing is not None else 0]) > 1:
+        if (
+            np.sum(
+                [
+                    L2_sizing if L2_sizing is not None else 0,
+                    L3_sizing if L3_sizing is not None else 0,
+                    L4_sizing if L4_sizing is not None else 0,
+                ]
+            )
+            > 1
+        ):
             raise ValueError("Please check if just one sizing method is chosen!")
 
         self._set_sizing(L2_sizing, L3_sizing, L4_sizing)

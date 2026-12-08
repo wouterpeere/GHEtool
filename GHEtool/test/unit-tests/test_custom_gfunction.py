@@ -13,7 +13,7 @@ def custom_gfunction():
 
     rect_field = gt.borefield.Borefield.rectangle_field(10, 10, 6, 6, 100, 4, 0.075)
 
-    custom_gfunction.create_custom_dataset(rect_field, 0.2 * 10 ** -6)
+    custom_gfunction.create_custom_dataset(rect_field, 0.2 * 10**-6)
 
     return custom_gfunction
 
@@ -56,13 +56,15 @@ def test_update_min_max_t():
 
 def test_create_dataset():
     custom_gfunction = CustomGFunction()
-    custom_gfunction.create_custom_dataset(gt.borefield.Borefield.rectangle_field(10, 10, 6, 6, 100, 4, 0.075),
-                                           2. * 10 ** -6)
+    custom_gfunction.create_custom_dataset(
+        gt.borefield.Borefield.rectangle_field(10, 10, 6, 6, 100, 4, 0.075), 2.0 * 10**-6
+    )
     assert np.any(custom_gfunction.gvalues_array)
     temp = copy.copy((custom_gfunction.gvalues_array))
     custom_gfunction.options = {}
-    custom_gfunction.create_custom_dataset(gt.borefield.Borefield.rectangle_field(10, 10, 6, 6, 100, 4, 0.075),
-                                           2. * 10 ** -6)
+    custom_gfunction.create_custom_dataset(
+        gt.borefield.Borefield.rectangle_field(10, 10, 6, 6, 100, 4, 0.075), 2.0 * 10**-6
+    )
     assert np.any(custom_gfunction.gvalues_array)
     assert np.array_equal(custom_gfunction.gvalues_array, temp)
     custom_gfunction.delete_custom_gfunction()
@@ -122,10 +124,10 @@ def test_within_range(custom_gfunction):
     time_array = np.array([3600, 5000, 10000])
     assert not custom_gfunction.within_range(time_array, 0.5)
     assert not custom_gfunction.within_range(time_array, 500)
-    assert not custom_gfunction.within_range(np.array([3600, 10 ** 11]), 50)
+    assert not custom_gfunction.within_range(np.array([3600, 10**11]), 50)
     assert not custom_gfunction.within_range(np.array([10, 3600]), 50)
     assert custom_gfunction.within_range(time_array, 50)
-    assert custom_gfunction.within_range(np.array([3600, 10 ** 5]), 50)
+    assert custom_gfunction.within_range(np.array([3600, 10**5]), 50)
 
     custom_gfunction.delete_custom_gfunction()
     assert not custom_gfunction.within_range(time_array, 50)
@@ -137,5 +139,6 @@ def test_gfunction_calculation(custom_gfunction):
     # test with loading
     loaded_custom_gfunction = load_custom_gfunction("test.gvalues")
     assert np.isclose(0.03586207, loaded_custom_gfunction.calculate_gfunction(4000, 100, True)[0])
-    assert np.allclose(np.array([0.03586207, 0.1343308]),
-                       loaded_custom_gfunction.calculate_gfunction([4000, 8000], 100, True))
+    assert np.allclose(
+        np.array([0.03586207, 0.1343308]), loaded_custom_gfunction.calculate_gfunction([4000, 8000], 100, True)
+    )

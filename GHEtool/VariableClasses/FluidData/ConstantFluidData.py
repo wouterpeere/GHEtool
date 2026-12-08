@@ -81,9 +81,10 @@ class ConstantFluidData(_FluidData, BaseClass):
     def __eq__(self, other):
         if not isinstance(other, ConstantFluidData):
             return False
-        return np.allclose([self._k_f, self._mu, self._rho, self._cp],
-                           [other._k_f, other._mu, other._rho,
-                            other._cp]) and self.freezing_point == other.freezing_point
+        return (
+            np.allclose([self._k_f, self._mu, self._rho, self._cp], [other._k_f, other._mu, other._rho, other._cp])
+            and self.freezing_point == other.freezing_point
+        )
 
     def __export__(self):
         return {
@@ -93,5 +94,5 @@ class ConstantFluidData(_FluidData, BaseClass):
             'mu [Pa·s]': self.mu(),
             'nu [m²/s]': self.nu(),
             'Pr': self.Pr(),
-            'freezing_point [°C]': self.freezing_point
+            'freezing_point [°C]': self.freezing_point,
         }

@@ -8,7 +8,6 @@ import scipy as sc
 
 
 class _CommercialFluids:
-
     def __init__(self, _volume_ratio):
         self._temperatures = np.array([])
         self._volume_ratio_array = np.array([])
@@ -42,40 +41,53 @@ class _CommercialFluids:
         if min(self._volume_ratio_array) <= volume_ratio <= max(self._volume_ratio_array):
             return True
         raise ValueError(
-            f'The volume ratio {volume_ratio} is outside the data range of {min(self._volume_ratio_array)} - {max(self._volume_ratio_array)}.')
+            f'The volume ratio {volume_ratio} is outside the data range of {min(self._volume_ratio_array)} - {max(self._volume_ratio_array)}.'
+        )
 
     def freeze_point(self, volume_ratio: float) -> float:
         if self.check_volume_ratio(volume_ratio):
             return float(np.interp(volume_ratio, self._volume_ratio_array, self._freezing_array))
 
     def conductivity(self, temp: float, volume_ratio: float = None):
-        temp = sc.interpolate.interpn((self._temperatures, self._volume_ratio_array), self._k_f_array,
-                                      (temp, self._volume_ratio if volume_ratio is None else volume_ratio),
-                                      bounds_error=False)
+        temp = sc.interpolate.interpn(
+            (self._temperatures, self._volume_ratio_array),
+            self._k_f_array,
+            (temp, self._volume_ratio if volume_ratio is None else volume_ratio),
+            bounds_error=False,
+        )
         if len(temp) == 1:
             return temp[0]
         return temp
 
     def viscosity(self, temp: float, volume_ratio: float = None):
-        temp = sc.interpolate.interpn((self._temperatures, self._volume_ratio_array), self._mu_array,
-                                      (temp, self._volume_ratio if volume_ratio is None else volume_ratio),
-                                      bounds_error=False)
+        temp = sc.interpolate.interpn(
+            (self._temperatures, self._volume_ratio_array),
+            self._mu_array,
+            (temp, self._volume_ratio if volume_ratio is None else volume_ratio),
+            bounds_error=False,
+        )
         if len(temp) == 1:
             return temp[0]
         return temp
 
     def density(self, temp: float, volume_ratio: float = None):
-        temp = sc.interpolate.interpn((self._temperatures, self._volume_ratio_array), self._rho_array,
-                                      (temp, self._volume_ratio if volume_ratio is None else volume_ratio),
-                                      bounds_error=False)
+        temp = sc.interpolate.interpn(
+            (self._temperatures, self._volume_ratio_array),
+            self._rho_array,
+            (temp, self._volume_ratio if volume_ratio is None else volume_ratio),
+            bounds_error=False,
+        )
         if len(temp) == 1:
             return temp[0]
         return temp
 
     def specific_heat(self, temp: float, volume_ratio: float = None):
-        temp = sc.interpolate.interpn((self._temperatures, self._volume_ratio_array), self._cp_array,
-                                      (temp, self._volume_ratio if volume_ratio is None else volume_ratio),
-                                      bounds_error=False)
+        temp = sc.interpolate.interpn(
+            (self._temperatures, self._volume_ratio_array),
+            self._cp_array,
+            (temp, self._volume_ratio if volume_ratio is None else volume_ratio),
+            bounds_error=False,
+        )
         if len(temp) == 1:
             return temp[0]
         return temp

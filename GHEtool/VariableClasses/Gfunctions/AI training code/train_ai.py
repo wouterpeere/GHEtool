@@ -18,8 +18,12 @@ def create_split_data():
     y_train = data.iloc[::1, 10:].to_numpy()  # /1000
     x_train, x_test, y_train, y_test = train_test_split(x_train, y_train, test_size=0.2, random_state=40)
 
-    pd.DataFrame(np.column_stack((x_test, y_test)), columns=data.columns).to_feather("results_test_data_diff_fields.feather")
-    pd.DataFrame(np.column_stack((x_train, y_train)), columns=data.columns).to_feather("results_train_data_diff_fields.feather")
+    pd.DataFrame(np.column_stack((x_test, y_test)), columns=data.columns).to_feather(
+        "results_test_data_diff_fields.feather"
+    )
+    pd.DataFrame(np.column_stack((x_train, y_train)), columns=data.columns).to_feather(
+        "results_train_data_diff_fields.feather"
+    )
 
 
 def main():
@@ -54,9 +58,15 @@ def main():
             metrics=["mae", tf.keras.losses.Huber(delta=1), "mse", tf.keras.losses.MeanAbsolutePercentageError()],
         )
         history = model.fit(combined_dataset, epochs=init_epoch + epochs // 10 + 1, initial_epoch=init_epoch)
-        model.compile(optimizer=optimizer, loss="mae", metrics=["mae", tf.keras.losses.Huber(delta=1), "mse", tf.keras.losses.MeanAbsolutePercentageError()])  #
+        model.compile(
+            optimizer=optimizer,
+            loss="mae",
+            metrics=["mae", tf.keras.losses.Huber(delta=1), "mse", tf.keras.losses.MeanAbsolutePercentageError()],
+        )  #
 
-        history = model.fit(combined_dataset, epochs=history.epoch[-1] + epochs // 10 + 1, initial_epoch=history.epoch[-1])  # , batch_size=batch_size)
+        history = model.fit(
+            combined_dataset, epochs=history.epoch[-1] + epochs // 10 + 1, initial_epoch=history.epoch[-1]
+        )  # , batch_size=batch_size)
         init_epoch = history.epoch[-1]
 
     result = model.evaluate(x_test, y_test, batch_size=512 * 10) * 1000

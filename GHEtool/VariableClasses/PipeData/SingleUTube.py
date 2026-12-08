@@ -6,13 +6,16 @@ class SingleUTube(MultipleUTube):
     Class for the single U-Tube borehole.
     """
 
-    def __init__(self, k_g: float = None,
-                 r_in: float = None,
-                 r_out: float = None,
-                 k_p: float = None,
-                 D_s: float = None,
-                 epsilon: float = 1e-6,
-                 groundwater_filled: bool = False):
+    def __init__(
+        self,
+        k_g: float = None,
+        r_in: float = None,
+        r_out: float = None,
+        k_p: float = None,
+        D_s: float = None,
+        epsilon: float = 1e-6,
+        groundwater_filled: bool = False,
+    ):
         """
 
         Parameters

@@ -14,10 +14,13 @@ class GroundLayer(BaseClass):
 
     __slots__ = "k_s", "volumetric_heat_capacity", "thickness", "temperature"
 
-    def __init__(self, k_s: float = None,
-                 volumetric_heat_capacity: float = 2.4 * 10 ** 6,
-                 thickness: float = None,
-                 temperature: float = None):
+    def __init__(
+        self,
+        k_s: float = None,
+        volumetric_heat_capacity: float = 2.4 * 10**6,
+        thickness: float = None,
+        temperature: float = None,
+    ):
         """
 
         Parameters
@@ -70,15 +73,17 @@ class GroundLayer(BaseClass):
 
     def __export__(self):
         if self.temperature is None:
-            return {'Thickness [m]': self.thickness,
-                    'Conductivity [W/(m·K)]': self.k_s,
-                    'Volumetric heat capacity [MJ/(m³·K)]': self.volumetric_heat_capacity / 10 ** 6
-                    }
-        return {'Thickness [m]': self.thickness,
+            return {
+                'Thickness [m]': self.thickness,
                 'Conductivity [W/(m·K)]': self.k_s,
-                'Volumetric heat capacity [MJ/(m³·K)]': self.volumetric_heat_capacity / 10 ** 6,
-                'Temperature [°C]': self.temperature
-                }
+                'Volumetric heat capacity [MJ/(m³·K)]': self.volumetric_heat_capacity / 10**6,
+            }
+        return {
+            'Thickness [m]': self.thickness,
+            'Conductivity [W/(m·K)]': self.k_s,
+            'Volumetric heat capacity [MJ/(m³·K)]': self.volumetric_heat_capacity / 10**6,
+            'Temperature [°C]': self.temperature,
+        }
 
 
 class _GroundData(BaseClass, ABC):
@@ -88,8 +93,7 @@ class _GroundData(BaseClass, ABC):
 
     __slots__ = 'layers', 'layer_depths', 'variable_Tg', 'Tg', 'last_layer_infinite'
 
-    def __init__(self, k_s: float = None,
-                 volumetric_heat_capacity: float = 2.4 * 10 ** 6):
+    def __init__(self, k_s: float = None, volumetric_heat_capacity: float = 2.4 * 10**6):
         """
 
         Parameters
@@ -208,15 +212,20 @@ class _GroundData(BaseClass, ABC):
             return True
 
         if not self.last_layer_infinite:
-            raise ValueError(f'The depth of {depth}m exceeds the maximum depth that is provided: {highest_depth}m. '
-                             f'One can set the last_layer_infinite assumption to True in the ground class.')
+            raise ValueError(
+                f'The depth of {depth}m exceeds the maximum depth that is provided: {highest_depth}m. '
+                f'One can set the last_layer_infinite assumption to True in the ground class.'
+            )
 
-        warnings.warn(f'The depth of {depth}m exceeds the maximum depth that is provided: {highest_depth}m. '
-                      f'In order to continue, it is assumed the deepest layer is infinite.')
+        warnings.warn(
+            f'The depth of {depth}m exceeds the maximum depth that is provided: {highest_depth}m. '
+            f'In order to continue, it is assumed the deepest layer is infinite.'
+        )
         return True
 
-    def calculate_value(self, thickness_list: list, cumulative_thickness_list: list, y_range: list,
-                        depth: float, start_depth: float) -> float:
+    def calculate_value(
+        self, thickness_list: list, cumulative_thickness_list: list, y_range: list, depth: float, start_depth: float
+    ) -> float:
         """
         This function calculates the average value of a certain y_range of values for a certain depth,
         given the thickness of the ground layers.
@@ -257,15 +266,21 @@ class _GroundData(BaseClass, ABC):
             for idx, val in enumerate(y_range[:idx_of_layer_in_which_H_falls]):
                 result_buried += val * thickness_list[idx + 1] / start_depth
 
-            result_buried += y_range[idx_of_layer_in_which_H_falls] * (
-                    start_depth - cumulative_thickness_list[idx_of_layer_in_which_H_falls]) / start_depth
+            result_buried += (
+                y_range[idx_of_layer_in_which_H_falls]
+                * (start_depth - cumulative_thickness_list[idx_of_layer_in_which_H_falls])
+                / start_depth
+            )
 
         idx_of_layer_in_which_H_falls = [i for i, v in enumerate(cumulative_thickness_list) if v <= depth][-1]
         for idx, val in enumerate(y_range[:idx_of_layer_in_which_H_falls]):
             result_depth += val * thickness_list[idx + 1] / depth
 
-        result_depth += y_range[idx_of_layer_in_which_H_falls] * (
-                depth - cumulative_thickness_list[idx_of_layer_in_which_H_falls]) / depth
+        result_depth += (
+            y_range[idx_of_layer_in_which_H_falls]
+            * (depth - cumulative_thickness_list[idx_of_layer_in_which_H_falls])
+            / depth
+        )
 
         return (result_depth * depth - result_buried * start_depth) / (depth - start_depth)
 
@@ -288,8 +303,13 @@ class _GroundData(BaseClass, ABC):
         self.check_depth(depth)
         if len(self.layers) == 1 and (self.layers[0].thickness is None or self.last_layer_infinite):
             return self.layers[0].k_s
-        return self.calculate_value([0] + [layer.thickness for layer in self.layers], self.layer_depths,
-                                    [layer.k_s for layer in self.layers], depth, start_depth)
+        return self.calculate_value(
+            [0] + [layer.thickness for layer in self.layers],
+            self.layer_depths,
+            [layer.k_s for layer in self.layers],
+            depth,
+            start_depth,
+        )
 
     def volumetric_heat_capacity(self, depth: float = 100, start_depth: float = 0) -> float:
         """
@@ -310,8 +330,13 @@ class _GroundData(BaseClass, ABC):
         self.check_depth(depth)
         if len(self.layers) == 1 and (self.layers[0].thickness is None or self.last_layer_infinite):
             return self.layers[0].volumetric_heat_capacity
-        return self.calculate_value([0] + [layer.thickness for layer in self.layers], self.layer_depths,
-                                    [layer.volumetric_heat_capacity for layer in self.layers], depth, start_depth)
+        return self.calculate_value(
+            [0] + [layer.thickness for layer in self.layers],
+            self.layer_depths,
+            [layer.volumetric_heat_capacity for layer in self.layers],
+            depth,
+            start_depth,
+        )
 
     def alpha(self, depth: float = 100, start_depth: float = 0) -> float:
         """
@@ -398,7 +423,7 @@ class _GroundData(BaseClass, ABC):
         if len(self.layers) == 1:
             return {
                 'Conductivity [W/(m·K)]': self.layers[0].k_s,
-                'Volumetric heat capacity [MJ/(m³·K)]': self.layers[0].volumetric_heat_capacity / 10 ** 6
+                'Volumetric heat capacity [MJ/(m³·K)]': self.layers[0].volumetric_heat_capacity / 10**6,
             }
         else:
             result = {'layers': dict()}

@@ -16,8 +16,40 @@ from typing import Tuple
 # heat pump data: condenser temperature, evaporator temperature, heating power and COP
 temp_cond = np.array([35, 45, 55, 60, 65] * 6)
 temp_eva = np.repeat([0, 2, 4, 6, 8, 10], 5)
-cop_data = np.array([3.52, 3.19, 2.86, 2.65, 2.44, 3.69, 3.36, 3.01, 2.8, 2.61, 3.86, 3.51, 3.16, 2.94, 2.76, 4.02,
-                     3.67, 3.3, 3.08, 2.88, 4.18, 3.88, 3.44, 3.2, 3.00, 4.33, 3.95, 3.57, 3.33, 3.11])
+cop_data = np.array(
+    [
+        3.52,
+        3.19,
+        2.86,
+        2.65,
+        2.44,
+        3.69,
+        3.36,
+        3.01,
+        2.8,
+        2.61,
+        3.86,
+        3.51,
+        3.16,
+        2.94,
+        2.76,
+        4.02,
+        3.67,
+        3.3,
+        3.08,
+        2.88,
+        4.18,
+        3.88,
+        3.44,
+        3.2,
+        3.00,
+        4.33,
+        3.95,
+        3.57,
+        3.33,
+        3.11,
+    ]
+)
 power = cop_data * 2  # kW
 
 
@@ -76,13 +108,21 @@ def time_dependent_supply_temperature() -> Tuple[Tuple[float, float, float], Tup
     for heating, cooling in ((50, 12), (supply_temperature_heating, supply_temperature_cooling)):
         # A time-dependent supply temperature can be given for a single year (it is then repeated) or for the whole
         # simulation period. It only works with an hourly simulation (L4 sizing).
-        cop = COPNonModulating(temp_cond, temp_eva, power, cop_data, min_condenser_temperature=25,
-                               max_condenser_temperature=55, default_condenser_temperature=heating)
+        cop = COPNonModulating(
+            temp_cond,
+            temp_eva,
+            power,
+            cop_data,
+            min_condenser_temperature=25,
+            max_condenser_temperature=55,
+            default_condenser_temperature=heating,
+        )
         eer = cop.convert_to_eer_non_modulating(default_evaporator_temperature=cooling)
 
         load = HourlyBuildingLoad(efficiency_heating=cop, efficiency_cooling=eer)
-        load.load_hourly_profile(FOLDER.joinpath('Examples/hourly_load_temperature_corrected.csv'), col_heating=0,
-                                 col_cooling=1)
+        load.load_hourly_profile(
+            FOLDER.joinpath('Examples/hourly_load_temperature_corrected.csv'), col_heating=0, col_cooling=1
+        )
         load.simulation_period = 20
 
         borefield = Borefield()
@@ -90,18 +130,20 @@ def time_dependent_supply_temperature() -> Tuple[Tuple[float, float, float], Tup
         borefield.load = load
         borefield.fluid_data = TemperatureDependentFluidData('MPG', 25, mass_percentage=False)
         borefield.pipe_data = DoubleUTube(1.5, 0.013, 0.016, 0.4, 0.035)
-        borefield.flow_data = ConstantDeltaTFlowRate(delta_temp_injection=3, delta_temp_extraction=3,
-                                                     min_flow_percentage=30)
+        borefield.flow_data = ConstantDeltaTFlowRate(
+            delta_temp_injection=3, delta_temp_extraction=3, min_flow_percentage=30
+        )
         borefield.ground_data = GroundFluxTemperature(2, 9.6, 2.4e6, 0.07)
         borefield.create_rectangular_borefield(1, 1, 6, 6, 100, 0.7, 0.075)
 
         length = borefield.size_L4()
         results.append((length, borefield.load.SCOP_heating, borefield.load.SEER))
 
-    for name, (length, scop, seer) in zip(('a constant supply temperature', 'a heating and cooling curve'),
-                                          results):
-        print(f'With {name}, the required borehole length is {length:.2f}m. The SCOP is {scop:.2f} '
-              f'and the SEER is {seer:.2f}.')
+    for name, (length, scop, seer) in zip(('a constant supply temperature', 'a heating and cooling curve'), results):
+        print(
+            f'With {name}, the required borehole length is {length:.2f}m. The SCOP is {scop:.2f} '
+            f'and the SEER is {seer:.2f}.'
+        )
     return results[0], results[1]
 
 

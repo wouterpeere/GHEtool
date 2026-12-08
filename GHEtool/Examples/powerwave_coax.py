@@ -8,6 +8,7 @@ References
 .. [#PeereEtAl] Peere, W., Hidman, N., Hofstetter, R. (2026) Development of a thermohydraulic model for the JANSEN powerwave coax with direct numerical simulation and its impact on the thermal borehole resistance. In Proceedings of Der Geothermiekongress. Postdam (Germany), 20-22 October 2026.
 
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -39,16 +40,16 @@ def potsdam():
         borehole_coax = Borehole(mpg, coax, flow)
 
         list_rb_double.append(
-            borehole_double.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5,
-                                         use_explicit_models=True))
+            borehole_double.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+        )
         list_rb_powerwave_120.append(
-            borehole_powerwave.calculate_Rb(depth, 0.7, 110e-3 / 2, 2, temperature=5,
-                                            use_explicit_models=True))
+            borehole_powerwave.calculate_Rb(depth, 0.7, 110e-3 / 2, 2, temperature=5, use_explicit_models=True)
+        )
         list_rb_powerwave.append(
-            borehole_powerwave.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
+            borehole_powerwave.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+        )
 
-        list_rb_coax.append(
-            borehole_coax.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
+        list_rb_coax.append(borehole_coax.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
 
         list_dp_double.append(double.pressure_drop(mpg, flow, depth - 0.7, temperature=5))
         list_dp_powerwave.append(powerwave_coax.pressure_drop(mpg, flow, depth - 0.7, temperature=5))
@@ -70,7 +71,7 @@ def potsdam():
     plt.plot(flow_rates, list_dp_coax, label="Coax")
     plt.plot(flow_rates, list_dp_powerwave, label="Powerwave coax")
 
-    plt.title(f'Pressure drop')
+    plt.title('Pressure drop')
     plt.ylabel('Pressure drop [kPa]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()
@@ -113,7 +114,7 @@ def potsdam2():
     plt.plot(flow_rates, list_rb_powerwave, label="Powerwave coax (Rb)")
     plt.plot(flow_rates, list_ra_powerwave, label="Powerwave coax (Ra)")
     plt.plot(flow_rates, list_rb_powerwave_120, label="Powerwave coax (110mm) (Rb)")
-    plt.title(f'Borehole thermal resistance')
+    plt.title('Borehole thermal resistance')
     plt.ylabel('Borehole thermal resistance [mK/W]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()
@@ -142,16 +143,16 @@ def potsdam3():
         borehole_coax = Borehole(mpg, coax, flow)
 
         list_rb_double.append(
-            borehole_double.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5,
-                                         use_explicit_models=True))
+            borehole_double.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+        )
         list_rb_powerwave_120.append(
-            borehole_powerwave.calculate_Rb(depth, 0.7, 110e-3 / 2, 2, temperature=5,
-                                            use_explicit_models=True))
+            borehole_powerwave.calculate_Rb(depth, 0.7, 110e-3 / 2, 2, temperature=5, use_explicit_models=True)
+        )
         list_rb_powerwave.append(
-            borehole_powerwave.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
+            borehole_powerwave.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+        )
 
-        list_rb_coax.append(
-            borehole_coax.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
+        list_rb_coax.append(borehole_coax.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
 
         list_dp_double.append(double.pressure_drop(mpg, flow, depth - 0.7, temperature=5))
         list_dp_powerwave.append(powerwave_coax.pressure_drop(mpg, flow, depth - 0.7, temperature=5))
@@ -163,7 +164,7 @@ def potsdam3():
     plt.plot(depth_range, list_rb_powerwave, label="Powerwave coax")
     plt.plot(depth_range, list_rb_powerwave_120, label="Powerwave coax (110mm)")
 
-    plt.title(f'Borehole thermal resistance (0.3 l/s)')
+    plt.title('Borehole thermal resistance (0.3 l/s)')
     plt.ylabel('Effective borehole thermal resistance [mK/W]')
     plt.xlabel('Depth [m]')
     plt.legend()
@@ -196,16 +197,18 @@ def create_graphs():
             borehole_coax = Borehole(mpg, coax, flow)
 
             list_rb_double.append(
-                borehole_double.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5,
-                                             use_explicit_models=True))
+                borehole_double.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+            )
             list_rb_single.append(
-                borehole_single.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5,
-                                             use_explicit_models=True))
+                borehole_single.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+            )
             list_rb_powerwave.append(
-                borehole_powerwave.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
+                borehole_powerwave.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+            )
 
             list_rb_coax.append(
-                borehole_coax.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
+                borehole_coax.calculate_Rb(depth, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+            )
 
             list_dp_double.append(double.pressure_drop(mpg, flow, depth - 0.7, temperature=5))
             list_dp_powerwave.append(powerwave_coax.pressure_drop(mpg, flow, depth - 0.7, temperature=5))
@@ -229,7 +232,7 @@ def create_graphs():
         plt.plot(flow_rates, list_dp_coax, label="Coax")
         plt.plot(flow_rates, list_dp_powerwave, label="Powerwave coax")
 
-        plt.title(f'Pressure drop (MPG 25v/v%)')
+        plt.title('Pressure drop (MPG 25v/v%)')
         plt.ylabel('Pressure drop [kPa]')
         plt.xlabel('Flow rate [l/s]')
         plt.legend()
@@ -254,10 +257,11 @@ def realistic_case():
         borehole_muoviellipse = Borehole(meg, muoviellipse, flow)
 
         list_rb_smooth.append(
-            borehole_smooth.calculate_Rb(100, 0.7, (110e-3) / 2, 2, temperature=5,
-                                         use_explicit_models=True))
+            borehole_smooth.calculate_Rb(100, 0.7, (110e-3) / 2, 2, temperature=5, use_explicit_models=True)
+        )
         list_rb_muoviellipse.append(
-            borehole_muoviellipse.calculate_Rb(100, 0.7, 90e-3 / 2, 2, temperature=5, use_explicit_models=True))
+            borehole_muoviellipse.calculate_Rb(100, 0.7, 90e-3 / 2, 2, temperature=5, use_explicit_models=True)
+        )
 
         list_dp_smooth.append(smooth_pipe.pressure_drop(meg, flow, 100 - 0.7, temperature=5))
         list_dp_muoviellipse.append(muoviellipse.pressure_drop(meg, flow, 100 - 0.7, temperature=5))
@@ -266,7 +270,7 @@ def realistic_case():
     plt.plot(flow_rates, list_rb_smooth, label="Smooth DN45 (d=110mm)")
     plt.plot(flow_rates, list_rb_muoviellipse, label="MuoviELLIPSE DN45 (d=90mm)")
 
-    plt.title(f'Borehole thermal resistance (MEG 25v/v%)')
+    plt.title('Borehole thermal resistance (MEG 25v/v%)')
     plt.ylabel('Effective borehole thermal resistance [mK/W]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()
@@ -275,7 +279,7 @@ def realistic_case():
     plt.plot(flow_rates, list_dp_smooth, label="Smooth DN45 (d=110mm)")
     plt.plot(flow_rates, list_dp_muoviellipse, label="MuoviELLIPSE DN45 (d=90mm)")
 
-    plt.title(f'Pressure drop')
+    plt.title('Pressure drop')
     plt.ylabel('Pressure drop [kPa]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()
@@ -300,10 +304,11 @@ def realistic_case2():
         borehole_muoviellipse = Borehole(mpg, muoviellipse, flow)
 
         list_rb_smooth.append(
-            borehole_turbo_collector.calculate_Rb(100, 0.7, (110e-3) / 2, 2, temperature=5,
-                                                  use_explicit_models=True))
+            borehole_turbo_collector.calculate_Rb(100, 0.7, (110e-3) / 2, 2, temperature=5, use_explicit_models=True)
+        )
         list_rb_muoviellipse.append(
-            borehole_muoviellipse.calculate_Rb(100, 0.7, 110e-3 / 2, 2, temperature=5, use_explicit_models=True))
+            borehole_muoviellipse.calculate_Rb(100, 0.7, 110e-3 / 2, 2, temperature=5, use_explicit_models=True)
+        )
 
         list_dp_smooth.append(smooth.pressure_drop(mpg, flow, 100 - 0.7, temperature=5))
         list_dp_muoviellipse.append(muoviellipse.pressure_drop(mpg, flow, 100 - 0.7, temperature=5))
@@ -312,7 +317,7 @@ def realistic_case2():
     plt.plot(flow_rates, list_rb_smooth, label="Smooth DN45 (d=110mm)")
     plt.plot(flow_rates, list_rb_muoviellipse, label="MuoviELLIPSE DN50 (d=110mm)")
 
-    plt.title(f'Borehole thermal resistance')
+    plt.title('Borehole thermal resistance')
     plt.ylabel('Effective borehole thermal resistance [mK/W]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()
@@ -321,7 +326,7 @@ def realistic_case2():
     plt.plot(flow_rates, list_dp_smooth, label="Smooth DN45 (d=110mm)")
     plt.plot(flow_rates, list_dp_muoviellipse, label="MuoviELLIPSE DN50 (d=110mm)")
 
-    plt.title(f'Pressure drop')
+    plt.title('Pressure drop')
     plt.ylabel('Pressure drop [kPa]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()

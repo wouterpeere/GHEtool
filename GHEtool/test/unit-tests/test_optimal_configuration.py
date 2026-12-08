@@ -7,8 +7,9 @@ from GHEtool.VariableClasses.BaseClass import UnsolvableOptimalFieldError
 
 
 def test_unsolvable():
-    borefield = Borefield(ground_data=GroundConstantTemperature(3.5, 10),
-                          load=MonthlyGeothermalLoadAbsolute(*load_case(1)))
+    borefield = Borefield(
+        ground_data=GroundConstantTemperature(3.5, 10), load=MonthlyGeothermalLoadAbsolute(*load_case(1))
+    )
     borefield.create_rectangular_borefield(10, 6, 6.5, 6.5, 100, 4, 0.075)
     borefield.calculation_setup(use_neural_network=True)
 
@@ -17,8 +18,9 @@ def test_unsolvable():
 
 
 def test_unsolvable_nb_boreholes():
-    borefield = Borefield(ground_data=GroundConstantTemperature(3.5, 10),
-                          load=MonthlyGeothermalLoadAbsolute(*load_case(1)))
+    borefield = Borefield(
+        ground_data=GroundConstantTemperature(3.5, 10), load=MonthlyGeothermalLoadAbsolute(*load_case(1))
+    )
     borefield.create_rectangular_borefield(10, 6, 6.5, 6.5, 100, 4, 0.075)
     borefield.calculation_setup(use_neural_network=True)
 
@@ -27,8 +29,9 @@ def test_unsolvable_nb_boreholes():
 
 
 def test_equal_hmin_hmax():
-    borefield = Borefield(ground_data=GroundConstantTemperature(3.5, 10),
-                          load=MonthlyGeothermalLoadAbsolute(*load_case(1)))
+    borefield = Borefield(
+        ground_data=GroundConstantTemperature(3.5, 10), load=MonthlyGeothermalLoadAbsolute(*load_case(1))
+    )
     borefield.create_rectangular_borefield(10, 6, 6.5, 6.5, 100, 4, 0.075)
     borefield.calculation_setup(use_neural_network=True)
 
@@ -48,8 +51,9 @@ def test_check_identical_field():
 
 
 def test_flow_field():
-    borefield = Borefield(ground_data=GroundConstantTemperature(3.5, 10),
-                          load=MonthlyGeothermalLoadAbsolute(*load_case(1)))
+    borefield = Borefield(
+        ground_data=GroundConstantTemperature(3.5, 10), load=MonthlyGeothermalLoadAbsolute(*load_case(1))
+    )
     borefield.create_rectangular_borefield(10, 6, 6.5, 6.5, 100, 4, 0.075)
     borefield.calculation_setup(use_neural_network=True)
     with pytest.raises(AttributeError):

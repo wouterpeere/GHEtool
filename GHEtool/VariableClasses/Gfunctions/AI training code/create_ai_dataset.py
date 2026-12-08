@@ -58,8 +58,9 @@ def calc_f_gunc(vals: tuple[int, int, float, float, float, float, float, float, 
         borefield = gt.borefield.Borefield.staggered_rectangle_field(N_1, N_2, B_1, B_2, H, D, r_b, False)
 
     dt1 = process_time_ns()
-    gfunc_calculated = gt.gfunction.gFunction(borefield, alpha, time_values, options=options,
-                                              method=options["method"]).gFunc
+    gfunc_calculated = gt.gfunction.gFunction(
+        borefield, alpha, time_values, options=options, method=options["method"]
+    ).gFunc
     dt = (process_time_ns() - dt1) / 1000_000_000
     res_i = [N_1, N_2, B_1, B_2, H, D, r_b, alpha, shape, dt] + list(gfunc_calculated)
     return res_i
@@ -67,8 +68,9 @@ def calc_f_gunc(vals: tuple[int, int, float, float, float, float, float, float, 
 
 def main():
     # define column names
-    columns = ["N_1", "N_2", "B_1", "B_2", "H", "D", "r_b", "alpha", "shape", "dt"] + [f"result_{i}" for i in
-                                                                                       range(len(time_values))]
+    columns = ["N_1", "N_2", "B_1", "B_2", "H", "D", "r_b", "alpha", "shape", "dt"] + [
+        f"result_{i}" for i in range(len(time_values))
+    ]
     # start list
     values = []
     # create sets of variables
@@ -126,11 +128,7 @@ def short_term_corrections():
         for j, D in enumerate(burials):
             for k, alp in enumerate(alpha):
                 for l, r_b in enumerate(radii):
-                    g = gt.gfunction.gFunction(
-                        gt.boreholes.Borehole(H, D, r_b, 0, 0),
-                        alp,
-                        times
-                    )
+                    g = gt.gfunction.gFunction(gt.boreholes.Borehole(H, D, r_b, 0, 0), alp, times)
                     g_store[i, j, k, l, :] = g.gFunc
                     print(H, D, alp, r_b)
     np.save("g_store.npy", g_store)

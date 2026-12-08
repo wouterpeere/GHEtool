@@ -15,16 +15,16 @@ def test_64_boreholes():
     borefield_64 = gt.borefield.Borefield.rectangle_field(8, 8, 6, 6, 110, 1, 0.075)
 
     # monthly loading values
-    peak_cooling = [0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.]  # Peak cooling in kW
-    peak_heating = [160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.]  # Peak heating in kW
+    peak_cooling = [0.0, 0, 34.0, 69.0, 133.0, 187.0, 213.0, 240.0, 160.0, 37.0, 0.0, 0.0]  # Peak cooling in kW
+    peak_heating = [160.0, 142, 102.0, 55.0, 0.0, 0.0, 0.0, 0.0, 40.4, 85.0, 119.0, 136.0]  # Peak heating in kW
 
     # annual heating and cooling load
-    annual_heating_load = 300 * 10 ** 3  # kWh
-    annual_cooling_load = 160 * 10 ** 3  # kWh
+    annual_heating_load = 300 * 10**3  # kWh
+    annual_cooling_load = 160 * 10**3  # kWh
 
     # percentage of annual load per month (15.5% for January ...)
-    monthly_load_heating_percentage = [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, 0.117, 0.144]
-    monthly_load_cooling_percentage = [0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025]
+    monthly_load_heating_percentage = [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+    monthly_load_cooling_percentage = [0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025]
 
     # resulting load per month
     monthly_load_heating = list(map(lambda x: x * annual_heating_load, monthly_load_heating_percentage))  # kWh
@@ -62,8 +62,11 @@ def test_64_boreholes():
 
     print("With precalculated data, the sizing took", round(t1_end - t1, 3), "s for 64 boreholes.")
     print("Without the precalculated data, the sizing took", round(t2_end - t2, 3), "s for 64 boreholes.")
-    print("The difference in accuracy between the two results is",
-          round((length_calculated - length_precalculated) / length_calculated * 100, 3), "%.")
+    print(
+        "The difference in accuracy between the two results is",
+        round((length_calculated - length_precalculated) / length_calculated * 100, 3),
+        "%.",
+    )
 
 
 def test_10_boreholes():
@@ -71,16 +74,16 @@ def test_10_boreholes():
     borefield_10 = gt.borefield.Borefield.rectangle_field(2, 5, 6, 6, 110, 1, 0.075)
 
     # monthly loading values
-    peak_cooling = [0., 0, 3., 9., 13., 20., 43., 30., 16., 7., 0., 0.]  # Peak cooling in kW
-    peak_heating = [16., 14, 10., 5., 0., 0., 0., 0., 4, 8., 19., 13.]  # Peak heating in kW
+    peak_cooling = [0.0, 0, 3.0, 9.0, 13.0, 20.0, 43.0, 30.0, 16.0, 7.0, 0.0, 0.0]  # Peak cooling in kW
+    peak_heating = [16.0, 14, 10.0, 5.0, 0.0, 0.0, 0.0, 0.0, 4, 8.0, 19.0, 13.0]  # Peak heating in kW
 
     # annual heating and cooling load
-    annual_heating_load = 16 * 10 ** 3  # kWh
-    annual_cooling_load = 24 * 10 ** 3  # kWh
+    annual_heating_load = 16 * 10**3  # kWh
+    annual_cooling_load = 24 * 10**3  # kWh
 
     # percentage of annual load per month (15.5% for January ...)
-    monthly_heating_load_percentage = [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, 0.117, 0.144]
-    monthly_load_cooling_percentage = [0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025]
+    monthly_heating_load_percentage = [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+    monthly_load_cooling_percentage = [0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025]
 
     # resulting load per month
     monthly_load_heating = list(map(lambda x: x * annual_heating_load, monthly_heating_load_percentage))  # kWh
@@ -118,11 +121,13 @@ def test_10_boreholes():
 
     print("With precalculated data, the sizing took", round(t1_end - t1, 3), "s for 10 boreholes.")
     print("Without the precalculated data, the sizing took", round(t2_end - t2, 3), "s for 10 boreholes.")
-    print("The difference in accuracy between the two results is",
-          round((length_calculated - length_precalculated) / length_calculated * 100, 3), "%.\n")
+    print(
+        "The difference in accuracy between the two results is",
+        round((length_calculated - length_precalculated) / length_calculated * 100, 3),
+        "%.\n",
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover
-
     test_10_boreholes()
     test_64_boreholes()

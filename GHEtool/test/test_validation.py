@@ -5,6 +5,7 @@ import pytest
 def test_validation_cases(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
     from GHEtool.Validation.cases import check_cases, check_custom_datafile
+
     check_cases()
     check_custom_datafile()
 
@@ -13,12 +14,14 @@ def test_validation_cases(monkeypatch):
 def test_sizing_method_comparison(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
     from GHEtool.Validation.sizing_method_comparison import sizing_method_comparison
+
     sizing_method_comparison()
 
 
 @pytest.mark.slow
 def test_speed_comparison():
     from GHEtool.Validation.speed_comparison import test_10_boreholes, test_64_boreholes
+
     test_10_boreholes()
     test_64_boreholes()
 
@@ -27,6 +30,7 @@ def test_speed_comparison():
 def test_compare_L2_L3_L4(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
     from GHEtool.Validation.sizing_method_comparison_L2_L3_L4 import compare
+
     compare()
 
 
@@ -34,6 +38,7 @@ def test_compare_L2_L3_L4(monkeypatch):
 def test_effective_borehole_thermal_resistance(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
     from GHEtool.Validation.validation_effective_borehole_thermal_resistance import validate
+
     validate()
 
 
@@ -41,6 +46,7 @@ def test_effective_borehole_thermal_resistance(monkeypatch):
 def test_validate_deep_sizing(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
     from GHEtool.Validation.validate_deep_sizing import validate
+
     validate()
 
 
@@ -51,6 +57,7 @@ def test_validation_ahmadfard():
     from GHEtool.Validation.comparison_with_other_sizing_tools.test3.test3 import test_3_6h
     from GHEtool.Validation.comparison_with_other_sizing_tools.test4.test4 import test_4
     from GHEtool.Validation.comparison_with_other_sizing_tools.test4.sensitivity_analysis import test_4_sensitivity
+
     test_1a_1h()
     test_1a_6h()
     test_1b()
@@ -62,14 +69,23 @@ def test_validation_ahmadfard():
 
 def test_validation_ANN():
     from GHEtool.Validation.artificial_neural_network import validate_L3, validate_L4
+
     validate_L3()
     validate_L4()
 
 
 def test_faster_sizing():
-    from GHEtool.Validation.enhanced_sizing_method import test_monthly_quadrant_1, \
-        test_monthly_quadrant_1_more_data_points, test_monthly_quadrant_2, test_monthly_quadrant_4, test_case_office, \
-        test_case_auditorium, test_case_swimming_pool, test_case_auditorium_active_passive
+    from GHEtool.Validation.enhanced_sizing_method import (
+        test_monthly_quadrant_1,
+        test_monthly_quadrant_1_more_data_points,
+        test_monthly_quadrant_2,
+        test_monthly_quadrant_4,
+        test_case_office,
+        test_case_auditorium,
+        test_case_swimming_pool,
+        test_case_auditorium_active_passive,
+    )
+
     test_monthly_quadrant_1()
     test_monthly_quadrant_2()
     test_monthly_quadrant_4()
@@ -81,14 +97,21 @@ def test_faster_sizing():
 
 
 def test_optimise_borefield_configuration():
-    from GHEtool.Validation.optimise_borefield_configuration import borefield_case_2, borefield_auditorium
+    from GHEtool.Validation.optimise_borefield_configuration import borefield_case_2
+
     borefield_case_2()
 
 
 def test_explicit_models(monkeypatch):
     monkeypatch.setattr(plt, 'show', lambda: None)
-    from GHEtool.Validation.explicit_models import validate_convective_resistance, explicit_single_U, explicit_double_U, \
-        compare_multiple_resistances, explicit_coaxial
+    from GHEtool.Validation.explicit_models import (
+        validate_convective_resistance,
+        explicit_single_U,
+        explicit_double_U,
+        compare_multiple_resistances,
+        explicit_coaxial,
+    )
+
     validate_convective_resistance()
     explicit_single_U()
     explicit_double_U()

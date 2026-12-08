@@ -1,4 +1,5 @@
 """MuoviELLIPSE ANN: numpy inference stays close to the torch reference."""
+
 from __future__ import annotations
 
 import importlib.util

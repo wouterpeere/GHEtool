@@ -16,9 +16,18 @@ class CoaxialPipe(_PipeData):
 
     __slots__ = 'r_in_in', 'r_in_out', 'r_out_in', 'r_out_out', 'k_g', 'is_inner_inlet', 'R_ff', 'R_fp', 'k_p_out'
 
-    def __init__(self, r_in_in: float = None, r_in_out: float = None,
-                 r_out_in: float = None, r_out_out: float = None, k_p: float = None, k_g: float = None,
-                 epsilon: float = 1e-6, is_inner_inlet: bool = True, k_p_out: float = None):
+    def __init__(
+        self,
+        r_in_in: float = None,
+        r_in_out: float = None,
+        r_out_in: float = None,
+        r_out_out: float = None,
+        k_p: float = None,
+        k_g: float = None,
+        epsilon: float = 1e-6,
+        is_inner_inlet: bool = True,
+        k_p_out: float = None,
+    ):
         """
 
         Parameters
@@ -50,8 +59,8 @@ class CoaxialPipe(_PipeData):
         self.r_out_in: float = r_out_in
         self.r_out_out: float = r_out_out
         self.is_inner_inlet: bool = is_inner_inlet
-        self.R_ff: float = 0.
-        self.R_fp: float = 0.
+        self.R_ff: float = 0.0
+        self.R_fp: float = 0.0
         self.k_p_out = k_p if k_p_out is None else k_p_out
 
     def calculate_convective_resistance(self, flow_data: _FlowData, fluid_data: _FluidData, **kwargs):
@@ -99,7 +108,7 @@ class CoaxialPipe(_PipeData):
         D_h = 2 * (self.r_out_in - self.r_in_out)
         r_h = D_h / 2
         # Cross-sectional area of the annulus region
-        A_c = pi * ((self.r_out_in ** 2) - (self.r_in_out ** 2))
+        A_c = pi * ((self.r_out_in**2) - (self.r_in_out**2))
 
         # Ratio of radii (Grundmann, 2016)
         r_star = self.r_in_out / self.r_out_in
@@ -119,7 +128,7 @@ class CoaxialPipe(_PipeData):
         # Laminar
         laminar = re < low_re
         nu_inner[laminar] = 3.66 + 1.2 * r_star ** (-0.8)
-        nu_outer[laminar] = 3.66 + 1.2 * r_star ** 0.5
+        nu_outer[laminar] = 3.66 + 1.2 * r_star**0.5
 
         # Turbulent
         turbulent = re > high_re
@@ -136,7 +145,7 @@ class CoaxialPipe(_PipeData):
 
         if np.any(transitional):
             nu_low_inner = 3.66 + 1.2 * r_star ** (-0.8)
-            nu_low_outer = 3.66 + 1.2 * r_star ** 0.5
+            nu_low_outer = 3.66 + 1.2 * r_star**0.5
 
             if kwargs.get('haaland', False):
                 # no array here to get a better fit with pygfunction (see validation file)
@@ -146,8 +155,8 @@ class CoaxialPipe(_PipeData):
             nu_high = turbulent_nusselt(fluid_data, high_re, f, array=transitional, **kwargs)
 
             re_t = re[transitional]
-            nu_inner[transitional] = (nu_low_inner + (re_t - low_re) * (nu_high - nu_low_inner) / (high_re - low_re))
-            nu_outer[transitional] = (nu_low_outer + (re_t - low_re) * (nu_high - nu_low_outer) / (high_re - low_re))
+            nu_inner[transitional] = nu_low_inner + (re_t - low_re) * (nu_high - nu_low_inner) / (high_re - low_re)
+            nu_outer[transitional] = nu_low_outer + (re_t - low_re) * (nu_high - nu_low_outer) / (high_re - low_re)
 
         # Convective resistance for the annular part of the coaxial probe
         R_conv_inner = D_h / (nu_inner * np.pi * fluid_data.k_f(**kwargs) * self.r_in_out * 2)
@@ -155,7 +164,8 @@ class CoaxialPipe(_PipeData):
 
         # create inner pipe object for the convective resistance calculation of the inner pipe
         R_conv_inner_inner = calculate_convective_resistance(
-            flow_data, fluid_data, r_in=self.r_in_in, nb_of_pipes=1, epsilon=self.epsilon, **kwargs)
+            flow_data, fluid_data, r_in=self.r_in_in, nb_of_pipes=1, epsilon=self.epsilon, **kwargs
+        )
 
         if R_conv_inner.size == 1:
             return R_conv_inner.item() + R_conv_inner_inner, R_conv_outer.item()
@@ -178,11 +188,9 @@ class CoaxialPipe(_PipeData):
         """
         # Pipe thermal resistances [m.K/W]
         # Inner pipe
-        R_p_in = gt.pipes.conduction_thermal_resistance_circular_pipe(
-            self.r_in_in, self.r_in_out, self.k_p)
+        R_p_in = gt.pipes.conduction_thermal_resistance_circular_pipe(self.r_in_in, self.r_in_out, self.k_p)
         # Outer pipe
-        R_p_out = gt.pipes.conduction_thermal_resistance_circular_pipe(
-            self.r_out_in, self.r_out_out, self.k_p_out)
+        R_p_out = gt.pipes.conduction_thermal_resistance_circular_pipe(self.r_out_in, self.r_out_out, self.k_p_out)
 
         # Fluid-to-fluid thermal resistance [m.K/W]
         Rfin, Rfout = self.calculate_convective_resistance(flow_rate_data, fluid_data, **kwargs)
@@ -190,9 +198,15 @@ class CoaxialPipe(_PipeData):
         # Coaxial GHE in borehole
         self.R_fp = R_p_out + Rfout
 
-    def explicit_model_borehole_resistance(self, fluid_data: _FluidData, flow_rate_data: _FlowData, k_s: float,
-                                           borehole: gt.boreholes.Borehole, R_p: float = None,
-                                           **kwargs) -> float:
+    def explicit_model_borehole_resistance(
+        self,
+        fluid_data: _FluidData,
+        flow_rate_data: _FlowData,
+        k_s: float,
+        borehole: gt.boreholes.Borehole,
+        R_p: float = None,
+        **kwargs,
+    ) -> float:
         """
         This function calculates the borehole thermal resistance for a coaxial pipe using a simplified 1D
         resistance network model [#Grundmann]_.
@@ -222,11 +236,9 @@ class CoaxialPipe(_PipeData):
 
         # Pipe thermal resistances [m.K/W]
         # Inner pipe
-        R_p_in = gt.pipes.conduction_thermal_resistance_circular_pipe(
-            self.r_in_in, self.r_in_out, self.k_p)
+        R_p_in = gt.pipes.conduction_thermal_resistance_circular_pipe(self.r_in_in, self.r_in_out, self.k_p)
         # Outer pipe
-        R_p_out = gt.pipes.conduction_thermal_resistance_circular_pipe(
-            self.r_out_in, self.r_out_out, self.k_p_out)
+        R_p_out = gt.pipes.conduction_thermal_resistance_circular_pipe(self.r_out_in, self.r_out_out, self.k_p_out)
 
         R_conv_inner, R_conv_outer = self.calculate_convective_resistance(flow_rate_data, fluid_data, **kwargs)
 
@@ -256,12 +268,21 @@ class CoaxialPipe(_PipeData):
         -------
         BasePipe
         """
-        return gt.pipes.Coaxial(pos=(0., 0.),
-                                r_in=np.array([self.r_out_in, self.r_in_in]) if self.is_inner_inlet else
-                                np.array([self.r_in_in, self.r_out_in]),
-                                r_out=np.array([self.r_out_out, self.r_in_out]) if self.is_inner_inlet else
-                                np.array([self.r_in_out, self.r_out_out]),
-                                borehole=borehole, k_s=k_s, k_g=self.k_g, R_ff=self.R_ff, R_fp=self.R_fp, J=2)
+        return gt.pipes.Coaxial(
+            pos=(0.0, 0.0),
+            r_in=np.array([self.r_out_in, self.r_in_in])
+            if self.is_inner_inlet
+            else np.array([self.r_in_in, self.r_out_in]),
+            r_out=np.array([self.r_out_out, self.r_in_out])
+            if self.is_inner_inlet
+            else np.array([self.r_in_out, self.r_out_out]),
+            borehole=borehole,
+            k_s=k_s,
+            k_g=self.k_g,
+            R_ff=self.R_ff,
+            R_fp=self.R_fp,
+            J=2,
+        )
 
     def Re(self, fluid_data: _FluidData, flow_rate_data: _FlowData, **kwargs) -> float:
         """
@@ -283,7 +304,7 @@ class CoaxialPipe(_PipeData):
         D_h = 2 * (self.r_out_in - self.r_in_out)
 
         # Cross-sectional area of the annulus region
-        A_c = pi * ((self.r_out_in ** 2) - (self.r_in_out ** 2))
+        A_c = pi * ((self.r_out_in**2) - (self.r_in_out**2))
         # Volume flow rate
         V_dot = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000
         # Average velocity
@@ -291,8 +312,14 @@ class CoaxialPipe(_PipeData):
         # Reynolds number
         return fluid_data.rho(**kwargs) * V * D_h / fluid_data.mu(**kwargs)
 
-    def pressure_drop(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                      include_bend: bool = True, **kwargs) -> float:
+    def pressure_drop(
+        self,
+        fluid_data: _FluidData,
+        flow_rate_data: _FlowData,
+        borehole_length: float,
+        include_bend: bool = True,
+        **kwargs,
+    ) -> float:
         """
         Calculates the pressure drop across the entire borehole.
 
@@ -313,24 +340,25 @@ class CoaxialPipe(_PipeData):
             Pressure drop [kPa]
         """
 
-        r_h = (self.r_out_in - self.r_in_out)
+        r_h = self.r_out_in - self.r_in_out
         # Cross-sectional area of the annulus region
-        A_c = pi * ((self.r_out_in ** 2) - (self.r_in_out ** 2))
+        A_c = pi * ((self.r_out_in**2) - (self.r_in_out**2))
         # Average velocity
         V = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / A_c
 
         if kwargs.get('haaland', False):
             fd = friction_factor_Haaland(self.Re(fluid_data, flow_rate_data, **kwargs), r_h, self.epsilon, **kwargs)
         else:
-            fd = friction_factor_darcy_weisbach(self.Re(fluid_data, flow_rate_data, **kwargs), r_h, self.epsilon,
-                                                **kwargs)
+            fd = friction_factor_darcy_weisbach(
+                self.Re(fluid_data, flow_rate_data, **kwargs), r_h, self.epsilon, **kwargs
+            )
 
         bend = 0
         if include_bend:
             # add 0.2 for the local losses
             # (source: https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html)
             bend = 0.2
-        return ((fd * (borehole_length * 2) / (2 * r_h) + bend) * fluid_data.rho(**kwargs) * V ** 2 / 2) / 1000
+        return ((fd * (borehole_length * 2) / (2 * r_h) + bend) * fluid_data.rho(**kwargs) * V**2 / 2) / 1000
 
     def draw_borehole_internal(self, r_b: float) -> None:
         """
@@ -369,5 +397,5 @@ class CoaxialPipe(_PipeData):
             'k_g [W/(m·K)]': self.k_g,
             'k_p_in [W/(m·K)]': self.k_p,
             'k_p_out [W/(m·K)]': self.k_p_out,
-            'epsilon [mm]': self.epsilon
+            'epsilon [mm]': self.epsilon,
         }

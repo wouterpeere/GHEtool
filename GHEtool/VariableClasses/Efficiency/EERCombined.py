@@ -12,11 +12,13 @@ class EERCombined:
     main average outlet temperature (optional) and part-load (optional) conditions.
     """
 
-    def __init__(self,
-                 efficiency_passive_cooling: Union[EER, SEER, float],
-                 efficiency_active_cooling: Union[EER, SEER, float],
-                 threshold_temperature: float = None,
-                 months_active_cooling: Union[np.ndarray, list] = None):
+    def __init__(
+        self,
+        efficiency_passive_cooling: Union[EER, SEER, float],
+        efficiency_active_cooling: Union[EER, SEER, float],
+        threshold_temperature: float = None,
+        months_active_cooling: Union[np.ndarray, list] = None,
+    ):
         """
 
         Parameters
@@ -50,8 +52,9 @@ class EERCombined:
         if threshold_temperature is None and months_active_cooling is None:
             raise ValueError('Please set either a threshold temperature or the months for active cooling.')
 
-    def get_time_series_active_cooling(self, primary_temperature: np.ndarray,
-                                       month_indices: np.ndarray = None) -> np.ndarray:
+    def get_time_series_active_cooling(
+        self, primary_temperature: np.ndarray, month_indices: np.ndarray = None
+    ) -> np.ndarray:
         """
         This function calculates the time series when there is active cooling based on the primary fluid temperature
         and the month indices.
@@ -77,17 +80,22 @@ class EERCombined:
 
         if self.months_active_cooling is not None:
             if month_indices is None:
-                raise ValueError('Please provide a month value, for otherwise the system cannot decide if it is '
-                                 'active or passive cooling.')
+                raise ValueError(
+                    'Please provide a month value, for otherwise the system cannot decide if it is '
+                    'active or passive cooling.'
+                )
             active_cooling_bool = np.add(active_cooling_bool, np.isin(month_indices, self.months_active_cooling))
 
         return active_cooling_bool
 
-    def get_EER(self,
-                primary_temperature: Union[float, np.ndarray],
-                secondary_temperature: Union[float, np.ndarray] = None,
-                power: Union[float, np.ndarray] = None,
-                month_indices: Union[float, np.ndarray] = None, **kwargs) -> Union[np.ndarray, float]:
+    def get_EER(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        power: Union[float, np.ndarray] = None,
+        month_indices: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> Union[np.ndarray, float]:
         """
         This function calculates the EER. This function uses a linear interpolation and sets the out-of-bound values
         to the nearest value in the dataset. This function does hence not extrapolate.
@@ -116,7 +124,8 @@ class EERCombined:
         """
 
         if isinstance(primary_temperature, (float, int)) and (
-                isinstance(month_indices, (float, int)) or month_indices is None):
+            isinstance(month_indices, (float, int)) or month_indices is None
+        ):
             # check temperature threshold
             active_cooling_bool = False
             if self.threshold_temperature is not None and primary_temperature > self.threshold_temperature:
@@ -124,20 +133,25 @@ class EERCombined:
 
             if not active_cooling_bool and self.months_active_cooling is not None:
                 if month_indices is None:
-                    raise ValueError('Please provide a month value, for otherwise the system cannot decide if it is '
-                                     'active or passive cooling.')
+                    raise ValueError(
+                        'Please provide a month value, for otherwise the system cannot decide if it is '
+                        'active or passive cooling.'
+                    )
                 active_cooling_bool = month_indices in self.months_active_cooling
 
             if active_cooling_bool:
-                return self.efficiency_active_cooling.get_EER(primary_temperature, secondary_temperature, power,
-                                                              **kwargs)
+                return self.efficiency_active_cooling.get_EER(
+                    primary_temperature, secondary_temperature, power, **kwargs
+                )
             return self.efficiency_passive_cooling.get_EER(primary_temperature, secondary_temperature, power, **kwargs)
 
         # now for monthly loads
-        active_cooling_eer = self.efficiency_active_cooling.get_EER(primary_temperature, secondary_temperature, power,
-                                                                    **kwargs)
-        passive_cooling_eer = self.efficiency_passive_cooling.get_EER(primary_temperature, secondary_temperature,
-                                                                      power, **kwargs)
+        active_cooling_eer = self.efficiency_active_cooling.get_EER(
+            primary_temperature, secondary_temperature, power, **kwargs
+        )
+        passive_cooling_eer = self.efficiency_passive_cooling.get_EER(
+            primary_temperature, secondary_temperature, power, **kwargs
+        )
 
         if month_indices is not None and isinstance(primary_temperature, (float, int)):
             primary_temperature = np.full(month_indices.shape, primary_temperature)
@@ -147,11 +161,13 @@ class EERCombined:
         # select correct data
         return active_cooling_eer * active_cooling_bool + passive_cooling_eer * np.invert(active_cooling_bool)
 
-    def get_SEER(self,
-                 power: np.ndarray,
-                 primary_temperature: np.ndarray,
-                 secondary_temperature: np.ndarray = None,
-                 month_indices: Union[float, np.ndarray] = None) -> float:
+    def get_SEER(
+        self,
+        power: np.ndarray,
+        primary_temperature: np.ndarray,
+        secondary_temperature: np.ndarray = None,
+        month_indices: Union[float, np.ndarray] = None,
+    ) -> float:
         """
         This function calculates and returns the SEER.
 
@@ -177,9 +193,11 @@ class EERCombined:
             float
         """
 
-        if len(primary_temperature) != len(power) or (
-                secondary_temperature is not None and len(secondary_temperature) != len(power)) \
-                or (month_indices is not None and len(month_indices) != len(power)):
+        if (
+            len(primary_temperature) != len(power)
+            or (secondary_temperature is not None and len(secondary_temperature) != len(power))
+            or (month_indices is not None and len(month_indices) != len(power))
+        ):
             raise ValueError('The hourly arrays should have equal length!')
 
         eer_array = self.get_EER(primary_temperature, secondary_temperature, power, month_indices)
@@ -189,10 +207,13 @@ class EERCombined:
 
         return np.sum(power) / np.sum(w_array)
 
-    def _get_max_power(self,
-                       primary_temperature: Union[float, np.ndarray],
-                       secondary_temperature: Union[float, np.ndarray] = None,
-                       month_indices: Union[float, np.ndarray] = None, **kwargs) -> Union[np.ndarray, float]:
+    def _get_max_power(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        month_indices: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> Union[np.ndarray, float]:
         """
         This function calculates the maximum available power for a given primary and secondary temperature.
 
@@ -218,7 +239,8 @@ class EERCombined:
         """
 
         if isinstance(primary_temperature, (float, int)) and (
-                isinstance(month_indices, (float, int)) or month_indices is None):
+            isinstance(month_indices, (float, int)) or month_indices is None
+        ):
             # check temperature threshold
             active_cooling_bool = False
             if self.threshold_temperature is not None and primary_temperature > self.threshold_temperature:
@@ -226,21 +248,25 @@ class EERCombined:
 
             if not active_cooling_bool and self.months_active_cooling is not None:
                 if month_indices is None:
-                    raise ValueError('Please provide a month value, for otherwise the system cannot decide if it is '
-                                     'active or passive cooling.')
+                    raise ValueError(
+                        'Please provide a month value, for otherwise the system cannot decide if it is '
+                        'active or passive cooling.'
+                    )
                 active_cooling_bool = month_indices in self.months_active_cooling
 
             if active_cooling_bool:
-                return self.efficiency_active_cooling._get_max_power(primary_temperature, secondary_temperature,
-                                                                     **kwargs)
-            return self.efficiency_passive_cooling._get_max_power(primary_temperature, secondary_temperature,
-                                                                  **kwargs)
+                return self.efficiency_active_cooling._get_max_power(
+                    primary_temperature, secondary_temperature, **kwargs
+                )
+            return self.efficiency_passive_cooling._get_max_power(primary_temperature, secondary_temperature, **kwargs)
 
         # now for monthly loads
-        active_cooling_power = self.efficiency_active_cooling._get_max_power(primary_temperature, secondary_temperature,
-                                                                             **kwargs)
-        passive_cooling_power = self.efficiency_passive_cooling._get_max_power(primary_temperature,
-                                                                               secondary_temperature, **kwargs)
+        active_cooling_power = self.efficiency_active_cooling._get_max_power(
+            primary_temperature, secondary_temperature, **kwargs
+        )
+        passive_cooling_power = self.efficiency_passive_cooling._get_max_power(
+            primary_temperature, secondary_temperature, **kwargs
+        )
 
         if month_indices is not None and isinstance(primary_temperature, (float, int)):
             primary_temperature = np.full(month_indices.shape, primary_temperature)
@@ -254,10 +280,12 @@ class EERCombined:
         if not isinstance(other, self.__class__):
             return False
 
-        if self.efficiency_passive_cooling != other.efficiency_passive_cooling or \
-                self.efficiency_active_cooling != other.efficiency_active_cooling or \
-                self.threshold_temperature != other.threshold_temperature or \
-                np.all(self.months_active_cooling != other.months_active_cooling):
+        if (
+            self.efficiency_passive_cooling != other.efficiency_passive_cooling
+            or self.efficiency_active_cooling != other.efficiency_active_cooling
+            or self.threshold_temperature != other.threshold_temperature
+            or np.all(self.months_active_cooling != other.months_active_cooling)
+        ):
             return False
 
         return True
@@ -265,7 +293,7 @@ class EERCombined:
     def __export__(self):
         temp = {
             'Active cooling': self.efficiency_active_cooling.__export__(),
-            'Passive cooling': self.efficiency_passive_cooling.__export__()
+            'Passive cooling': self.efficiency_passive_cooling.__export__(),
         }
         if self.threshold_temperature is not None:
             temp['With active cooling above [°C]'] = self.threshold_temperature

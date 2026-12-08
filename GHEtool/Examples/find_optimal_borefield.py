@@ -1,5 +1,4 @@
 from GHEtool import *
-import optuna
 import numpy as np
 from functools import cache
 
@@ -12,14 +11,17 @@ flow_data = ConstantFlowRate(mfr=0.2)
 pipe_data = DoubleUTube(1, 0.015, 0.02, 0.4, 0.05)
 
 load = HourlyBuildingLoad()  # use SCOP of 5 for heating
-load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                         separator=";", col_cooling=1, col_heating=0)
+load.load_hourly_profile(
+    FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+    header=True,
+    separator=";",
+    col_cooling=1,
+    col_heating=0,
+)
 
-borefield = Borefield(ground_data=ground_data,
-                      flow_data=flow_data,
-                      fluid_data=fluid_data,
-                      pipe_data=pipe_data,
-                      load=load)
+borefield = Borefield(
+    ground_data=ground_data, flow_data=flow_data, fluid_data=fluid_data, pipe_data=pipe_data, load=load
+)
 borefield.set_max_fluid_temperature(20)
 borefield.set_min_fluid_temperature(3)
 
@@ -44,7 +46,8 @@ temp_min2 = min(min_nb_x, min_nb_y)
 temp_max2 = max(temp, 2 * temp_min)
 short2 = temp_max2 != temp2
 print(
-    f'U: 1 - {(temp2 if short2 else temp_min2) + 2 * (temp2 if not short2 else temp_min2) - 2} - {(temp if short else temp_min) + 2 * (temp if not short else temp_min) - 2}')
+    f'U: 1 - {(temp2 if short2 else temp_min2) + 2 * (temp2 if not short2 else temp_min2) - 2} - {(temp if short else temp_min) + 2 * (temp if not short else temp_min) - 2}'
+)
 print(f'box: 1 - {min_nb_x * 2 + min_nb_y * 2 - 4} - {max_nb_x * 2 + max_nb_y * 2 - 4}')
 print(f'rectangle: 1 - {min_nb_x * min_nb_y} - {max_nb_x * max_nb_y}')
 
@@ -106,8 +109,18 @@ for x in range(1, max_nb_x + 1):
         range_box_min[box(x, y)[0]] = (x, y, 'box')
         range_rectangle_min[rectangle(x, y)[0]] = (x, y, 'rect')
 
-range_to_optimise = [range_line_max, range_line_min, range_L_max, range_L_min, range_U_max, range_U_min,
-                     range_box_max, range_box_min, range_rectangle_max, range_rectangle_min]
+range_to_optimise = [
+    range_line_max,
+    range_line_min,
+    range_L_max,
+    range_L_min,
+    range_U_max,
+    range_U_min,
+    range_box_max,
+    range_box_min,
+    range_rectangle_max,
+    range_rectangle_min,
+]
 
 
 @cache

@@ -1,17 +1,14 @@
 # test if model can be imported
 import copy
-from math import isclose
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import pygfunction as gt
 import pytest
-import pickle
 
 from pytest import raises
 
-from GHEtool.VariableClasses.BaseClass import UnsolvableDueToTemperatureGradient, MaximumNumberOfIterations
+from GHEtool.VariableClasses.BaseClass import UnsolvableDueToTemperatureGradient
 from GHEtool.Validation.cases import load_case
 
 from GHEtool.Methods import *
@@ -26,22 +23,22 @@ pipeData = DoubleUTube(1, 0.015, 0.02, 0.4, 0.05)
 borefield_gt = gt.borefield.Borefield.rectangle_field(10, 12, 6, 6, 110, 4, 0.075)
 
 # Monthly loading values
-peak_injection = [0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.]  # Peak cooling in kW
-peak_extraction = [160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.]  # Peak heating in kW
+peak_injection = [0.0, 0, 34.0, 69.0, 133.0, 187.0, 213.0, 240.0, 160.0, 37.0, 0.0, 0.0]  # Peak cooling in kW
+peak_extraction = [160.0, 142, 102.0, 55.0, 0.0, 0.0, 0.0, 0.0, 40.4, 85.0, 119.0, 136.0]  # Peak heating in kW
 
 # annual heating and cooling load
-annualHeatingLoad = 300 * 10 ** 3  # kWh
-annualCoolingLoad = 160 * 10 ** 3  # kWh
+annualHeatingLoad = 300 * 10**3  # kWh
+annualCoolingLoad = 160 * 10**3  # kWh
 
 # percentage of annual load per month (15.5% for January ...)
-baseload_extractionPercentage = [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, 0.117, 0.144]
-baseload_injectionPercentage = [0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025]
+baseload_extractionPercentage = [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+baseload_injectionPercentage = [0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025]
 
 # resulting load per month
 baseload_extraction = list(map(lambda x: x * annualHeatingLoad, baseload_extractionPercentage))  # kWh
 baseload_injection = list(map(lambda x: x * annualCoolingLoad, baseload_injectionPercentage))  # kWh
 
-custom_field = gt.borefield.Borefield.L_shaped_field(N_1=4, N_2=5, B_1=5., B_2=5., H=100., D=4, r_b=0.05)
+custom_field = gt.borefield.Borefield.L_shaped_field(N_1=4, N_2=5, B_1=5.0, B_2=5.0, H=100.0, D=4, r_b=0.05)
 
 
 def test_borefield():
@@ -59,14 +56,18 @@ def test_borefield():
     assert borefield.simulation_period == 20
     assert borefield.Tf_min == 0
     assert borefield.Tf_max == 16
-    assert np.allclose(borefield.load.monthly_peak_extraction, np.array(
-        [160., 142, 102., 55., 26.301369863013697, 0., 0., 0., 40.4, 85., 119., 136.]))
+    assert np.allclose(
+        borefield.load.monthly_peak_extraction,
+        np.array([160.0, 142, 102.0, 55.0, 26.301369863013697, 0.0, 0.0, 0.0, 40.4, 85.0, 119.0, 136.0]),
+    )
 
 
 @pytest.fixture
 def borefield_quadrants():
-    data = GroundConstantTemperature(3.5,  # conductivity of the soil (W/mK)
-                                     10)  # Ground temperature at infinity (degrees C)
+    data = GroundConstantTemperature(
+        3.5,  # conductivity of the soil (W/mK)
+        10,
+    )  # Ground temperature at infinity (degrees C)
 
     borefield_gt = gt.borefield.Borefield.rectangle_field(10, 12, 6.5, 6.5, 110, 4, 0.075)
 
@@ -222,7 +223,8 @@ def test_gfunction_jit(borefield):
 
 def test_no_ground_data():
     borefield = Borefield(
-        load=MonthlyGeothermalLoadAbsolute(baseload_extraction, baseload_injection, peak_extraction, peak_injection))
+        load=MonthlyGeothermalLoadAbsolute(baseload_extraction, baseload_injection, peak_extraction, peak_injection)
+    )
 
     borefield.set_borefield(borefield_gt)
 
@@ -275,7 +277,7 @@ def test_borefield_with_constant_peaks(borefield):
     borefield.load.peak_injection = [240] * 12
     length_L2_2 = borefield.size_L2(100)
 
-    assert np.isclose(length_L2_1, length_L2_2, rtol=3 * 10 ** -5)
+    assert np.isclose(length_L2_1, length_L2_2, rtol=3 * 10**-5)
 
 
 def test_sizing_with_use_constant_Rb():
@@ -309,11 +311,17 @@ def test_convergence_eer_combined():
     pipe_data = DoubleUTube(1, 0.015, 0.02, 0.4, 0.05)
 
     load = HourlyBuildingLoad(efficiency_heating=5)  # use SCOP of 5 for heating
-    load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                             separator=";", col_cooling=0, col_heating=1)
+    load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
 
-    eer_active = EER(np.array([15.943, 6.153]),
-                     np.array([5, 30]))  # based on the data of the WRE092 chiller of Galletti
+    eer_active = EER(
+        np.array([15.943, 6.153]), np.array([5, 30])
+    )  # based on the data of the WRE092 chiller of Galletti
     borefield1 = Borefield()
     borefield1.create_rectangular_borefield(3, 3, 6, 6, 110, 0.7, 0.075)
     borefield1.ground_data = ground_data
@@ -345,11 +353,17 @@ def test_optimise_load_eer_combined():
     pipe_data = DoubleUTube(1, 0.015, 0.02, 0.4, 0.05)
 
     load = HourlyBuildingLoad(efficiency_heating=5)  # use SCOP of 5 for heating
-    load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                             separator=";", col_cooling=0, col_heating=1)
+    load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
 
-    eer_active = EER(np.array([15.943, 6.153]),
-                     np.array([5, 30]))  # based on the data of the WRE092 chiller of Galletti
+    eer_active = EER(
+        np.array([15.943, 6.153]), np.array([5, 30])
+    )  # based on the data of the WRE092 chiller of Galletti
     borefield1 = Borefield()
     borefield1.create_rectangular_borefield(4, 3, 6, 6, 110, 0.7, 0.075)
     borefield1.ground_data = ground_data
@@ -385,8 +399,13 @@ def test_optimise_methods_different_start_year():
     pipe_data = DoubleUTube(1, 0.015, 0.02, 0.4, 0.05)
 
     load = HourlyBuildingLoad(efficiency_heating=5)  # use SCOP of 5 for heating
-    load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                             separator=";", col_cooling=0, col_heating=1)
+    load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     load.start_month = 5
 
     borefield = Borefield()
@@ -411,8 +430,9 @@ def test_optimise_methods_different_start_year():
     assert np.allclose(borefield_load.hourly_heating_load + ext_load.hourly_heating_load, load.hourly_heating_load)
     assert np.allclose(borefield_load.hourly_cooling_load + ext_load.hourly_cooling_load, load.hourly_cooling_load)
 
-    load = HourlyBuildingLoadMultiYear(load.hourly_heating_load_simulation_period,
-                                       load.hourly_cooling_load_simulation_period)
+    load = HourlyBuildingLoadMultiYear(
+        load.hourly_heating_load_simulation_period, load.hourly_cooling_load_simulation_period
+    )
 
     borefield_load, ext_load = optimise_load_profile_power(borefield, load)
     assert isinstance(ext_load, HourlyBuildingLoadMultiYear)
@@ -441,8 +461,14 @@ def test_optimise_methods_different_start_year_dhw():
     pipe_data = DoubleUTube(1, 0.015, 0.02, 0.4, 0.05)
 
     load = HourlyBuildingLoad(efficiency_heating=5)  # use SCOP of 5 for heating
-    load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                             separator=";", col_cooling=0, col_heating=1, col_dhw=1)
+    load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+        col_dhw=1,
+    )
     load.hourly_heating_load = np.zeros(8760)
     load.start_month = 5
 
@@ -470,8 +496,9 @@ def test_optimise_methods_different_start_year_dhw():
     assert np.allclose(borefield_load.hourly_cooling_load + ext_load.hourly_cooling_load, load.hourly_cooling_load)
     assert np.allclose(borefield_load.hourly_dhw_load + ext_load.hourly_dhw_load, load.hourly_dhw_load)
 
-    load = HourlyBuildingLoadMultiYear(load.hourly_heating_load_simulation_period,
-                                       load.hourly_cooling_load_simulation_period)
+    load = HourlyBuildingLoadMultiYear(
+        load.hourly_heating_load_simulation_period, load.hourly_cooling_load_simulation_period
+    )
 
 
 def test_case_issue_390():
@@ -487,8 +514,16 @@ def test_case_issue_390():
     baseload_cooling = [0, 0, 0, 0, 1232, 2255, 2970, 2904, 1639, 0, 0, 0]
     baseload_heating = [11017.6, 10892.4, 8826.6, 6260, 2817, 0, 0, 0, 751.1999999999999, 4069, 7699.8, 10266.4]
 
-    load = MonthlyBuildingLoadAbsolute(baseload_heating, baseload_cooling, peak_heating, peak_cooling, dhw=5000,
-                                       efficiency_dhw=3, efficiency_cooling=20, simulation_period=25)
+    load = MonthlyBuildingLoadAbsolute(
+        baseload_heating,
+        baseload_cooling,
+        peak_heating,
+        peak_cooling,
+        dhw=5000,
+        efficiency_dhw=3,
+        efficiency_cooling=20,
+        simulation_period=25,
+    )
 
     borefield = Borefield(ground_data=ground_data, load=load)
 
@@ -512,36 +547,55 @@ def test_optimisation_correct_max_power():
     borefield.borehole.use_constant_Rb = False
     borefield.create_rectangular_borefield(15, 4, 6, 6, 150, 1, 0.07)
     load = HourlyBuildingLoad(efficiency_heating=5, efficiency_cooling=20)
-    load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\hourly_profile.csv"), header=True,
-                             separator=";", col_cooling=1, col_heating=0)
+    load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\hourly_profile.csv"),
+        header=True,
+        separator=";",
+        col_cooling=1,
+        col_heating=0,
+    )
     load.simulation_period = 20
     borefield.set_min_fluid_temperature(3)
 
-    points_HP300 = np.array([
-        [-4.5, 32.5, 53.6],
-        [-4.5, 32.5, 39.8],
-        [-4.5, 32.5, 23.2],
-        [-1.5, 32.5, 58.7],
-        [-1.5, 32.5, 43.7],
-        [-1.5, 32.5, 25.5],
-        [3.5, 32.5, 67.9],
-        [3.5, 32.5, 50.7],
-        [3.5, 32.5, 29.6],
-        [8.5, 32.5, 77.6],
-        [8.5, 32.5, 58.3],
-        [8.5, 32.5, 33.9],
-        [11.5, 32.5, 83.9],
-        [11.5, 32.5, 62.9],
-        [11.5, 32.5, 36.6],
-    ])
+    points_HP300 = np.array(
+        [
+            [-4.5, 32.5, 53.6],
+            [-4.5, 32.5, 39.8],
+            [-4.5, 32.5, 23.2],
+            [-1.5, 32.5, 58.7],
+            [-1.5, 32.5, 43.7],
+            [-1.5, 32.5, 25.5],
+            [3.5, 32.5, 67.9],
+            [3.5, 32.5, 50.7],
+            [3.5, 32.5, 29.6],
+            [8.5, 32.5, 77.6],
+            [8.5, 32.5, 58.3],
+            [8.5, 32.5, 33.9],
+            [11.5, 32.5, 83.9],
+            [11.5, 32.5, 62.9],
+            [11.5, 32.5, 36.6],
+        ]
+    )
     points_HP3 = np.array([[i[0], i[2]] for i in points_HP300])
-    eff_HP300 = np.array([
-        3.86, 4.28, 3.93,
-        4.08, 4.60, 4.18,
-        4.53, 5.12, 4.70,
-        5.04, 5.72, 5.30,
-        5.41, 6.17, 5.63,
-    ])
+    eff_HP300 = np.array(
+        [
+            3.86,
+            4.28,
+            3.93,
+            4.08,
+            4.60,
+            4.18,
+            4.53,
+            5.12,
+            4.70,
+            5.04,
+            5.72,
+            5.30,
+            5.41,
+            6.17,
+            5.63,
+        ]
+    )
 
     load.cop = COP(eff_HP300, points_HP3, part_load=True)
     load._limit_to_max_heat_pump_power = True

@@ -4,8 +4,6 @@ This document contains the code to compare the equivalent borehole thermal resis
 correlations and another assumption for the Nusselt number in the laminar regime.
 """
 
-import math
-
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -17,8 +15,9 @@ from GHEtool.VariableClasses import ConstantFluidData, ConstantFlowRate, GroundC
 
 def validate():
     # initiate parameters
-    ground_data = GroundConstantTemperature(3,
-                                            10)  # ground data with an inaccurate guess of 100m for the borehole length
+    ground_data = GroundConstantTemperature(
+        3, 10
+    )  # ground data with an inaccurate guess of 100m for the borehole length
     borefield_gt = gt.borefield.Borefield.rectangle_field(10, 12, 6, 6, 100, 1, 0.075)
     pipe_data = DoubleUTube(1, 0.015, 0.02, 0.4, 0.05, epsilon=1e-6)
 

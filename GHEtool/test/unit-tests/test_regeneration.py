@@ -100,8 +100,13 @@ def test_ensure_max_limit():
     borefield.set_min_fluid_temperature(5.5)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=7, efficiency_heating=6)
 
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"), header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 5
 
@@ -127,7 +132,8 @@ def test_ensure_max_limit():
         regen_obj=regeneration_object,
         rules=(1, 2, 3),
         algorithm='proceeding',
-        simulation_horizon=8760 * 2)
+        simulation_horizon=8760 * 2,
+    )
 
     # with a time horizon of 2 years, the peak next year will not be forgotten
     assert np.isclose(np.sum(proceeding[:8760]), 0)
@@ -135,9 +141,13 @@ def test_ensure_max_limit():
     roceeding_my, proceeding = calculate_regeneration(
         borefield=borefield,
         regen_obj=regeneration_object,
-        rules=(1, 2,),
+        rules=(
+            1,
+            2,
+        ),
         algorithm='proceeding',
-        simulation_horizon=8760 * 2)
+        simulation_horizon=8760 * 2,
+    )
 
     # without rule three, the simulation horizon is of no importance
     assert np.isclose(np.sum(proceeding[:8760]), 21711.580529322655)
@@ -147,7 +157,9 @@ def test_ensure_max_limit():
         borefield=borefield,
         regen_obj=regeneration_object,
         rules=(1, 2, 3),
-        algorithm='proceeding', simulation_horizon=8760)
+        algorithm='proceeding',
+        simulation_horizon=8760,
+    )
     # there is regeneration right after the peak so it ignores the peak in 8760 hours
     assert np.isclose(np.sum(proceeding[:8760]), 20.348125439922526)
 
@@ -156,7 +168,9 @@ def test_ensure_max_limit():
         borefield=borefield,
         regen_obj=regeneration_object,
         rules=(1, 2, 3),
-        algorithm='proceeding', simulation_horizon=100)
+        algorithm='proceeding',
+        simulation_horizon=100,
+    )
     # way more regeneration due to smaller time horizon
     assert np.isclose(np.sum(proceeding[:8760]), 21795.339934464562)
 
@@ -165,7 +179,10 @@ def test_ensure_max_limit():
         borefield=borefield,
         regen_obj=regeneration_object,
         rules=(1, 2, 3),
-        algorithm='proceeding', simulation_horizon=100, position_regeneration='outlet')
+        algorithm='proceeding',
+        simulation_horizon=100,
+        position_regeneration='outlet',
+    )
 
     assert np.isclose(np.sum(proceeding[:8760]), 20782.505550393467)
 
@@ -186,8 +203,13 @@ def test_auditorium_inlet_outlet():
     borefield.set_min_fluid_temperature(5.5)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=7, efficiency_heating=6)
 
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"), header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 5
 
@@ -239,8 +261,13 @@ def test_regeneration_error():
     borefield.set_min_fluid_temperature(5.5)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=7, efficiency_heating=6)
 
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"), header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 5
 
@@ -267,7 +294,8 @@ def test_regeneration_error():
             regen_obj=regeneration_object,
             rules=(1, 2, 3),
             algorithm='proceeding',
-            simulation_horizon=8760 * 2)
+            simulation_horizon=8760 * 2,
+        )
     borefield.borehole.use_constant_Rb = False
     with pytest.raises(ValueError):
         calculate_regeneration(
@@ -275,7 +303,9 @@ def test_regeneration_error():
             regen_obj=regeneration_object,
             rules=(1, 2, 3),
             algorithm='proceeding',
-            simulation_horizon=8760 * 2, position_regeneration='outlett')
+            simulation_horizon=8760 * 2,
+            position_regeneration='outlett',
+        )
     borefield.borehole.flow_data = VariableHourlyFlowRate(mfr=np.ones(8760))
     with pytest.raises(ValueError):
         calculate_regeneration(
@@ -283,7 +313,8 @@ def test_regeneration_error():
             regen_obj=regeneration_object,
             rules=(1, 2, 3),
             algorithm='proceeding',
-            simulation_horizon=8760 * 2)
+            simulation_horizon=8760 * 2,
+        )
 
 
 def test_yearly_multiyearly():
@@ -302,8 +333,13 @@ def test_yearly_multiyearly():
     borefield.set_min_fluid_temperature(5.5)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=7, efficiency_heating=6)
 
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"), header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 5
 
@@ -325,18 +361,12 @@ def test_yearly_multiyearly():
     regeneration_object = Regeneration(power=solar * a0 * surface, temperature=temperature, a1=a1 * surface)
 
     _, yearly = calculate_regeneration(
-        borefield=borefield,
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='yearly',
-        simulation_horizon=8760)
+        borefield=borefield, regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='yearly', simulation_horizon=8760
+    )
 
     _, total = calculate_regeneration(
-        borefield=borefield,
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='total',
-        simulation_horizon=8760)
+        borefield=borefield, regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='total', simulation_horizon=8760
+    )
 
     # should be identical since there is still remaining imbalance
     assert np.all(yearly >= 0)
@@ -362,8 +392,13 @@ def test_proceeding_extra():
     borefield.set_min_fluid_temperature(5.5)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=7, efficiency_heating=6)
 
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"), header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 5
 
@@ -389,7 +424,8 @@ def test_proceeding_extra():
         regen_obj=regeneration_object,
         rules=(1, 2, 3),
         algorithm='proceeding_extra',
-        simulation_horizon=8760)
+        simulation_horizon=8760,
+    )
 
     assert np.any(proceeding_extra < 0)
     _, proceeding = calculate_regeneration(
@@ -397,7 +433,8 @@ def test_proceeding_extra():
         regen_obj=regeneration_object,
         rules=(1, 2, 3),
         algorithm='proceeding',
-        simulation_horizon=8760)
+        simulation_horizon=8760,
+    )
 
     # more regeneration with proceeding extra
     # assert np.isclose(np.sum(proceeding_extra[proceeding_extra >= 0]), 132868.87289271975)
@@ -409,7 +446,9 @@ def test_proceeding_extra():
         regen_obj=regeneration_object,
         rules=(1, 2, 3),
         algorithm='proceeding_extra',
-        simulation_horizon=8760, position_regeneration='outlet')
+        simulation_horizon=8760,
+        position_regeneration='outlet',
+    )
     # assert np.isclose(np.sum(proceeding[proceeding >= 0]), 132868.87289271975)
 
 
@@ -442,15 +481,19 @@ def test_equal_with_different_horizons():
     borefield.set_max_fluid_temperature(17)
     borefield.set_min_fluid_temperature(3)
     hourly_load = HourlyBuildingLoad(efficiency_dhw=3.5)
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/swimming_pool.csv"), header=True,
-                                    separator=";", col_cooling=0, col_heating=1, col_dhw=2)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/swimming_pool.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+        col_dhw=2,
+    )
     borefield.load = hourly_load
     borefield.load.simulation_period = 5
     triple_solar.surface = 100
-    _, regen_8760 = calculate_regeneration(borefield, triple_solar, algorithm='proceeding',
-                                           simulation_horizon=8760)
-    _, regen_100 = calculate_regeneration(borefield, triple_solar, algorithm='proceeding',
-                                          simulation_horizon=100)
+    _, regen_8760 = calculate_regeneration(borefield, triple_solar, algorithm='proceeding', simulation_horizon=8760)
+    _, regen_100 = calculate_regeneration(borefield, triple_solar, algorithm='proceeding', simulation_horizon=100)
     assert np.allclose(regen_8760[:8760], regen_100[:8760], rtol=1e-3)
 
 
@@ -469,8 +512,9 @@ def test_office():
     borefield.set_max_fluid_temperature(25)
     borefield.set_min_fluid_temperature(0)
     hourly_load = HourlyBuildingLoad(efficiency_cooling=5)
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/office.csv"), header=True,
-                                    separator=";", col_cooling=0, col_heating=1)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/office.csv"), header=True, separator=";", col_cooling=0, col_heating=1
+    )
     borefield.load = hourly_load
     borefield.load.simulation_period = 5
 
@@ -493,8 +537,9 @@ def test_office():
     load, regen = calculate_regeneration(borefield=borefield, regen_obj=regeneration_object)
     assert np.isclose(np.sum(regen[:8760]), -47923.77520000006)
     assert np.isclose(np.sum(regen[:8760]), (-1) * borefield.load.imbalance)
-    load, regen = calculate_regeneration(borefield=borefield, regen_obj=regeneration_object,
-                                         position_regeneration='outlet')
+    load, regen = calculate_regeneration(
+        borefield=borefield, regen_obj=regeneration_object, position_regeneration='outlet'
+    )
     # idem since there is more than enough regeneration capacity
     assert np.isclose(np.sum(regen[:8760]), -47923.77519999997)
     load, regen = calculate_regeneration(borefield=borefield, regen_obj=regeneration_object, algorithm='total')
@@ -516,8 +561,9 @@ def test_office_inlet_outlet():
     borefield.set_max_fluid_temperature(25)
     borefield.set_min_fluid_temperature(0)
     hourly_load = HourlyBuildingLoad(efficiency_cooling=5)
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/office.csv"), header=True,
-                                    separator=";", col_cooling=0, col_heating=1)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/office.csv"), header=True, separator=";", col_cooling=0, col_heating=1
+    )
     borefield.load = hourly_load
     borefield.load.simulation_period = 5
 
@@ -561,34 +607,53 @@ def test_auditorium_var_eff():
     borefield.set_max_fluid_temperature(20)
     borefield.set_min_fluid_temperature(5.5)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=7, efficiency_heating=6)
-    points_HP400 = np.array([
-        [-4.5, 32.5, 67.2],
-        [-4.5, 32.5, 49.9],
-        [-4.5, 32.5, 29.1],
-        [-1.5, 32.5, 73.7],
-        [-1.5, 32.5, 54.8],
-        [-1.5, 32.5, 32.0],
-        [3.5, 32.5, 85.2],
-        [3.5, 32.5, 63.5],
-        [3.5, 32.5, 37.2],
-        [8.5, 32.5, 97.7],
-        [8.5, 32.5, 73.1],
-        [8.5, 32.5, 42.7],
-        [11.5, 32.5, 105.7],
-        [11.5, 32.5, 79.0],
-        [11.5, 32.5, 46.0],
-    ])
-    eff_HP400 = np.array([
-        3.91, 4.38, 3.99,
-        4.14, 4.64, 4.27,
-        4.58, 5.16, 4.77,
-        5.12, 5.80, 5.34,
-        5.51, 6.22, 5.75,
-    ])
+    points_HP400 = np.array(
+        [
+            [-4.5, 32.5, 67.2],
+            [-4.5, 32.5, 49.9],
+            [-4.5, 32.5, 29.1],
+            [-1.5, 32.5, 73.7],
+            [-1.5, 32.5, 54.8],
+            [-1.5, 32.5, 32.0],
+            [3.5, 32.5, 85.2],
+            [3.5, 32.5, 63.5],
+            [3.5, 32.5, 37.2],
+            [8.5, 32.5, 97.7],
+            [8.5, 32.5, 73.1],
+            [8.5, 32.5, 42.7],
+            [11.5, 32.5, 105.7],
+            [11.5, 32.5, 79.0],
+            [11.5, 32.5, 46.0],
+        ]
+    )
+    eff_HP400 = np.array(
+        [
+            3.91,
+            4.38,
+            3.99,
+            4.14,
+            4.64,
+            4.27,
+            4.58,
+            5.16,
+            4.77,
+            5.12,
+            5.80,
+            5.34,
+            5.51,
+            6.22,
+            5.75,
+        ]
+    )
     cop = COP(eff_HP400, points_HP400, part_load=True, secondary=True, default_secondary_temperature=32.5)
     hourly_load_building.cop = cop
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"), header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 2
 
@@ -610,20 +675,14 @@ def test_auditorium_var_eff():
     regeneration_object = Regeneration(power=solar * a0 * surface * 2, temperature=temperature, a1=a1 * surface)
 
     proceeding_my, proceeding = calculate_regeneration(
-        borefield=borefield,
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='yearly',
-        simulation_horizon=100)
+        borefield=borefield, regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='yearly', simulation_horizon=100
+    )
 
     assert np.isclose(np.sum(proceeding[:8760]), 26715.16009468556)
 
     proceeding_my, proceeding = calculate_regeneration(
-        borefield=borefield,
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='total',
-        simulation_horizon=100)
+        borefield=borefield, regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='total', simulation_horizon=100
+    )
 
     # more regeneration with total
     assert np.isclose(np.sum(proceeding[:8760]), 53345.58741522016)
@@ -644,54 +703,55 @@ def test_break():
     borefield.set_max_fluid_temperature(20)
     borefield.set_min_fluid_temperature(0)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=20, efficiency_heating=5)
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/hourly_profile.csv"),
-                                             header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/hourly_profile.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 10
 
-    regeneration_object = Regeneration(-10 ** 7, temperature=0, a1=0)
+    regeneration_object = Regeneration(-(10**7), temperature=0, a1=0)
 
     proceeding_my, proceeding = calculate_regeneration(
-        borefield=borefield,
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='total',
-        simulation_horizon=4000)
+        borefield=borefield, regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='total', simulation_horizon=4000
+    )
     borefield.load = proceeding_my
     borefield.calculate_temperatures(hourly=True)
     assert np.isclose(borefield.results.min_temperature, -0.02713041999617616)
 
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=20, efficiency_heating=5)
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/hourly_profile.csv"),
-                                             header=True,
-                                             separator=";", col_cooling=1, col_heating=0)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/hourly_profile.csv"),
+        header=True,
+        separator=";",
+        col_cooling=1,
+        col_heating=0,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 10
 
-    regeneration_object = Regeneration(10 ** 7, temperature=0, a1=0)
+    regeneration_object = Regeneration(10**7, temperature=0, a1=0)
 
     proceeding_my, proceeding = calculate_regeneration(
-        borefield=borefield,
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='total',
-        simulation_horizon=4000)
+        borefield=borefield, regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='total', simulation_horizon=4000
+    )
     borefield.load = proceeding_my
     borefield.calculate_temperatures(hourly=True)
     assert np.isclose(borefield.results.max_temperature, 20.005674933317366)
 
-    borefield.load = HourlyGeothermalLoadMultiYear(hourly_load_building.hourly_extraction_load_simulation_period,
-                                                   hourly_load_building.hourly_injection_load_simulation_period)
+    borefield.load = HourlyGeothermalLoadMultiYear(
+        hourly_load_building.hourly_extraction_load_simulation_period,
+        hourly_load_building.hourly_injection_load_simulation_period,
+    )
 
-    regeneration_object = Regeneration(10 ** 7, temperature=0, a1=0)
+    regeneration_object = Regeneration(10**7, temperature=0, a1=0)
 
     proceeding_my, proceeding = calculate_regeneration(
-        borefield=borefield,
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='total',
-        simulation_horizon=4000)
+        borefield=borefield, regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='total', simulation_horizon=4000
+    )
     borefield.load = proceeding_my
     borefield.calculate_temperatures(hourly=True)
     assert np.isclose(borefield.results.max_temperature, 20.005674933317366)

@@ -1,6 +1,5 @@
 # test if model can be imported
 import copy
-from math import isclose
 import matplotlib.pyplot as plt
 
 import numpy as np
@@ -24,50 +23,61 @@ def load_case(number):
         # case 1
         # limited in the first year by cooling
         monthly_load_heating_percentage = np.array(
-            [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, 0.117, 0.144])
-        monthly_load_cooling_percentage = np.array([0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025])
-        monthly_load_heating = monthly_load_heating_percentage * 300 * 10 ** 3  # kWh
-        monthly_load_cooling = monthly_load_cooling_percentage * 150 * 10 ** 3  # kWh
-        peak_injection = np.array([0., 0., 22., 44., 83., 117., 134., 150., 100., 23., 0., 0.])
+            [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+        )
+        monthly_load_cooling_percentage = np.array(
+            [0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025]
+        )
+        monthly_load_heating = monthly_load_heating_percentage * 300 * 10**3  # kWh
+        monthly_load_cooling = monthly_load_cooling_percentage * 150 * 10**3  # kWh
+        peak_injection = np.array([0.0, 0.0, 22.0, 44.0, 83.0, 117.0, 134.0, 150.0, 100.0, 23.0, 0.0, 0.0])
         peak_extraction = np.zeros(12)
 
     elif number == 2:
         # case 2
         # limited in the last year by cooling
         monthly_load_heating_percentage = np.array(
-            [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, .117, 0.144])
-        monthly_load_cooling_percentage = np.array([0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025])
-        monthly_load_heating = monthly_load_heating_percentage * 160 * 10 ** 3  # kWh
-        monthly_load_cooling = monthly_load_cooling_percentage * 240 * 10 ** 3  # kWh
-        peak_injection = np.array([0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.])  # Peak cooling in kW
-        peak_extraction = np.array([160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.])
+            [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+        )
+        monthly_load_cooling_percentage = np.array(
+            [0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025]
+        )
+        monthly_load_heating = monthly_load_heating_percentage * 160 * 10**3  # kWh
+        monthly_load_cooling = monthly_load_cooling_percentage * 240 * 10**3  # kWh
+        peak_injection = np.array(
+            [0.0, 0, 34.0, 69.0, 133.0, 187.0, 213.0, 240.0, 160.0, 37.0, 0.0, 0.0]
+        )  # Peak cooling in kW
+        peak_extraction = np.array([160.0, 142, 102.0, 55.0, 0.0, 0.0, 0.0, 0.0, 40.4, 85.0, 119.0, 136.0])
 
     else:
         # case 4
         # limited in the last year by heating
         monthly_load_heating_percentage = np.array(
-            [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, 0.117, 0.144])
-        monthly_load_cooling_percentage = np.array([0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025])
-        monthly_load_heating = monthly_load_heating_percentage * 300 * 10 ** 3  # kWh
-        monthly_load_cooling = monthly_load_cooling_percentage * 150 * 10 ** 3  # kWh
-        peak_injection = np.array([0., 0., 22., 44., 83., 117., 134., 150., 100., 23., 0., 0.])
-        peak_extraction = np.array([300., 268., 191., 103., 75., 0., 0., 38., 76., 160., 224., 255.])
+            [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+        )
+        monthly_load_cooling_percentage = np.array(
+            [0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025]
+        )
+        monthly_load_heating = monthly_load_heating_percentage * 300 * 10**3  # kWh
+        monthly_load_cooling = monthly_load_cooling_percentage * 150 * 10**3  # kWh
+        peak_injection = np.array([0.0, 0.0, 22.0, 44.0, 83.0, 117.0, 134.0, 150.0, 100.0, 23.0, 0.0, 0.0])
+        peak_extraction = np.array([300.0, 268.0, 191.0, 103.0, 75.0, 0.0, 0.0, 38.0, 76.0, 160.0, 224.0, 255.0])
 
     return monthly_load_heating, monthly_load_cooling, peak_extraction, peak_injection
 
 
 def test_different_heating_cooling_peaks():
     # Monthly loading values
-    peakCooling = [0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.]  # Peak cooling in kW
-    peakHeating = [160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.]  # Peak heating in kW
+    peakCooling = [0.0, 0, 34.0, 69.0, 133.0, 187.0, 213.0, 240.0, 160.0, 37.0, 0.0, 0.0]  # Peak cooling in kW
+    peakHeating = [160.0, 142, 102.0, 55.0, 0.0, 0.0, 0.0, 0.0, 40.4, 85.0, 119.0, 136.0]  # Peak heating in kW
 
     # annual heating and cooling load
-    annualHeatingLoad = 300 * 10 ** 3  # kWh
-    annualCoolingLoad = 160 * 10 ** 3  # kWh
+    annualHeatingLoad = 300 * 10**3  # kWh
+    annualCoolingLoad = 160 * 10**3  # kWh
 
     # percentage of annual load per month (15.5% for January ...)
-    monthlyLoadHeatingPercentage = [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, 0.117, 0.144]
-    monthlyLoadCoolingPercentage = [0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025]
+    monthlyLoadHeatingPercentage = [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+    monthlyLoadCoolingPercentage = [0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025]
 
     # resulting load per month
     monthlyLoadHeating = list(map(lambda x: x * annualHeatingLoad, monthlyLoadHeatingPercentage))  # kWh
@@ -183,17 +193,22 @@ def test_problem_with_gfunction_calc_obj():
     borefield_gt = gt.borefield.Borefield.rectangle_field(11, 11, 6, 6, 110, 1, 0.075)
 
     # Monthly loading values
-    peak_injection = np.array([0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.])  # Peak cooling in kW
-    peak_extraction = np.array([160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.])  # Peak heating in kW
+    peak_injection = np.array(
+        [0.0, 0, 34.0, 69.0, 133.0, 187.0, 213.0, 240.0, 160.0, 37.0, 0.0, 0.0]
+    )  # Peak cooling in kW
+    peak_extraction = np.array(
+        [160.0, 142, 102.0, 55.0, 0.0, 0.0, 0.0, 0.0, 40.4, 85.0, 119.0, 136.0]
+    )  # Peak heating in kW
 
     # annual heating and cooling load
-    annual_heating_load = 150 * 10 ** 3  # kWh
-    annual_cooling_load = 400 * 10 ** 3  # kWh
+    annual_heating_load = 150 * 10**3  # kWh
+    annual_cooling_load = 400 * 10**3  # kWh
 
     # percentage of annual load per month (15.5% for January ...)
     monthly_load_heating_percentage = np.array(
-        [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, 0.117, 0.144])
-    monthly_load_cooling_percentage = np.array([0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025])
+        [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+    )
+    monthly_load_cooling_percentage = np.array([0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025])
 
     # resulting load per month
     monthly_load_heating = annual_heating_load * monthly_load_heating_percentage  # kWh
@@ -288,4 +303,4 @@ def test_if_gfunction_history_is_cleared_with_groundlayers():
     borefield.gfunction(3600 * 20, 100)
     borefield.gfunction(3600 * 20, 150)
     # 100 is removed
-    assert np.array_equal([150.], borefield.gfunction_calculation_object.borehole_length_array)
+    assert np.array_equal([150.0], borefield.gfunction_calculation_object.borehole_length_array)

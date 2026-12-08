@@ -132,8 +132,10 @@ def test_multiple_temperatures():
     bor_mfr = ConstantFlowRate(mfr=1, flow_per_borehole=False, series_factor=2)
     fluid = TemperatureDependentFluidData('MPG', 20)
     assert np.isclose(bor_mfr.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid, temperature=np.array([2, 3])), 1)
-    assert np.allclose(bor_mfr.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid, temperature=np.array([2, 3])),
-                       [0.98066981, 0.98086133])
+    assert np.allclose(
+        bor_mfr.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid, temperature=np.array([2, 3])),
+        [0.98066981, 0.98086133],
+    )
 
 
 def test_repr_constant_flow_rate():
@@ -209,14 +211,22 @@ def test_variable_hourly_flow_rate():
         flow.vfr_borefield(simulation_period=1)
     with pytest.raises(ValueError):
         flow.mfr_borefield(simulation_period=1)
-    assert np.allclose(flow.mfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760), 2))
-    assert np.allclose(flow.mfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) * 2, 2))
-    assert np.allclose(flow.vfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / fluid.rho() * 1000, 2))
-    assert np.allclose(flow.vfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) * 2 / fluid.rho() * 1000, 2))
+    assert np.allclose(
+        flow.mfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760), 2),
+    )
+    assert np.allclose(
+        flow.mfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) * 2, 2),
+    )
+    assert np.allclose(
+        flow.vfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / fluid.rho() * 1000, 2),
+    )
+    assert np.allclose(
+        flow.vfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) * 2 / fluid.rho() * 1000, 2),
+    )
 
     flow = VariableHourlyFlowRate(vfr=np.linspace(0, 8760, 8760))
     with pytest.raises(ValueError):
@@ -227,14 +237,22 @@ def test_variable_hourly_flow_rate():
         flow.vfr_borefield()
     with pytest.raises(ValueError):
         flow.mfr_borefield()
-    assert np.allclose(flow.mfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 1000 * fluid.rho(), 2))
-    assert np.allclose(flow.mfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) * 2 / 1000 * fluid.rho(), 2))
-    assert np.allclose(flow.vfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760), 2))
-    assert np.allclose(flow.vfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) * 2, 2))
+    assert np.allclose(
+        flow.mfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / 1000 * fluid.rho(), 2),
+    )
+    assert np.allclose(
+        flow.mfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) * 2 / 1000 * fluid.rho(), 2),
+    )
+    assert np.allclose(
+        flow.vfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760), 2),
+    )
+    assert np.allclose(
+        flow.vfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) * 2, 2),
+    )
 
     # flow per borefield
     flow = VariableHourlyFlowRate(mfr=np.linspace(0, 8760, 8760), flow_per_borehole=False)
@@ -244,14 +262,22 @@ def test_variable_hourly_flow_rate():
         flow.vfr_borehole(simulation_period=1, fluid_data=fluid)
     with pytest.raises(ValueError):
         flow.vfr_borefield(simulation_period=1)
-    assert np.allclose(flow.mfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 2, 2))
-    assert np.allclose(flow.mfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760), 2))
-    assert np.allclose(flow.vfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 2 / fluid.rho() * 1000, 2))
-    assert np.allclose(flow.vfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) / fluid.rho() * 1000, 2))
+    assert np.allclose(
+        flow.mfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / 2, 2),
+    )
+    assert np.allclose(
+        flow.mfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760), 2),
+    )
+    assert np.allclose(
+        flow.vfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / 2 / fluid.rho() * 1000, 2),
+    )
+    assert np.allclose(
+        flow.vfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) / fluid.rho() * 1000, 2),
+    )
 
     flow = VariableHourlyFlowRate(vfr=np.linspace(0, 8760, 8760), flow_per_borehole=False)
     with pytest.raises(ValueError):
@@ -260,14 +286,22 @@ def test_variable_hourly_flow_rate():
         flow.vfr_borehole(simulation_period=1, fluid_data=fluid)
     with pytest.raises(ValueError):
         flow.mfr_borefield(simulation_period=1)
-    assert np.allclose(flow.mfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 2 / 1000 * fluid.rho(), 2))
-    assert np.allclose(flow.mfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) / 1000 * fluid.rho(), 2))
-    assert np.allclose(flow.vfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 2, 2))
-    assert np.allclose(flow.vfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760), 2))
+    assert np.allclose(
+        flow.mfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / 2 / 1000 * fluid.rho(), 2),
+    )
+    assert np.allclose(
+        flow.mfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) / 1000 * fluid.rho(), 2),
+    )
+    assert np.allclose(
+        flow.vfr_borehole(simulation_period=2, fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / 2, 2),
+    )
+    assert np.allclose(
+        flow.vfr_borefield(simulation_period=2, nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760), 2),
+    )
 
 
 def test_variable_hourly_multiyear_flow_rate():
@@ -287,14 +321,18 @@ def test_variable_hourly_multiyear_flow_rate():
         flow.vfr_borefield()
     with pytest.raises(ValueError):
         flow.mfr_borefield()
-    assert np.allclose(flow.mfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760), 2))
-    assert np.allclose(flow.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) * 2, 2))
-    assert np.allclose(flow.vfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / fluid.rho() * 1000, 2))
-    assert np.allclose(flow.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) * 2 / fluid.rho() * 1000, 2))
+    assert np.allclose(flow.mfr_borehole(fluid_data=fluid, nb_of_boreholes=2), np.tile(np.linspace(0, 8760, 8760), 2))
+    assert np.allclose(
+        flow.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid), np.tile(np.linspace(0, 8760, 8760) * 2, 2)
+    )
+    assert np.allclose(
+        flow.vfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / fluid.rho() * 1000, 2),
+    )
+    assert np.allclose(
+        flow.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) * 2 / fluid.rho() * 1000, 2),
+    )
 
     flow = VariableHourlyMultiyearFlowRate(vfr=np.tile(np.linspace(0, 8760, 8760), 2))
     with pytest.raises(ValueError):
@@ -303,14 +341,18 @@ def test_variable_hourly_multiyear_flow_rate():
         flow.vfr_borefield()
     with pytest.raises(ValueError):
         flow.mfr_borefield()
-    assert np.allclose(flow.mfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 1000 * fluid.rho(), 2))
-    assert np.allclose(flow.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) * 2 / 1000 * fluid.rho(), 2))
-    assert np.allclose(flow.vfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760), 2))
-    assert np.allclose(flow.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) * 2, 2))
+    assert np.allclose(
+        flow.mfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / 1000 * fluid.rho(), 2),
+    )
+    assert np.allclose(
+        flow.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) * 2 / 1000 * fluid.rho(), 2),
+    )
+    assert np.allclose(flow.vfr_borehole(fluid_data=fluid, nb_of_boreholes=2), np.tile(np.linspace(0, 8760, 8760), 2))
+    assert np.allclose(
+        flow.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid), np.tile(np.linspace(0, 8760, 8760) * 2, 2)
+    )
 
     # flow per borefield
     flow = VariableHourlyMultiyearFlowRate(mfr=np.tile(np.linspace(0, 8760, 8760), 2), flow_per_borehole=False)
@@ -320,14 +362,18 @@ def test_variable_hourly_multiyear_flow_rate():
         flow.vfr_borehole(fluid_data=fluid)
     with pytest.raises(ValueError):
         flow.vfr_borefield()
-    assert np.allclose(flow.mfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 2, 2))
-    assert np.allclose(flow.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760), 2))
-    assert np.allclose(flow.vfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 2 / fluid.rho() * 1000, 2))
-    assert np.allclose(flow.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) / fluid.rho() * 1000, 2))
+    assert np.allclose(
+        flow.mfr_borehole(fluid_data=fluid, nb_of_boreholes=2), np.tile(np.linspace(0, 8760, 8760) / 2, 2)
+    )
+    assert np.allclose(flow.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid), np.tile(np.linspace(0, 8760, 8760), 2))
+    assert np.allclose(
+        flow.vfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / 2 / fluid.rho() * 1000, 2),
+    )
+    assert np.allclose(
+        flow.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) / fluid.rho() * 1000, 2),
+    )
 
     flow = VariableHourlyMultiyearFlowRate(vfr=np.tile(np.linspace(0, 8760, 8760), 2), flow_per_borehole=False)
     with pytest.raises(ValueError):
@@ -336,14 +382,18 @@ def test_variable_hourly_multiyear_flow_rate():
         flow.vfr_borehole(fluid_data=fluid)
     with pytest.raises(ValueError):
         flow.mfr_borefield()
-    assert np.allclose(flow.mfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 2 / 1000 * fluid.rho(), 2))
-    assert np.allclose(flow.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760) / 1000 * fluid.rho(), 2))
-    assert np.allclose(flow.vfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
-                       np.tile(np.linspace(0, 8760, 8760) / 2, 2))
-    assert np.allclose(flow.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
-                       np.tile(np.linspace(0, 8760, 8760), 2))
+    assert np.allclose(
+        flow.mfr_borehole(fluid_data=fluid, nb_of_boreholes=2),
+        np.tile(np.linspace(0, 8760, 8760) / 2 / 1000 * fluid.rho(), 2),
+    )
+    assert np.allclose(
+        flow.mfr_borefield(nb_of_boreholes=2, fluid_data=fluid),
+        np.tile(np.linspace(0, 8760, 8760) / 1000 * fluid.rho(), 2),
+    )
+    assert np.allclose(
+        flow.vfr_borehole(fluid_data=fluid, nb_of_boreholes=2), np.tile(np.linspace(0, 8760, 8760) / 2, 2)
+    )
+    assert np.allclose(flow.vfr_borefield(nb_of_boreholes=2, fluid_data=fluid), np.tile(np.linspace(0, 8760, 8760), 2))
 
 
 def test_constant_delta_t_flow_rate():
@@ -369,23 +419,37 @@ def test_constant_delta_t_flow_rate():
     assert np.isclose(flow.mfr_borefield(fluid_data=fluid, power=1), 1 / 4 / 5)
     assert np.allclose(
         flow.mfr_borefield(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2, series_factor=2),
-        [1 / 4 / 5, 1 / 4 / 4])
+        [1 / 4 / 5, 1 / 4 / 4],
+    )
     assert np.allclose(
         flow.vfr_borefield(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2, series_factor=2),
-        np.array([1 / 4 / 5, 1 / 4 / 4]) / 2000 * 1000)
-    assert np.allclose(flow.mfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2),
-                       np.array([1 / 4 / 5, 1 / 4 / 4]) / 2)
-    assert np.allclose(flow.vfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2),
-                       np.array([1 / 4 / 5, 1 / 4 / 4]) / 2000 * 1000 / 2)
-    assert np.allclose(flow.mfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2, series_factor=2),
-                       np.array([1 / 4 / 5, 1 / 4 / 4]))
-    assert np.allclose(flow.vfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2, series_factor=2),
-                       np.array([1 / 4 / 5, 1 / 4 / 4]) / 2000 * 1000)
+        np.array([1 / 4 / 5, 1 / 4 / 4]) / 2000 * 1000,
+    )
+    assert np.allclose(
+        flow.mfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2),
+        np.array([1 / 4 / 5, 1 / 4 / 4]) / 2,
+    )
+    assert np.allclose(
+        flow.vfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2),
+        np.array([1 / 4 / 5, 1 / 4 / 4]) / 2000 * 1000 / 2,
+    )
+    assert np.allclose(
+        flow.mfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2, series_factor=2),
+        np.array([1 / 4 / 5, 1 / 4 / 4]),
+    )
+    assert np.allclose(
+        flow.vfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2, series_factor=2),
+        np.array([1 / 4 / 5, 1 / 4 / 4]) / 2000 * 1000,
+    )
     flow = ConstantDeltaTFlowRate(delta_temp_extraction=4, delta_temp_injection=5, series_factor=2)
-    assert np.allclose(flow.mfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2),
-                       np.array([1 / 4 / 5, 1 / 4 / 4]))
-    assert np.allclose(flow.vfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2),
-                       np.array([1 / 4 / 5, 1 / 4 / 4]) / 2000 * 1000)
+    assert np.allclose(
+        flow.mfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2),
+        np.array([1 / 4 / 5, 1 / 4 / 4]),
+    )
+    assert np.allclose(
+        flow.vfr_borehole(fluid_data=fluid, power=np.array([1, -1]), nb_of_boreholes=2),
+        np.array([1 / 4 / 5, 1 / 4 / 4]) / 2000 * 1000,
+    )
     assert np.isclose(flow.vfr_borehole(fluid_data=fluid, power=0, nb_of_boreholes=2), 0)
 
 
@@ -413,8 +477,10 @@ def test_repr_constant_hourly_multiyear_flow_rate():
 
 def test_repr_constant_delta_temp_flow_rate():
     flow = ConstantDeltaTFlowRate(delta_temp_extraction=5, delta_temp_injection=6, series_factor=2)
-    assert flow.__export__() == {'delta T in cooling [°C]': 6,
-                                 'delta T in heating [°C]': 5,
-                                 'series factor [-]': 2,
-                                 'type': 'Constant delta T flow rate',
-                                 'minimum flow percentage [%]': 10}
+    assert flow.__export__() == {
+        'delta T in cooling [°C]': 6,
+        'delta T in heating [°C]': 5,
+        'series factor [-]': 2,
+        'type': 'Constant delta T flow rate',
+        'minimum flow percentage [%]': 10,
+    }

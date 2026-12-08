@@ -26,10 +26,10 @@ class GroundLayeredTemperature(_GroundData):
     Because the temperature profile is piecewise linear, the average ground temperature is
     calculated exactly (no discretisation).
     """
+
     __slots__ = _GroundData.__slots__
 
-    def __init__(self, k_s: float = None,
-                 volumetric_heat_capacity: float = 2.4 * 10 ** 6):
+    def __init__(self, k_s: float = None, volumetric_heat_capacity: float = 2.4 * 10**6):
         """
 
         Parameters
@@ -86,12 +86,14 @@ class GroundLayeredTemperature(_GroundData):
         """
         self._check_temperatures()
         if len(self.layers) < 2:
-            return 0.
+            return 0.0
         top, bottom = self.layers[-2], self.layers[-1]
         flux = top.k_s * (bottom.temperature - top.temperature) / top.thickness
         if flux < 0:
-            warnings.warn(f'The geothermal heat flux is negative ({flux:.3f} W/m²): the ground temperature decreases '
-                          f'with depth in the last ground layer. Please check the layer temperatures.')
+            warnings.warn(
+                f'The geothermal heat flux is negative ({flux:.3f} W/m²): the ground temperature decreases '
+                f'with depth in the last ground layer. Please check the layer temperatures.'
+            )
         return flux
 
     @property
@@ -128,9 +130,7 @@ class GroundLayeredTemperature(_GroundData):
         result = np.interp(depth, layer_tops, temperatures)
         # in (and below) the last layer: gradient from the geothermal heat flux
         in_last_layer = depth > layer_tops[-1]
-        result = np.where(in_last_layer,
-                          temperatures[-1] + self.gradient_last_layer * (depth - layer_tops[-1]),
-                          result)
+        result = np.where(in_last_layer, temperatures[-1] + self.gradient_last_layer * (depth - layer_tops[-1]), result)
         return float(result) if result.ndim == 0 else result
 
     def calculate_Tg(self, depth: float = 100, start_depth: float = 0) -> float:
@@ -204,9 +204,9 @@ class GroundLayeredTemperature(_GroundData):
         f = lambda H: self.calculate_Tg(H, 0) - max_temp
         if self.temperature_at_depth(0) >= max_temp:
             # limit already reached at the surface
-            return 0.
+            return 0.0
         # bracket the first crossing by doubling the depth
-        low, high = 1e-6, 1.
+        low, high = 1e-6, 1.0
         while f(high) < 0:
             low, high = high, high * 2
             if high > 1e5:
@@ -225,8 +225,8 @@ class GroundLayeredTemperature(_GroundData):
             return {
                 'type': 'Ground layered temperature',
                 'Conductivity [W/(m·K)]': self.layers[0].k_s,
-                'Volumetric heat capacity [MJ/(m³·K)]': self.layers[0].volumetric_heat_capacity / 10 ** 6,
-                'Temperature [°C]': self.layers[0].temperature
+                'Volumetric heat capacity [MJ/(m³·K)]': self.layers[0].volumetric_heat_capacity / 10**6,
+                'Temperature [°C]': self.layers[0].temperature,
             }
         temp = {
             'type': 'Ground layered temperature',

@@ -2,12 +2,11 @@ import copy
 import time
 
 import numpy as np
-import pandas as pd
 import pygfunction as gt
 import pytest
 from pytest import raises
 
-from GHEtool import Borefield, FOLDER
+from GHEtool import Borefield
 from GHEtool.VariableClasses import FIFO, GFunction
 
 borehole_length_array = np.array([1, 5, 6])
@@ -178,21 +177,23 @@ def test_interpolation_1D():
     gfunc.calculate(time_values, borefield, alpha)
     gfunc_val = copy.copy(gfunc.previous_gfunctions)
 
-    assert np.array_equal(gfunc.previous_gfunctions,
-                          gt.gfunction.gFunction(borefield, alpha, gfunc.time_array).gFunc)
-    assert not np.array_equal(gfunc.calculate(borefield_ghe.load.time_L3, borefield, alpha),
-                              gt.gfunction.gFunction(borefield, alpha, borefield_ghe.load.time_L3).gFunc)
+    assert np.array_equal(gfunc.previous_gfunctions, gt.gfunction.gFunction(borefield, alpha, gfunc.time_array).gFunc)
+    assert not np.array_equal(
+        gfunc.calculate(borefield_ghe.load.time_L3, borefield, alpha),
+        gt.gfunction.gFunction(borefield, alpha, borefield_ghe.load.time_L3).gFunc,
+    )
     assert np.array_equal(gfunc_val, gfunc.previous_gfunctions)
-    assert not np.array_equal(gfunc.calculate(borefield_ghe.load.time_L3[20:], borefield, alpha),
-                              gt.gfunction.gFunction(borefield, alpha, borefield_ghe.load.time_L3[20:]).gFunc)
+    assert not np.array_equal(
+        gfunc.calculate(borefield_ghe.load.time_L3[20:], borefield, alpha),
+        gt.gfunction.gFunction(borefield, alpha, borefield_ghe.load.time_L3[20:]).gFunc,
+    )
     assert np.array_equal(gfunc_val, gfunc.previous_gfunctions)
 
     gfunc.remove_previous_data()
     gfunc.calculate(borefield_ghe.load.time_L3[-12:], borefield, alpha)
     gfunc_val = copy.copy(gfunc.previous_gfunctions)
     # check if values are correctly calculated
-    assert np.array_equal(gfunc.previous_gfunctions,
-                          gt.gfunction.gFunction(borefield, alpha, gfunc.time_array).gFunc)
+    assert np.array_equal(gfunc.previous_gfunctions, gt.gfunction.gFunction(borefield, alpha, gfunc.time_array).gFunc)
 
     # gvalues should be calculated, not interpolated
     gfunc_cal = gfunc.calculate(borefield_ghe.load.time_L3[:12], borefield, alpha)
@@ -338,35 +339,140 @@ def test_interpolate_2D():
     # calculate anyhow
     gfunc.store_previous_values = False
     gfunc_calc = gfunc.calculate(borefield_ghe.load.time_L3[:20], borefield, alpha)
-    assert np.allclose(gfunc_calc, [14.89758799, 19.00729376, 21.25068071, 22.6936062, 23.70823959, 24.4633899,
-                                    25.04810995, 25.51433124, 25.89459298, 26.21041712, 26.47665307, 26.70390003,
-                                    26.89993724, 27.07060881, 27.22039279, 27.35277941, 27.47052956, 27.57585579,
-                                    27.67055182, 27.75608682])
+    assert np.allclose(
+        gfunc_calc,
+        [
+            14.89758799,
+            19.00729376,
+            21.25068071,
+            22.6936062,
+            23.70823959,
+            24.4633899,
+            25.04810995,
+            25.51433124,
+            25.89459298,
+            26.21041712,
+            26.47665307,
+            26.70390003,
+            26.89993724,
+            27.07060881,
+            27.22039279,
+            27.35277941,
+            27.47052956,
+            27.57585579,
+            27.67055182,
+            27.75608682,
+        ],
+    )
     gfunc.store_previous_values = True
     gfunc_calc = gfunc.calculate(borefield_ghe.load.time_L3[:20], borefield, alpha)
-    assert np.allclose(gfunc_calc, [15.21723783, 19.21174728, 21.39698711, 22.78389769, 23.78126837, 24.51443669,
-                                    25.09618046, 25.5292184, 25.90238329, 26.22140026, 26.48339286, 26.70550955,
-                                    26.90228268, 27.07574976, 27.20792103, 27.33922595, 27.46457098, 27.56161827,
-                                    27.65866557, 27.74718794])
+    assert np.allclose(
+        gfunc_calc,
+        [
+            15.21723783,
+            19.21174728,
+            21.39698711,
+            22.78389769,
+            23.78126837,
+            24.51443669,
+            25.09618046,
+            25.5292184,
+            25.90238329,
+            26.22140026,
+            26.48339286,
+            26.70550955,
+            26.90228268,
+            27.07574976,
+            27.20792103,
+            27.33922595,
+            27.46457098,
+            27.56161827,
+            27.65866557,
+            27.74718794,
+        ],
+    )
 
     # now with argument
     gfunc_calc = gfunc.calculate(borefield_ghe.load.time_L3[:20], borefield, alpha, interpolate=False)
-    assert np.allclose(gfunc_calc, [14.89758799, 19.00729376, 21.25068071, 22.6936062, 23.70823959, 24.4633899,
-                                    25.04810995, 25.51433124, 25.89459298, 26.21041712, 26.47665307, 26.70390003,
-                                    26.89993724, 27.07060881, 27.22039279, 27.35277941, 27.47052956, 27.57585579,
-                                    27.67055182, 27.75608682])
+    assert np.allclose(
+        gfunc_calc,
+        [
+            14.89758799,
+            19.00729376,
+            21.25068071,
+            22.6936062,
+            23.70823959,
+            24.4633899,
+            25.04810995,
+            25.51433124,
+            25.89459298,
+            26.21041712,
+            26.47665307,
+            26.70390003,
+            26.89993724,
+            27.07060881,
+            27.22039279,
+            27.35277941,
+            27.47052956,
+            27.57585579,
+            27.67055182,
+            27.75608682,
+        ],
+    )
 
     gfunc_calc = gfunc.calculate(borefield_ghe.load.time_L3[:20], borefield, alpha, interpolate=True)
-    assert np.allclose(gfunc_calc, [15.21723783, 19.21174728, 21.39698711, 22.78389769, 23.78126837, 24.51443669,
-                                    25.09618046, 25.5292184, 25.90238329, 26.22140026, 26.48339286, 26.70550955,
-                                    26.90228268, 27.07574976, 27.20792103, 27.33922595, 27.46457098, 27.56161827,
-                                    27.65866557, 27.74718794])
+    assert np.allclose(
+        gfunc_calc,
+        [
+            15.21723783,
+            19.21174728,
+            21.39698711,
+            22.78389769,
+            23.78126837,
+            24.51443669,
+            25.09618046,
+            25.5292184,
+            25.90238329,
+            26.22140026,
+            26.48339286,
+            26.70550955,
+            26.90228268,
+            27.07574976,
+            27.20792103,
+            27.33922595,
+            27.46457098,
+            27.56161827,
+            27.65866557,
+            27.74718794,
+        ],
+    )
     # default is still interpolate is True
     gfunc_calc = gfunc.calculate(borefield_ghe.load.time_L3[:20], borefield, alpha)
-    assert np.allclose(gfunc_calc, [15.21723783, 19.21174728, 21.39698711, 22.78389769, 23.78126837, 24.51443669,
-                                    25.09618046, 25.5292184, 25.90238329, 26.22140026, 26.48339286, 26.70550955,
-                                    26.90228268, 27.07574976, 27.20792103, 27.33922595, 27.46457098, 27.56161827,
-                                    27.65866557, 27.74718794])
+    assert np.allclose(
+        gfunc_calc,
+        [
+            15.21723783,
+            19.21174728,
+            21.39698711,
+            22.78389769,
+            23.78126837,
+            24.51443669,
+            25.09618046,
+            25.5292184,
+            25.90238329,
+            26.22140026,
+            26.48339286,
+            26.70550955,
+            26.90228268,
+            27.07574976,
+            27.20792103,
+            27.33922595,
+            27.46457098,
+            27.56161827,
+            27.65866557,
+            27.74718794,
+        ],
+    )
 
 
 def test_no_extrapolation():
@@ -376,11 +482,12 @@ def test_no_extrapolation():
     gfunc.no_extrapolation = False
     gfunc.calculate(time_values, borefield, alpha)
 
-    assert np.array_equal(gfunc.previous_gfunctions,
-                          gt.gfunction.gFunction(borefield, alpha, gfunc.time_array).gFunc)
+    assert np.array_equal(gfunc.previous_gfunctions, gt.gfunction.gFunction(borefield, alpha, gfunc.time_array).gFunc)
     # these should equal since there is no extrapolation
-    assert np.array_equal(gfunc.calculate(borefield_ghe.load.time_L3[:20], borefield, alpha),
-                          gt.gfunction.gFunction(borefield, alpha, borefield_ghe.load.time_L3[:20]).gFunc)
+    assert np.array_equal(
+        gfunc.calculate(borefield_ghe.load.time_L3[:20], borefield, alpha),
+        gt.gfunction.gFunction(borefield, alpha, borefield_ghe.load.time_L3[:20]).gFunc,
+    )
 
 
 def test_floating_number():
@@ -399,9 +506,11 @@ def test_floating_number():
     gfunc.calculate(time_values, borefield, alpha)
 
     _change_borefield_borehole_length(borefield, 100)
-    assert gfunc.calculate(7500., borefield, alpha) != gt.gfunction.gFunction(borefield, alpha, 7500.).gFunc
-    assert gfunc.calculate(gfunc.time_array[0], borefield, alpha) == \
-           gt.gfunction.gFunction(borefield, alpha, gfunc.time_array[0]).gFunc
+    assert gfunc.calculate(7500.0, borefield, alpha) != gt.gfunction.gFunction(borefield, alpha, 7500.0).gFunc
+    assert (
+        gfunc.calculate(gfunc.time_array[0], borefield, alpha)
+        == gt.gfunction.gFunction(borefield, alpha, gfunc.time_array[0]).gFunc
+    )
 
 
 def test_fifo():
@@ -467,101 +576,184 @@ def test_ann_boundaries():
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 20, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 2, "N_2": 1,
-                                               "B_1": 4, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 2, "N_2": 1, "B_1": 4, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 500, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 2, "N_2": 1,
-                                               "B_1": 4, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 2, "N_2": 1, "B_1": 4, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 8, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 2, "N_2": 1,
-                                               "B_1": 4, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 2, "N_2": 1, "B_1": 4, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, -2, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 2, "N_2": 1,
-                                               "B_1": 4, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 2, "N_2": 1, "B_1": 4, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 31, "N_2": 1,
-                                               "B_1": 4, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 31, "N_2": 1, "B_1": 4, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 0, "N_2": 1,
-                                               "B_1": 4, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 0, "N_2": 1, "B_1": 4, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 2, "N_2": 31,
-                                               "B_1": 4, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 2, "N_2": 31, "B_1": 4, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 0, "B_1": 4, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 0, "B_1": 4, "B_2": 6},
+        )
 
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 1, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 1, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 11, "B_2": 6})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 11, "B_2": 6},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 1})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 1},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 11})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 11},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.01)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.2)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1.1249999999999998e-06, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1.1249999999999998e-06,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1e-8, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1e-8,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2},
+        )
     with pytest.warns():
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1e-5, use_neural_network=True,
-                        borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1e-5,
+            use_neural_network=True,
+            borefield_description={"type": 3, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2},
+        )
     with pytest.raises(ValueError):
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1e-6, use_neural_network=True,
-                        borefield_description={"type": -1, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1e-6,
+            use_neural_network=True,
+            borefield_description={"type": -1, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2},
+        )
     with pytest.raises(ValueError):
         borefield = gt.borefield.Borefield.rectangle_field(5, 1, 4, 6, 100, 0.5, 0.1)
         gfunc.borefield = borefield
-        gfunc.calculate(time_steps, borefield, 1e-6, use_neural_network=True,
-                        borefield_description={"type": 7, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2})
+        gfunc.calculate(
+            time_steps,
+            borefield,
+            1e-6,
+            use_neural_network=True,
+            borefield_description={"type": 7, "N_1": 1, "N_2": 2, "B_1": 2, "B_2": 2},
+        )
 
 
 def test_no_borefield_description_ann():

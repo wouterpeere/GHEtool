@@ -1,6 +1,7 @@
 """
 This file contains a couple of examples for the regeneration.
 """
+
 import matplotlib.pyplot as plt
 
 from GHEtool import *
@@ -55,8 +56,13 @@ def auditorium():
     borefield.set_max_fluid_temperature(25)
     borefield.set_min_fluid_temperature(5.5)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=7, efficiency_heating=6)
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 5
 
@@ -69,10 +75,8 @@ def auditorium():
     regeneration_object = Regeneration(power=solar * a0, temperature=temperature, a1=a1, surface=surface)
 
     profile, yearly = calculate_regeneration(
-        borefield=copy.deepcopy(borefield),
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='yearly')
+        borefield=copy.deepcopy(borefield), regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='yearly'
+    )
 
     # the summer period gets no regeneration to ensure that the maximum fluid temperature is not crossed.
     plt.figure()
@@ -103,8 +107,13 @@ def auditorium_variation():
     borefield.set_max_fluid_temperature(20)
     borefield.set_min_fluid_temperature(5.5)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=7, efficiency_heating=6)
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                                             separator=";", col_cooling=0, col_heating=1)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 10
 
@@ -117,25 +126,17 @@ def auditorium_variation():
     regeneration_object = Regeneration(power=solar * a0 * surface, temperature=temperature, a1=a1 * surface)
 
     proceeding_my, proceeding = calculate_regeneration(
-        borefield=copy.deepcopy(borefield),
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='proceeding')
+        borefield=copy.deepcopy(borefield), regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='proceeding'
+    )
     yearly_my, yearly = calculate_regeneration(
-        borefield=copy.deepcopy(borefield),
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='yearly')
+        borefield=copy.deepcopy(borefield), regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='yearly'
+    )
     total_my, total = calculate_regeneration(
-        borefield=copy.deepcopy(borefield),
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='total')
+        borefield=copy.deepcopy(borefield), regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='total'
+    )
     proceeding_extra_my, proceeding_extra = calculate_regeneration(
-        borefield=copy.deepcopy(borefield),
-        regen_obj=regeneration_object,
-        rules=(1, 2, 3),
-        algorithm='proceeding_extra')
+        borefield=copy.deepcopy(borefield), regen_obj=regeneration_object, rules=(1, 2, 3), algorithm='proceeding_extra'
+    )
     plt.figure()
     plt.plot(total, label='Total')
     plt.plot(yearly, label='Yearly')
@@ -148,12 +149,7 @@ def auditorium_variation():
     plt.legend()
     plt.show()
 
-    data = {
-        'Yearly': yearly_my,
-        'Total': total_my,
-        'Proceeding w/o': proceeding_my,
-        'Proceeding': proceeding_extra_my
-    }
+    data = {'Yearly': yearly_my, 'Total': total_my, 'Proceeding w/o': proceeding_my, 'Proceeding': proceeding_extra_my}
 
     fig, axes = plt.subplots(
         nrows=len(data),
@@ -209,8 +205,9 @@ def office():
     borefield.set_max_fluid_temperature(25)
     borefield.set_min_fluid_temperature(0)
     hourly_load = HourlyBuildingLoad(efficiency_cooling=5)
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/office.csv"), header=True,
-                                    separator=";", col_cooling=0, col_heating=1)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/office.csv"), header=True, separator=";", col_cooling=0, col_heating=1
+    )
     borefield.load = hourly_load
     borefield.print_temperature_profile(plot_hourly=True)
 
@@ -244,8 +241,14 @@ def residential():
     borefield.set_max_fluid_temperature(25)
     borefield.set_min_fluid_temperature(0)
     hourly_load_building = HourlyBuildingLoad(efficiency_cooling=5, efficiency_heating=5, efficiency_dhw=3.5)
-    hourly_load_building.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/residential.csv"), header=True,
-                                             separator=";", col_cooling=1, col_heating=0, col_dhw=2)
+    hourly_load_building.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/residential.csv"),
+        header=True,
+        separator=";",
+        col_cooling=1,
+        col_heating=0,
+        col_dhw=2,
+    )
     borefield.load = hourly_load_building
     borefield.load.simulation_period = 5
     borefield.print_temperature_profile(plot_hourly=True)
@@ -272,7 +275,8 @@ def residential():
         regen_obj=regeneration_object,
         rules=(1, 2, 3),
         algorithm='proceeding',
-        simulation_horizon=100)
+        simulation_horizon=100,
+    )
 
 
 if __name__ == '__main__':

@@ -8,6 +8,7 @@ It is also published as: Coninx, M., De Nies, J., Hermans, L., Peere, W., Boyden
 Cost-efficient cooling of buildings by means of geothermal borefields with active and passive cooling.
 Applied Energy, 355, Art. No. 122261, https://doi.org/10.1016/j.apenergy.2023.122261.
 """
+
 import copy
 
 from GHEtool import Borefield, GroundConstantTemperature, HourlyGeothermalLoadMultiYear
@@ -35,9 +36,7 @@ def active_passive_cooling(location='Active_passive_example.csv'):
     heating_building: np.ndarray = np.tile(np.array(heating_data), SIMULATION_PERIOD)
     cooling_building: np.ndarray = np.tile(np.array(cooling_data), SIMULATION_PERIOD)
 
-    def update_load_COP(temp_profile: np.ndarray,
-                        COP: np.ndarray,
-                        load_profile: np.ndarray) -> np.ndarray:
+    def update_load_COP(temp_profile: np.ndarray, COP: np.ndarray, load_profile: np.ndarray) -> np.ndarray:
         """
         This function updates the geothermal load for heating based on a variable COP
 
@@ -57,10 +56,9 @@ def active_passive_cooling(location='Active_passive_example.csv'):
         COP_array = temp_profile * COP[0] + COP[1]
         return load_profile * (1 - 1 / COP_array)
 
-    def update_load_EER(temp_profile: np.ndarray,
-                        EER: np.ndarray,
-                        threshold_active_cooling: float,
-                        load_profile: np.ndarray) -> np.ndarray:
+    def update_load_EER(
+        temp_profile: np.ndarray, EER: np.ndarray, threshold_active_cooling: float, load_profile: np.ndarray
+    ) -> np.ndarray:
         """
         This function updates the geothermal load for cooling based on a threshold for active/passive cooling,
         and a variable EER.
@@ -85,13 +83,21 @@ def active_passive_cooling(location='Active_passive_example.csv'):
         active = np.invert(passive)
         return active * load_profile * (1 + 1 / EER_array) + passive * load_profile
 
-    costs = {"C_elec": 0.2159,  # electricity cost (EUR/kWh)
-             "C_borefield": 35,  # inv cost per m borefield (EUR/m)
-             "DR": 0.0011,  # discount rate(-)
-             "sim_period": SIMULATION_PERIOD}
+    costs = {
+        "C_elec": 0.2159,  # electricity cost (EUR/kWh)
+        "C_borefield": 35,  # inv cost per m borefield (EUR/m)
+        "DR": 0.0011,  # discount rate(-)
+        "sim_period": SIMULATION_PERIOD,
+    }
 
-    def calculate_costs(borefield: Borefield, heating_building: np.ndarray, heating_geothermal: np.ndarray,
-                        cooling_building: np.ndarray, cooling_geothermal: np.ndarray, costs: dict) -> tuple:
+    def calculate_costs(
+        borefield: Borefield,
+        heating_building: np.ndarray,
+        heating_geothermal: np.ndarray,
+        cooling_building: np.ndarray,
+        cooling_geothermal: np.ndarray,
+        costs: dict,
+    ) -> tuple:
         """
         This function calculates the relevant costs for the borefield.
 
@@ -125,10 +131,10 @@ def active_passive_cooling(location='Active_passive_example.csv'):
         discounted_cooling_cost = []
         discounted_heating_cost = []
         for i in range(SIMULATION_PERIOD):
-            tempc = costs["C_elec"] * (elec_cooling[730 * 12 * i:730 * 12 * (i + 1)])
+            tempc = costs["C_elec"] * (elec_cooling[730 * 12 * i : 730 * 12 * (i + 1)])
             tempc = tempc * (1 / (1 + costs["DR"])) ** (i + 1)
 
-            temph = costs["C_elec"] * (elec_heating[730 * 12 * i:730 * 12 * (i + 1)])
+            temph = costs["C_elec"] * (elec_heating[730 * 12 * i : 730 * 12 * (i + 1)])
             temph = temph * (1 / (1 + costs["DR"])) ** (i + 1)
             discounted_cooling_cost.append(tempc)
             discounted_heating_cost.append(temph)
@@ -250,10 +256,9 @@ def active_passive_cooling(location='Active_passive_example.csv'):
             cooling_ground = update_load_EER(temp_profile, EER, 16, cooling_building)
 
         # calculate costs
-        investment, cost_heating, cost_cooling, operational_cost = calculate_costs(borefield,
-                                                                                   heating_building, heating_ground,
-                                                                                   cooling_building, cooling_ground,
-                                                                                   costs)
+        investment, cost_heating, cost_cooling, operational_cost = calculate_costs(
+            borefield, heating_building, heating_ground, cooling_building, cooling_ground, costs
+        )
         total_costs.append(investment + operational_cost)
         operational_costs.append(operational_cost)
         operational_costs_cooling.append(cost_cooling)
@@ -281,23 +286,42 @@ def active_passive_cooling(location='Active_passive_example.csv'):
     # plot figures
     fig = plt.figure()
     ax1 = fig.add_subplot(111)
-    ax1.plot(borehole_lengths_sorted,
-             [total_costs[borehole_lengths_old_new[idx]] / 1000 for idx, _ in enumerate(borehole_lengths_sorted)],
-             marker='o', label="TC")
-    ax1.plot(borehole_lengths_sorted,
-             [investment_costs[borehole_lengths_old_new[idx]] / 1000 for idx, _ in enumerate(borehole_lengths_sorted)],
-             marker='o', label="IC")
-    ax1.plot(borehole_lengths_sorted,
-             [operational_costs[borehole_lengths_old_new[idx]] / 1000 for idx, _ in enumerate(borehole_lengths_sorted)],
-             marker='o', label="OC")
-    ax1.plot(borehole_lengths_sorted,
-             [operational_costs_cooling[borehole_lengths_old_new[idx]] / 1000 for idx, _ in
-              enumerate(borehole_lengths_sorted)], marker='o',
-             label="OCc")
-    ax1.plot(borehole_lengths_sorted,
-             [operational_costs_heating[borehole_lengths_old_new[idx]] / 1000 for idx, _ in
-              enumerate(borehole_lengths_sorted)], marker='o',
-             label="OCh")
+    ax1.plot(
+        borehole_lengths_sorted,
+        [total_costs[borehole_lengths_old_new[idx]] / 1000 for idx, _ in enumerate(borehole_lengths_sorted)],
+        marker='o',
+        label="TC",
+    )
+    ax1.plot(
+        borehole_lengths_sorted,
+        [investment_costs[borehole_lengths_old_new[idx]] / 1000 for idx, _ in enumerate(borehole_lengths_sorted)],
+        marker='o',
+        label="IC",
+    )
+    ax1.plot(
+        borehole_lengths_sorted,
+        [operational_costs[borehole_lengths_old_new[idx]] / 1000 for idx, _ in enumerate(borehole_lengths_sorted)],
+        marker='o',
+        label="OC",
+    )
+    ax1.plot(
+        borehole_lengths_sorted,
+        [
+            operational_costs_cooling[borehole_lengths_old_new[idx]] / 1000
+            for idx, _ in enumerate(borehole_lengths_sorted)
+        ],
+        marker='o',
+        label="OCc",
+    )
+    ax1.plot(
+        borehole_lengths_sorted,
+        [
+            operational_costs_heating[borehole_lengths_old_new[idx]] / 1000
+            for idx, _ in enumerate(borehole_lengths_sorted)
+        ],
+        marker='o',
+        label="OCh",
+    )
     ax1.set_xlabel(r'Borehole length (m)', fontsize=14)
     ax1.set_ylabel(r'Costs ($k€$)', fontsize=14)
     ax1.legend(loc='lower left', ncol=3)

@@ -50,11 +50,18 @@ class COPNonModulating:
     temperatures, so the efficiency is the same as when the average condenser temperatures were given directly.
     """
 
-    def __init__(self, temp_cond: np.ndarray, temp_eva: np.ndarray, power: np.ndarray, efficiency: np.ndarray,
-                 min_temperature_lift: float = 20, min_condenser_temperature: float = 20,
-                 max_condenser_temperature: float = 60,
-                 default_condenser_temperature: Union[float, np.ndarray] = 33.5,
-                 delta_t_secondary: float = 0.) -> None:
+    def __init__(
+        self,
+        temp_cond: np.ndarray,
+        temp_eva: np.ndarray,
+        power: np.ndarray,
+        efficiency: np.ndarray,
+        min_temperature_lift: float = 20,
+        min_condenser_temperature: float = 20,
+        max_condenser_temperature: float = 60,
+        default_condenser_temperature: Union[float, np.ndarray] = 33.5,
+        delta_t_secondary: float = 0.0,
+    ) -> None:
         """
         Create an efficiency correlation based on the temperature lift.
 
@@ -128,7 +135,8 @@ class COPNonModulating:
 
         self.model = np.poly1d(np.polyfit(temperature_lift, relative_difference, deg=2))
         self._r_squared = 1 - np.sum((relative_difference - self.model(temperature_lift)) ** 2) / np.sum(
-            (relative_difference - np.mean(relative_difference)) ** 2)
+            (relative_difference - np.mean(relative_difference)) ** 2
+        )
 
         self._power_points = np.column_stack((temp_eva, temp_cond))
         try:
@@ -147,8 +155,7 @@ class COPNonModulating:
         # the default secondary temperature is kept as given (outlet temperature when delta_t_secondary > 0)
         self._secondary_temp = default_condenser_temperature
 
-    def _secondary_to_average(self, secondary_temperature: Union[float, list, np.ndarray]) \
-            -> Union[float, np.ndarray]:
+    def _secondary_to_average(self, secondary_temperature: Union[float, list, np.ndarray]) -> Union[float, np.ndarray]:
         """
         This function converts a given secondary (condenser) temperature to the average condenser temperature.
         When delta_t_secondary is 0, the given temperature is already an average one.
@@ -183,9 +190,9 @@ class COPNonModulating:
         plt.legend()
         plt.show()
 
-    def _get_default_secondary_temperature(self, primary_temperature: Union[float, np.ndarray],
-                                           power: Union[float, np.ndarray] = None,
-                                           **kwargs) -> Union[float, np.ndarray]:
+    def _get_default_secondary_temperature(
+        self, primary_temperature: Union[float, np.ndarray], power: Union[float, np.ndarray] = None, **kwargs
+    ) -> Union[float, np.ndarray]:
         """
         This function returns the default secondary temperature. When this is time-dependent, only the values for
         the requested hours (keyword argument 'indices') are returned.
@@ -229,10 +236,13 @@ class COPNonModulating:
 
         return secondary_temperature
 
-    def _get_efficiency(self,
-                        primary_temperature: Union[float, np.ndarray],
-                        secondary_temperature: Union[float, np.ndarray] = None,
-                        power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def _get_efficiency(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        power: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function calculates the efficiency, with the help of the correlations it created.
 
@@ -254,8 +264,7 @@ class COPNonModulating:
         _secondary_temperature = copy.copy(secondary_temperature)
 
         if secondary_temperature is None:
-            _secondary_temperature = self._get_default_secondary_temperature(primary_temperature, power,
-                                                                             **kwargs)
+            _secondary_temperature = self._get_default_secondary_temperature(primary_temperature, power, **kwargs)
         _secondary_temperature = self._secondary_to_average(_secondary_temperature)
 
         # Ensure a minimum temperature lift of x K
@@ -269,9 +278,12 @@ class COPNonModulating:
 
         return cop_carnot * self.model(_secondary_temperature - primary_temperature)
 
-    def _get_max_power(self,
-                       primary_temperature: Union[float, np.ndarray],
-                       secondary_temperature: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def _get_max_power(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function returns the maximum available power for a certain primary and secondary temperature,
         using Delaunay-based linear interpolation over the raw (evaporator, condenser) scatter, with
@@ -296,8 +308,7 @@ class COPNonModulating:
         secondary_temperature = self._fit_within_range(secondary_temperature)
 
         primary_arr, secondary_arr = np.broadcast_arrays(
-            np.asarray(primary_temperature, dtype=float),
-            np.asarray(secondary_temperature, dtype=float)
+            np.asarray(primary_temperature, dtype=float), np.asarray(secondary_temperature, dtype=float)
         )
         scalar_input = primary_arr.ndim == 0
 
@@ -315,10 +326,13 @@ class COPNonModulating:
         result = result.reshape(primary_arr.shape)
         return result.item() if scalar_input else result
 
-    def get_COP(self,
-                primary_temperature: Union[float, np.ndarray],
-                secondary_temperature: Union[float, np.ndarray] = None,
-                power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def get_COP(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        power: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function calculates the COP using the quadratic model and the Carnot efficiency.
 
@@ -344,8 +358,9 @@ class COPNonModulating:
         """
         return self._get_efficiency(primary_temperature, secondary_temperature, power, **kwargs)
 
-    def get_SCOP(self, power: np.ndarray, primary_temperature: np.ndarray,
-                 secondary_temperature: np.ndarray = None) -> float:
+    def get_SCOP(
+        self, power: np.ndarray, primary_temperature: np.ndarray, secondary_temperature: np.ndarray = None
+    ) -> float:
         """
         This function calculates and returns the SCOP.
 
@@ -371,7 +386,8 @@ class COPNonModulating:
         """
 
         if len(primary_temperature) != len(power) and (
-                secondary_temperature is None or len(secondary_temperature) == len(power)):
+            secondary_temperature is None or len(secondary_temperature) == len(power)
+        ):
             raise ValueError('The hourly arrays should have equal length!')
 
         cop_array = self.get_COP(primary_temperature, secondary_temperature, power)
@@ -381,8 +397,9 @@ class COPNonModulating:
 
         return np.sum(power) / np.sum(w_array)
 
-    def convert_to_eer_non_modulating(self, default_evaporator_temperature: Union[float, np.ndarray] = 12,
-                                      delta_t_secondary: float = 0.):
+    def convert_to_eer_non_modulating(
+        self, default_evaporator_temperature: Union[float, np.ndarray] = 12, delta_t_secondary: float = 0.0
+    ):
         """
         This function converts the current class to its equivalent EER class.
         During cooling, the condenser is connected to the borefield (primary side) and hence its temperatures are
@@ -412,12 +429,13 @@ class COPNonModulating:
             max_condenser_temperature=self._max_temperature,
             min_condenser_temperature=self._min_temperature,
             default_evaporator_temperature=default_evaporator_temperature,
-            delta_t_secondary=delta_t_secondary
+            delta_t_secondary=delta_t_secondary,
         )
         return eer
 
-    def convert_to_regular_COP(self, min_evaporator_temperature: float, max_evaporator_temperature: float,
-                               nb_of_elements: int = 10) -> COP:
+    def convert_to_regular_COP(
+        self, min_evaporator_temperature: float, max_evaporator_temperature: float, nb_of_elements: int = 10
+    ) -> COP:
         """
         This function converts the current class to an equivalent COP class by creating an interpolation grid.
 
@@ -439,8 +457,11 @@ class COPNonModulating:
 
         eva_temperatures = np.linspace(min_evaporator_temperature, max_evaporator_temperature, nb_of_elements)
         # the grid is expressed in the condenser temperatures as given to this class (outlet when delta_t_secondary > 0)
-        cond_temperatures = np.linspace(self._min_temperature + self._delta_t_secondary / 2,
-                                        self._max_temperature + self._delta_t_secondary / 2, nb_of_elements)
+        cond_temperatures = np.linspace(
+            self._min_temperature + self._delta_t_secondary / 2,
+            self._max_temperature + self._delta_t_secondary / 2,
+            nb_of_elements,
+        )
 
         data = []
         eff = []
@@ -449,8 +470,7 @@ class COPNonModulating:
                 data.append([eva_temp, cond_temp, self._get_max_power(eva_temp, cond_temp)])
                 eff.append(self._get_efficiency(eva_temp, cond_temp))
 
-        return COP(np.array(eff), np.array(data), True, True,
-                   default_secondary_temperature=self._secondary_temp)
+        return COP(np.array(eff), np.array(data), True, True, default_secondary_temperature=self._secondary_temp)
 
     def __export__(self):
         return {'type': 'Non-modulating COP'}

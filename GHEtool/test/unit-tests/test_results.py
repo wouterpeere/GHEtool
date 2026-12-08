@@ -83,12 +83,14 @@ def test_delta():
 
 
 def test_monthly():
-    results = ResultsMonthly(np.linspace(0, 120 - 1, 120),
-                             np.linspace(0, 120 - 1, 120) * 2,
-                             np.linspace(0, 120 - 1, 120) * 3,
-                             np.linspace(0, 120 - 1, 120) * 4,
-                             np.linspace(0, 120 - 1, 120) * 5,
-                             np.linspace(0, 120 - 1, 120) * 6)
+    results = ResultsMonthly(
+        np.linspace(0, 120 - 1, 120),
+        np.linspace(0, 120 - 1, 120) * 2,
+        np.linspace(0, 120 - 1, 120) * 3,
+        np.linspace(0, 120 - 1, 120) * 4,
+        np.linspace(0, 120 - 1, 120) * 5,
+        np.linspace(0, 120 - 1, 120) * 6,
+    )
     assert np.array_equal(results.Tb, np.linspace(0, 120 - 1, 120))
     assert np.array_equal(results.peak_extraction, np.linspace(0, 120 - 1, 120) * 2)
     assert np.array_equal(results.peak_injection, np.linspace(0, 120 - 1, 120) * 3)
@@ -100,11 +102,13 @@ def test_monthly():
 
 
 def test_depreciation():
-    results = ResultsMonthly(np.linspace(0, 120 - 1, 120),
-                             np.linspace(0, 120 - 1, 120) * 2,
-                             np.linspace(0, 120 - 1, 120) * 3,
-                             np.linspace(0, 120 - 1, 120) * 4,
-                             np.linspace(0, 120 - 1, 120) * 5)
+    results = ResultsMonthly(
+        np.linspace(0, 120 - 1, 120),
+        np.linspace(0, 120 - 1, 120) * 2,
+        np.linspace(0, 120 - 1, 120) * 3,
+        np.linspace(0, 120 - 1, 120) * 4,
+        np.linspace(0, 120 - 1, 120) * 5,
+    )
     with pytest.warns(DeprecationWarning):
         assert np.array_equal(results.monthly_extraction, np.linspace(0, 120 - 1, 120) * 4)
     with pytest.warns(DeprecationWarning):
@@ -122,21 +126,27 @@ def test_hourly():
 
 
 def test_eq():
-    monthly1 = ResultsMonthly(np.linspace(0, 120 - 1, 120),
-                              np.linspace(0, 120 - 1, 120) * 2,
-                              np.linspace(0, 120 - 1, 120) * 3,
-                              np.linspace(0, 120 - 1, 120) * 4,
-                              np.linspace(0, 120 - 1, 120) * 5)
-    monthly2 = ResultsMonthly(np.linspace(1, 120 - 1, 120),
-                              np.linspace(0, 120 - 1, 120) * 2,
-                              np.linspace(0, 120 - 1, 120) * 3,
-                              np.linspace(0, 120 - 1, 120) * 4,
-                              np.linspace(0, 120 - 1, 120) * 5)
-    monthly3 = ResultsMonthly(np.linspace(1, 120 - 1, 120),
-                              np.linspace(0, 120 - 1, 120) * 2,
-                              np.linspace(0, 120 - 1, 120) * 3,
-                              np.linspace(0, 120 - 1, 120) * 4,
-                              np.linspace(0, 120 - 1, 120) * 5)
+    monthly1 = ResultsMonthly(
+        np.linspace(0, 120 - 1, 120),
+        np.linspace(0, 120 - 1, 120) * 2,
+        np.linspace(0, 120 - 1, 120) * 3,
+        np.linspace(0, 120 - 1, 120) * 4,
+        np.linspace(0, 120 - 1, 120) * 5,
+    )
+    monthly2 = ResultsMonthly(
+        np.linspace(1, 120 - 1, 120),
+        np.linspace(0, 120 - 1, 120) * 2,
+        np.linspace(0, 120 - 1, 120) * 3,
+        np.linspace(0, 120 - 1, 120) * 4,
+        np.linspace(0, 120 - 1, 120) * 5,
+    )
+    monthly3 = ResultsMonthly(
+        np.linspace(1, 120 - 1, 120),
+        np.linspace(0, 120 - 1, 120) * 2,
+        np.linspace(0, 120 - 1, 120) * 3,
+        np.linspace(0, 120 - 1, 120) * 4,
+        np.linspace(0, 120 - 1, 120) * 5,
+    )
     hourly1 = ResultsHourly(np.array([0, 2, 3]), np.array([1, 5, 6]))
     hourly2 = ResultsHourly(np.array([1, 2, 3]), np.array([1, 5, 6]))
     hourly3 = ResultsHourly(np.array([1, 2, 3]), np.array([1, 5, 6]))

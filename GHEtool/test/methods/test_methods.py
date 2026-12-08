@@ -19,14 +19,14 @@ def _value_test(name: str, func: str, result) -> None:
     with open(path, "rb") as f:
         expected = pkl.load(f)
 
-    assert expected == result, (
-        f"Stored result for '{name}' does not match the current result."
-    )
+    assert expected == result, f"Stored result for '{name}' does not match the current result."
 
 
-@pytest.mark.parametrize("model,result",
-                         zip(list_of_test_objects.L2_sizing_input, list_of_test_objects.L2_sizing_output),
-                         ids=list_of_test_objects.names_L2)
+@pytest.mark.parametrize(
+    "model,result",
+    zip(list_of_test_objects.L2_sizing_input, list_of_test_objects.L2_sizing_output),
+    ids=list_of_test_objects.names_L2,
+)
 def test_L2(model: Borefield, result):
     if not isinstance(result[0], (int, float, str)):
         with pytest.raises(result[0]):
@@ -36,9 +36,11 @@ def test_L2(model: Borefield, result):
         assert model.limiting_quadrant == result[1]
 
 
-@pytest.mark.parametrize("model,result",
-                         zip(list_of_test_objects.L3_sizing_input, list_of_test_objects.L3_sizing_output),
-                         ids=list_of_test_objects.names_L3)
+@pytest.mark.parametrize(
+    "model,result",
+    zip(list_of_test_objects.L3_sizing_input, list_of_test_objects.L3_sizing_output),
+    ids=list_of_test_objects.names_L3,
+)
 def test_L3(model: Borefield, result):
     if not isinstance(result[0], (int, float, str)):
         with pytest.raises(result[0]):
@@ -49,9 +51,11 @@ def test_L3(model: Borefield, result):
         _value_test(model.name, 'L3', model.results)
 
 
-@pytest.mark.parametrize("model,result",
-                         zip(list_of_test_objects.L4_sizing_input, list_of_test_objects.L4_sizing_output),
-                         ids=list_of_test_objects.names_L4)
+@pytest.mark.parametrize(
+    "model,result",
+    zip(list_of_test_objects.L4_sizing_input, list_of_test_objects.L4_sizing_output),
+    ids=list_of_test_objects.names_L4,
+)
 def test_L4(model: Borefield, result):
     if not isinstance(result[0], (int, float, str)):
         with pytest.raises(result[0]):
@@ -73,17 +77,18 @@ def _assert_optimisation(model: Borefield, load, borefield_load, external_load, 
     ) = result
 
     _percentage_extraction = (
-                                     np.sum(borefield_load.hourly_heating_load_simulation_period)
-                                     + np.sum(borefield_load.hourly_dhw_load_simulation_period)
-                             ) / (
-                                     np.sum(load.hourly_heating_load_simulation_period)
-                                     + np.sum(load.hourly_dhw_load_simulation_period)
-                             ) * 100
+        (
+            np.sum(borefield_load.hourly_heating_load_simulation_period)
+            + np.sum(borefield_load.hourly_dhw_load_simulation_period)
+        )
+        / (np.sum(load.hourly_heating_load_simulation_period) + np.sum(load.hourly_dhw_load_simulation_period))
+        * 100
+    )
 
     _percentage_injection = (
-            np.sum(borefield_load.hourly_cooling_load_simulation_period)
-            / np.sum(load.hourly_cooling_load_simulation_period)
-            * 100
+        np.sum(borefield_load.hourly_cooling_load_simulation_period)
+        / np.sum(load.hourly_cooling_load_simulation_period)
+        * 100
     )
 
     model.load = borefield_load
@@ -129,7 +134,7 @@ def test_optimise_power(input, result):
         max_peak_heating=max_peak_extraction,
         max_peak_cooling=max_peak_injection,
         dhw_preferential=dhw_preferential,
-        max_peak_dhw=max_peak_dhw
+        max_peak_dhw=max_peak_dhw,
     )
 
     _assert_optimisation(model, load, borefield_load, external_load, result, 'opt_pow')
@@ -189,7 +194,7 @@ def test_optimise_balance(input, result):
         max_peak_heating=max_peak_extraction,
         max_peak_cooling=max_peak_injection,
         dhw_preferential=dhw_preferential,
-        max_peak_dhw=max_peak_dhw
+        max_peak_dhw=max_peak_dhw,
     )
 
     _assert_optimisation(model, load, borefield_load, external_load, result, 'opt_bal')

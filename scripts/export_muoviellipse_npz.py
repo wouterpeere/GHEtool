@@ -3,6 +3,7 @@
 
 Training can stay in torch out of tree. Runtime GHEtool only needs the .npz.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

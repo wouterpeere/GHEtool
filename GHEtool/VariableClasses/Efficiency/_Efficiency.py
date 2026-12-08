@@ -26,8 +26,9 @@ def _is_time_dependent(temperature) -> bool:
     return isinstance(temperature, (np.ndarray, list, tuple)) and np.ndim(temperature) > 0
 
 
-def _get_time_dependent_temperature(temperature: Union[list, np.ndarray], length: int,
-                                    indices: Union[None, slice, int, np.ndarray] = None) -> np.ndarray:
+def _get_time_dependent_temperature(
+    temperature: Union[list, np.ndarray], length: int, indices: Union[None, slice, int, np.ndarray] = None
+) -> np.ndarray:
     """
     Returns the values of a time-dependent (default) secondary temperature for the requested hours.
 
@@ -63,10 +64,12 @@ def _get_time_dependent_temperature(temperature: Union[list, np.ndarray], length
         if length % nb_of_values == 0:
             # e.g. a single year that is repeated over the simulation period
             return np.tile(temperature, length // nb_of_values)
-        raise ValueError(f'The time-dependent secondary temperature has {nb_of_values} values, whereas {length} are '
-                         f'requested. Time-dependent secondary temperatures can only be used with an hourly '
-                         f'simulation (e.g. L4 sizing or calculate_temperatures(hourly=True)) and should have a length '
-                         f'equal to the simulation period or 8760.')
+        raise ValueError(
+            f'The time-dependent secondary temperature has {nb_of_values} values, whereas {length} are '
+            f'requested. Time-dependent secondary temperatures can only be used with an hourly '
+            f'simulation (e.g. L4 sizing or calculate_temperatures(hourly=True)) and should have a length '
+            f'equal to the simulation period or 8760.'
+        )
     if isinstance(indices, slice):
         start = 0 if indices.start is None else indices.start
         step = 1 if indices.step is None else indices.step
@@ -76,7 +79,6 @@ def _get_time_dependent_temperature(temperature: Union[list, np.ndarray], length
 
 
 class _EfficiencyBase(BaseClass):
-
     def __eq__(self, other) -> bool:
         if not isinstance(other, self.__class__):
             return False
@@ -100,14 +102,16 @@ class _Efficiency(_EfficiencyBase, BaseClass):
     Baseclass for all the efficiencies
     """
 
-    def __init__(self,
-                 data: np.ndarray,
-                 coordinates: np.ndarray,
-                 part_load: bool = False,
-                 secondary: bool = False,
-                 reference_nominal_power: float = None,
-                 nominal_power: float = None,
-                 default_secondary_temperature: Union[float, np.ndarray] = None):
+    def __init__(
+        self,
+        data: np.ndarray,
+        coordinates: np.ndarray,
+        part_load: bool = False,
+        secondary: bool = False,
+        reference_nominal_power: float = None,
+        nominal_power: float = None,
+        default_secondary_temperature: Union[float, np.ndarray] = None,
+    ):
         """
 
         Parameters
@@ -162,12 +166,17 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         if len(data) != len(coordinates):
             raise ValueError('The provided data and coordinates array are not of the same length!')
 
-        dimensions = 1 if isinstance(coordinates[0], (int, float, np.int32, np.int64, np.float16, np.float32)) else len(
-            coordinates[0])
+        dimensions = (
+            1
+            if isinstance(coordinates[0], (int, float, np.int32, np.int64, np.float16, np.float32))
+            else len(coordinates[0])
+        )
         if dimensions != 1 + self._has_secondary + self._has_part_load:
-            raise ValueError(f'The provided coordinate data has {dimensions} dimensions whereas '
-                             f'{1 + self._has_secondary + self._has_part_load} dimensions where provided.'
-                             'Please check the nb_of_points for both secondary temperature and part load.')
+            raise ValueError(
+                f'The provided coordinate data has {dimensions} dimensions whereas '
+                f'{1 + self._has_secondary + self._has_part_load} dimensions where provided.'
+                'Please check the nb_of_points for both secondary temperature and part load.'
+            )
 
         self._points = []
         if dimensions == 3:
@@ -214,9 +223,7 @@ class _Efficiency(_EfficiencyBase, BaseClass):
             self._min_part_load = self._finalize_part_load(min_z, (self._range_primary, self._range_secondary))
         elif dimensions == 2:
             secondary_axis = self._range_secondary if self._has_secondary else self._range_part_load
-            self._data = self._delaunay_fill_grid(
-                coordinates, data, (self._range_primary, secondary_axis)
-            )
+            self._data = self._delaunay_fill_grid(coordinates, data, (self._range_primary, secondary_axis))
 
             if not self._has_secondary:
                 # get max powers per temperature (unchanged)
@@ -328,8 +335,7 @@ class _Efficiency(_EfficiencyBase, BaseClass):
 
                 if n_varying == 1:
                     order = np.argsort(coords_reduced[:, 0])  # pragma: no cover
-                    est = np.interp(missing_reduced[:, 0],
-                                    coords_reduced[order, 0], data[order])  # pragma: no cover
+                    est = np.interp(missing_reduced[:, 0], coords_reduced[order, 0], data[order])  # pragma: no cover
                 else:
                     # CHANGED: normalize both the fitting points and the query
                     # points onto [0, 1] per axis before triangulating, so
@@ -350,10 +356,13 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         grid_shape = tuple(len(a) for a in axes)
         return values.reshape(grid_shape)
 
-    def _get_efficiency(self,
-                        primary_temperature: Union[float, np.ndarray],
-                        secondary_temperature: Union[float, np.ndarray] = None,
-                        power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def _get_efficiency(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        power: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function calculates the efficiency. This function uses interpolation and sets the out-of-bound values
         to the nearest value in the dataset. This function does hence not extrapolate.
@@ -389,46 +398,58 @@ class _Efficiency(_EfficiencyBase, BaseClass):
                 raise ValueError('The efficiency class requires a value for the part-load.')
 
         # get maximum length
-        _max_length = np.max([len(i) if i is not None and not isinstance(i, (float, int)) else 1 for i in
-                              (primary_temperature, secondary_temperature, power)])
+        _max_length = np.max(
+            [
+                len(i) if i is not None and not isinstance(i, (float, int)) else 1
+                for i in (primary_temperature, secondary_temperature, power)
+            ]
+        )
 
         # get the time-dependent default secondary temperature for the requested hours
         if secondary_temperature is None and _is_time_dependent(self._default_secondary_temperature):
-            secondary_temperature = _get_time_dependent_temperature(self._default_secondary_temperature,
-                                                                    _max_length, kwargs.get('indices'))
+            secondary_temperature = _get_time_dependent_temperature(
+                self._default_secondary_temperature, _max_length, kwargs.get('indices')
+            )
             _max_length = len(secondary_temperature)
 
         # convert to arrays
         primary_temperature = np.array(
-            np.full(_max_length, primary_temperature) if isinstance(primary_temperature,
-                                                                    (float, int)) else primary_temperature)
+            np.full(_max_length, primary_temperature)
+            if isinstance(primary_temperature, (float, int))
+            else primary_temperature
+        )
         if secondary_temperature is not None:
             secondary_temperature = np.array(
-                np.full(_max_length, secondary_temperature) if isinstance(secondary_temperature,
-                                                                          (float, int)) else secondary_temperature)
+                np.full(_max_length, secondary_temperature)
+                if isinstance(secondary_temperature, (float, int))
+                else secondary_temperature
+            )
         elif self._default_secondary_temperature is not None:
             secondary_temperature = np.full(_max_length, self._default_secondary_temperature)
 
         power = np.array(np.full(_max_length, power) if isinstance(power, (float, int)) else power)
 
         # clip, so that no values fall outside the provided values
-        primary_temperature_clipped = np.clip(primary_temperature,
-                                              np.min(self._range_primary),
-                                              np.max(self._range_primary))
+        primary_temperature_clipped = np.clip(
+            primary_temperature, np.min(self._range_primary), np.max(self._range_primary)
+        )
         secondary_temperature_clipped = None
         part_load_clipped = None
         if self._has_secondary:
-            secondary_temperature_clipped = np.clip(secondary_temperature, np.min(self._range_secondary),
-                                                    np.max(self._range_secondary))
+            secondary_temperature_clipped = np.clip(
+                secondary_temperature, np.min(self._range_secondary), np.max(self._range_secondary)
+            )
         if self._has_part_load:
             part_load_clipped = np.clip(power, np.min(self._range_part_load), np.max(self._range_part_load))
 
             # make sure it stays below the maximum available power
-            part_load_clipped = np.minimum(part_load_clipped,
-                                           self._get_max_power(primary_temperature, secondary_temperature, **kwargs))
+            part_load_clipped = np.minimum(
+                part_load_clipped, self._get_max_power(primary_temperature, secondary_temperature, **kwargs)
+            )
             # make sure it stays above the minimum available power
-            part_load_clipped = np.maximum(part_load_clipped,
-                                           self._get_min_power(primary_temperature, secondary_temperature, **kwargs))
+            part_load_clipped = np.maximum(
+                part_load_clipped, self._get_min_power(primary_temperature, secondary_temperature, **kwargs)
+            )
         xi = primary_temperature_clipped
         if self._has_part_load and self._has_secondary:
             xi = np.column_stack((primary_temperature_clipped, secondary_temperature_clipped, part_load_clipped))
@@ -443,9 +464,12 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         if not np.isnan(interp).any():
             return interp
 
-    def _get_max_power(self,
-                       primary_temperature: Union[float, np.ndarray],
-                       secondary_temperature: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def _get_max_power(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function returns the maximum available power for a certain primary and secondary temperature.
 
@@ -471,10 +495,12 @@ class _Efficiency(_EfficiencyBase, BaseClass):
             return 1e16
 
         # reuse your existing clipping and array logic
-        _max_length = np.max([
-            len(i) if i is not None and not isinstance(i, (float, int)) else 1
-            for i in (primary_temperature, secondary_temperature)
-        ])
+        _max_length = np.max(
+            [
+                len(i) if i is not None and not isinstance(i, (float, int)) else 1
+                for i in (primary_temperature, secondary_temperature)
+            ]
+        )
 
         Tp = np.array(
             np.full(_max_length, primary_temperature)
@@ -488,8 +514,9 @@ class _Efficiency(_EfficiencyBase, BaseClass):
                 if self._default_secondary_temperature is None:
                     raise ValueError("Secondary temperature is required.")
                 if _is_time_dependent(self._default_secondary_temperature):
-                    secondary_temperature = _get_time_dependent_temperature(self._default_secondary_temperature,
-                                                                            _max_length, kwargs.get('indices'))
+                    secondary_temperature = _get_time_dependent_temperature(
+                        self._default_secondary_temperature, _max_length, kwargs.get('indices')
+                    )
                     _max_length = len(secondary_temperature)
                     if isinstance(primary_temperature, (float, int)):
                         Tp = np.full(_max_length, primary_temperature)
@@ -513,12 +540,16 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         else:
             xi = Tp
 
-        return interpn(self._points[:1 + self._has_secondary], self._max_part_load, xi, bounds_error=False,
-                       fill_value=np.nan)
+        return interpn(
+            self._points[: 1 + self._has_secondary], self._max_part_load, xi, bounds_error=False, fill_value=np.nan
+        )
 
-    def _get_min_power(self,
-                       primary_temperature: Union[float, np.ndarray],
-                       secondary_temperature: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def _get_min_power(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function returns the minimum available power for a certain primary and secondary temperature.
 
@@ -542,10 +573,12 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         if not self._has_part_load:
             return self._get_max_power(primary_temperature, secondary_temperature)
 
-        _max_length = np.max([
-            len(i) if i is not None and not isinstance(i, (float, int)) else 1
-            for i in (primary_temperature, secondary_temperature)
-        ])
+        _max_length = np.max(
+            [
+                len(i) if i is not None and not isinstance(i, (float, int)) else 1
+                for i in (primary_temperature, secondary_temperature)
+            ]
+        )
 
         Tp = np.array(
             np.full(_max_length, primary_temperature)
@@ -570,8 +603,9 @@ class _Efficiency(_EfficiencyBase, BaseClass):
         # column_stack is much faster than a list of tuples for long arrays
         xi = np.column_stack((Tp, Ts)) if self._has_secondary else Tp
 
-        return interpn(self._points[:1 + self._has_secondary], self._min_part_load, xi, bounds_error=False,
-                       fill_value=np.nan)
+        return interpn(
+            self._points[: 1 + self._has_secondary], self._min_part_load, xi, bounds_error=False, fill_value=np.nan
+        )
 
 
 def plot_heat_pump_envelope(points, eff, ax=None, label_prefix="T"):
@@ -629,11 +663,15 @@ def plot_heat_pump_envelope(points, eff, ax=None, label_prefix="T"):
     return ax
 
 
-def combine_n_heat_pumps(points_list, eff_list,
-                         reference_primary_temperature: float = 0.0,
-                         reference_secondary_temperature: float = 35.0,
-                         n_pl_single: int = 3, n_pl_cascade: int = 10,
-                         kwargs_list=None):
+def combine_n_heat_pumps(
+    points_list,
+    eff_list,
+    reference_primary_temperature: float = 0.0,
+    reference_secondary_temperature: float = 35.0,
+    n_pl_single: int = 3,
+    n_pl_cascade: int = 10,
+    kwargs_list=None,
+):
     """
     Vectorized version of combine_n_heat_pumps.
 
@@ -657,17 +695,23 @@ def combine_n_heat_pumps(points_list, eff_list,
     if kwargs_list is None:  # pragma: no cover
         kwargs_list = [{'secondary': True, 'part_load': True} for _ in points_list]
 
-    cops = [COP(data=np.array(eff), coordinates=np.array(pts), **kw)
-            for pts, eff, kw in zip(points_list, eff_list, kwargs_list)]
+    cops = [
+        COP(data=np.array(eff), coordinates=np.array(pts), **kw)
+        for pts, eff, kw in zip(points_list, eff_list, kwargs_list)
+    ]
 
     # rank order, established once at the reference regime (clamped per
     # machine in case the reference point itself sits outside some
     # machine's tested envelope)
     rank_key = [
-        float(np.atleast_1d(cop._get_min_power(
-            np.clip(reference_primary_temperature, cop._range_primary.min(), cop._range_primary.max()),
-            np.clip(reference_secondary_temperature, cop._range_secondary.min(), cop._range_secondary.max()),
-        ))[0])
+        float(
+            np.atleast_1d(
+                cop._get_min_power(
+                    np.clip(reference_primary_temperature, cop._range_primary.min(), cop._range_primary.max()),
+                    np.clip(reference_secondary_temperature, cop._range_secondary.min(), cop._range_secondary.max()),
+                )
+            )[0]
+        )
         for cop in cops
     ]
     cops = [cops[i] for i in np.argsort(rank_key)]
@@ -715,14 +759,16 @@ def combine_n_heat_pumps(points_list, eff_list,
 
         P, E = _combine_at_combo_vector(
             [cops[i] for i in active],
-            p_min_mat[active, c], p_max_mat[active, c],
-            Teva_clamped_mat[active, c], Tcond_clamped_mat[active, c],
-            n_pl_single, n_pl_cascade,
+            p_min_mat[active, c],
+            p_max_mat[active, c],
+            Teva_clamped_mat[active, c],
+            Tcond_clamped_mat[active, c],
+            n_pl_single,
+            n_pl_cascade,
         )
         if len(P) == 0:  # pragma: no cover
             continue
-        combined_points.append(np.column_stack(
-            [np.full_like(P, Teva), np.full_like(P, Tcond), P]))
+        combined_points.append(np.column_stack([np.full_like(P, Teva), np.full_like(P, Tcond), P]))
         combined_eff.append(E)
 
     if not combined_points:  # pragma: no cover
@@ -806,8 +852,9 @@ def _combine_at_combo_vector(active_cops, p_min, p_max, Teva_c, Tcond_c, n_pl_si
     return P_comb[valid][order], E_comb[valid][order]
 
 
-def _find_optimal_heat_pump_configuration(heat_pumps: list[_Efficiency], power: float, prim_temp: float,
-                                          sec_temp: float = None) -> list:
+def _find_optimal_heat_pump_configuration(
+    heat_pumps: list[_Efficiency], power: float, prim_temp: float, sec_temp: float = None
+) -> list:
     """
     This function finds the required combination of different heat pumps to be able to deliver the required power
     at a certain primary (and secondary) temperature.
@@ -832,9 +879,10 @@ def _find_optimal_heat_pump_configuration(heat_pumps: list[_Efficiency], power: 
     best = None
     n = len(heat_pumps)
 
-    heat_pump_max_powers = [heat_pump._get_max_power(primary_temperature=prim_temp, secondary_temperature=sec_temp)[0]
-                            for
-                            heat_pump in heat_pumps]
+    heat_pump_max_powers = [
+        heat_pump._get_max_power(primary_temperature=prim_temp, secondary_temperature=sec_temp)[0]
+        for heat_pump in heat_pumps
+    ]
 
     for mask in itertools.product([0, 1], repeat=n):
         mask = np.array(mask)

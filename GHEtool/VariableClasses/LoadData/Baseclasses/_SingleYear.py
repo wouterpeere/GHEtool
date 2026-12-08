@@ -6,7 +6,6 @@ from abc import ABC
 
 
 class _SingleYear(ABC):
-
     def __init__(self, simulation_period: int = 20, start_month: int = 1):
 
         self._simulation_period = None
@@ -60,7 +59,8 @@ class _SingleYear(ABC):
     def simulation_period(self, simulation_period: int) -> None:
         if not isinstance(simulation_period, int) or simulation_period < 1:
             raise ValueError(
-                f'The value for the simulation period is: {simulation_period} which is not an integer above 1.')
+                f'The value for the simulation period is: {simulation_period} which is not an integer above 1.'
+            )
         self._simulation_period = simulation_period
 
     @abc.abstractmethod

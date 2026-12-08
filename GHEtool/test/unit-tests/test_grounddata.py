@@ -4,8 +4,14 @@ import pytest
 
 import numpy as np
 
-from GHEtool.VariableClasses import GroundFluxTemperature, GroundConstantTemperature, GroundTemperatureGradient, \
-    GroundLayer, ConstantFluidData, GroundLayeredTemperature
+from GHEtool.VariableClasses import (
+    GroundFluxTemperature,
+    GroundConstantTemperature,
+    GroundTemperatureGradient,
+    GroundLayer,
+    ConstantFluidData,
+    GroundLayeredTemperature,
+)
 
 
 def test_ground_layer_class():
@@ -33,20 +39,20 @@ def test_empty():
 
 
 def test_ground_data_equal():
-    data = GroundFluxTemperature(3, 10, 2.4 * 10 ** 6, 0.06)
-    data2 = GroundFluxTemperature(3, 10, 2.4 * 10 ** 6, 0.06)
+    data = GroundFluxTemperature(3, 10, 2.4 * 10**6, 0.06)
+    data2 = GroundFluxTemperature(3, 10, 2.4 * 10**6, 0.06)
     assert data == data2
-    data = GroundConstantTemperature(3, 10, 2.4 * 10 ** 6)
-    data2 = GroundConstantTemperature(3, 10, 2.4 * 10 ** 6)
+    data = GroundConstantTemperature(3, 10, 2.4 * 10**6)
+    data2 = GroundConstantTemperature(3, 10, 2.4 * 10**6)
     assert data == data2
 
 
 def test_ground_data_unequal():
-    data = GroundFluxTemperature(3, 10, 2.4 * 10 ** 6)
-    data2 = GroundFluxTemperature(3, 11, 2.4 * 10 ** 6)
+    data = GroundFluxTemperature(3, 10, 2.4 * 10**6)
+    data2 = GroundFluxTemperature(3, 11, 2.4 * 10**6)
     assert data != data2
-    data = GroundConstantTemperature(3, 10, 2.4 * 10 ** 6)
-    data2 = GroundConstantTemperature(3, 11, 2.4 * 10 ** 6)
+    data = GroundConstantTemperature(3, 10, 2.4 * 10**6)
+    data2 = GroundConstantTemperature(3, 11, 2.4 * 10**6)
     assert data != data2
     fluid = ConstantFluidData(0.3, 3, 9710, 4165, 0.0001)
     assert fluid != data
@@ -60,9 +66,9 @@ def test_alpha():
 
 
 def test_Tg():
-    ground_flux_temperature = GroundFluxTemperature(3, 10, 2.4 * 10 ** 6, 0.06)
+    ground_flux_temperature = GroundFluxTemperature(3, 10, 2.4 * 10**6, 0.06)
     ground_constant_temperature = GroundConstantTemperature(3, 10)
-    ground_temperature_gradient = GroundTemperatureGradient(3, 10, 2.4 * 10 ** 6, 2)
+    ground_temperature_gradient = GroundTemperatureGradient(3, 10, 2.4 * 10**6, 2)
 
     assert ground_constant_temperature.calculate_Tg(100) == 10
     assert ground_constant_temperature.calculate_Tg(100, 1) == 10
@@ -76,9 +82,9 @@ def test_Tg():
 
 
 def test_delta_H():
-    ground_flux_temperature = GroundFluxTemperature(3, 11, 2.4 * 10 ** 6, 0.06)
+    ground_flux_temperature = GroundFluxTemperature(3, 11, 2.4 * 10**6, 0.06)
     ground_constant_temperature = GroundConstantTemperature(3, 11)
-    ground_temperature_gradient = GroundTemperatureGradient(3, 11, 2.4 * 10 ** 6, 2)
+    ground_temperature_gradient = GroundTemperatureGradient(3, 11, 2.4 * 10**6, 2)
 
     assert ground_constant_temperature.calculate_delta_H(1) == 0
     assert ground_temperature_gradient.calculate_delta_H(1) == 100
@@ -224,21 +230,27 @@ def test_multilayer_values():
         constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 1, 1)
     assert 1 == constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 5, 1)
     assert 1 == constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 10, 1)
-    assert np.isclose(1 * 10 / 11 + 2 * 1 / 11,
-                      constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 11, 0))
-    assert np.isclose(((1 * 10 / 11 + 2 * 1 / 11) * 11 - 1) / 10,
-                      constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 11, 1))
-    assert np.isclose(2,
-                      constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 11, 10))
-    assert np.isclose(1 * 10 / 20 + 2 * 10 / 20,
-                      constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 20, 0))
-    assert np.isclose(1 * 10 / 24 + 2 * 14 / 24,
-                      constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 24, 0))
-    assert np.isclose(1 * 10 / 25 + 2 * 15 / 25,
-                      constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 25, 0))
-    assert np.isclose(1 * 10 / 30 + 2 * 15 / 30 + 1 * 5 / 30,
-                      constant.calculate_value(depth_array, np.cumsum(depth_array),
-                                               k_s_array, 30, 0))
+    assert np.isclose(
+        1 * 10 / 11 + 2 * 1 / 11, constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 11, 0)
+    )
+    assert np.isclose(
+        ((1 * 10 / 11 + 2 * 1 / 11) * 11 - 1) / 10,
+        constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 11, 1),
+    )
+    assert np.isclose(2, constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 11, 10))
+    assert np.isclose(
+        1 * 10 / 20 + 2 * 10 / 20, constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 20, 0)
+    )
+    assert np.isclose(
+        1 * 10 / 24 + 2 * 14 / 24, constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 24, 0)
+    )
+    assert np.isclose(
+        1 * 10 / 25 + 2 * 15 / 25, constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 25, 0)
+    )
+    assert np.isclose(
+        1 * 10 / 30 + 2 * 15 / 30 + 1 * 5 / 30,
+        constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 30, 0),
+    )
     assert np.isclose(1.99997, constant.calculate_value(depth_array, np.cumsum(depth_array), k_s_array, 1000000, 0))
 
     layer_1 = GroundLayer(k_s=1, thickness=10)
@@ -273,27 +285,29 @@ def test_ground_temp_layer():
 
 
 def test_repr_():
-    ground_flux_temperature = GroundFluxTemperature(3, 11, 2.4 * 10 ** 6, 0.06)
+    ground_flux_temperature = GroundFluxTemperature(3, 11, 2.4 * 10**6, 0.06)
     ground_constant_temperature = GroundConstantTemperature(3, 11)
-    ground_temperature_gradient = GroundTemperatureGradient(3, 11, 2.4 * 10 ** 6, 2)
-    assert {'type': 'Ground flux temperature',
-            'Ground surface temperature [°C]': 11,
-            'Ground flux [W/m²]': 0.06,
-            'Conductivity [W/(m·K)]': 3,
-            'Volumetric heat capacity [MJ/(m³·K)]': 2.4
-            } == ground_flux_temperature.__export__()
-    assert {'type': 'Constant ground temperature',
-            'Ground temperature at infinity [°C]': 11,
-            'Conductivity [W/(m·K)]': 3,
-            'Volumetric heat capacity [MJ/(m³·K)]': 2.4
-            } == ground_constant_temperature.__export__()
+    ground_temperature_gradient = GroundTemperatureGradient(3, 11, 2.4 * 10**6, 2)
     assert {
-               'type': 'Ground gradient temperature',
-               'Ground surface temperature [°C]': 11,
-               'Gradient [K/100m]': 2,
-               'Conductivity [W/(m·K)]': 3,
-               'Volumetric heat capacity [MJ/(m³·K)]': 2.4
-           } == ground_temperature_gradient.__export__()
+        'type': 'Ground flux temperature',
+        'Ground surface temperature [°C]': 11,
+        'Ground flux [W/m²]': 0.06,
+        'Conductivity [W/(m·K)]': 3,
+        'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
+    } == ground_flux_temperature.__export__()
+    assert {
+        'type': 'Constant ground temperature',
+        'Ground temperature at infinity [°C]': 11,
+        'Conductivity [W/(m·K)]': 3,
+        'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
+    } == ground_constant_temperature.__export__()
+    assert {
+        'type': 'Ground gradient temperature',
+        'Ground surface temperature [°C]': 11,
+        'Gradient [K/100m]': 2,
+        'Conductivity [W/(m·K)]': 3,
+        'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
+    } == ground_temperature_gradient.__export__()
 
     # layers
     layer_1 = GroundLayer(k_s=1, thickness=10)
@@ -303,20 +317,16 @@ def test_repr_():
 
     constant = GroundConstantTemperature()
     constant.add_layer_on_bottom([layer_1, layer_2, layer_3, layer_4])
-    assert {'Ground temperature at infinity [°C]': None,
-            'layers': {1: {'Conductivity [W/(m·K)]': 1,
-                           'Thickness [m]': 10,
-                           'Volumetric heat capacity [MJ/(m³·K)]': 2.4},
-                       2: {'Conductivity [W/(m·K)]': 2,
-                           'Thickness [m]': 15,
-                           'Volumetric heat capacity [MJ/(m³·K)]': 2.4},
-                       3: {'Conductivity [W/(m·K)]': 1,
-                           'Thickness [m]': 20,
-                           'Volumetric heat capacity [MJ/(m³·K)]': 2.4},
-                       4: {'Conductivity [W/(m·K)]': 2,
-                           'Thickness [m]': None,
-                           'Volumetric heat capacity [MJ/(m³·K)]': 2.4}},
-            'type': 'Constant ground temperature'} == constant.__export__()
+    assert {
+        'Ground temperature at infinity [°C]': None,
+        'layers': {
+            1: {'Conductivity [W/(m·K)]': 1, 'Thickness [m]': 10, 'Volumetric heat capacity [MJ/(m³·K)]': 2.4},
+            2: {'Conductivity [W/(m·K)]': 2, 'Thickness [m]': 15, 'Volumetric heat capacity [MJ/(m³·K)]': 2.4},
+            3: {'Conductivity [W/(m·K)]': 1, 'Thickness [m]': 20, 'Volumetric heat capacity [MJ/(m³·K)]': 2.4},
+            4: {'Conductivity [W/(m·K)]': 2, 'Thickness [m]': None, 'Volumetric heat capacity [MJ/(m³·K)]': 2.4},
+        },
+        'type': 'Constant ground temperature',
+    } == constant.__export__()
 
 
 #
@@ -329,11 +339,16 @@ def test_repr_():
 #
 # Integrals of T(z): 0-10: 105, 10-20: 120, 20-40: 280 (total 0-40: 505)
 
+
 def _reference_ground(last_thickness=20):
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=1, thickness=10, temperature=10),
-                                GroundLayer(k_s=2, thickness=10, temperature=11),
-                                GroundLayer(k_s=4, thickness=last_thickness, temperature=13)])
+    ground.add_layer_on_bottom(
+        [
+            GroundLayer(k_s=1, thickness=10, temperature=10),
+            GroundLayer(k_s=2, thickness=10, temperature=11),
+            GroundLayer(k_s=4, thickness=last_thickness, temperature=13),
+        ]
+    )
     return ground
 
 
@@ -341,8 +356,8 @@ def test_layered_init():
     ground = GroundLayeredTemperature()
     assert ground.variable_Tg
     assert ground.layers == []
-    ground = GroundLayeredTemperature(2, 2.4 * 10 ** 6)
-    assert ground.layers[0] == GroundLayer(2, 2.4 * 10 ** 6)
+    ground = GroundLayeredTemperature(2, 2.4 * 10**6)
+    assert ground.layers[0] == GroundLayer(2, 2.4 * 10**6)
     assert ground.layers[0].temperature is None
 
 
@@ -358,8 +373,9 @@ def test_layered_Tg_follows_top_layer():
     assert ground.Tg == 8
     assert np.array_equal(ground.layer_depths, [0, 5, 15])
     # adding a list on top
-    ground.add_layer_on_top([GroundLayer(k_s=1, thickness=5, temperature=7),
-                             GroundLayer(k_s=1, thickness=5, temperature=6)])
+    ground.add_layer_on_top(
+        [GroundLayer(k_s=1, thickness=5, temperature=7), GroundLayer(k_s=1, thickness=5, temperature=6)]
+    )
     assert ground.Tg == 6
     assert np.array_equal(ground.layer_depths, [0, 5, 10, 15, 25])
 
@@ -371,16 +387,21 @@ def test_layered_heat_flux_and_gradient():
 
     # the flux uses the conductivity of the second-to-last layer, the gradient that of the last layer
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=1, thickness=10, temperature=10),
-                                GroundLayer(k_s=2, thickness=10, temperature=11),
-                                GroundLayer(k_s=2, thickness=None, temperature=13)])
+    ground.add_layer_on_bottom(
+        [
+            GroundLayer(k_s=1, thickness=10, temperature=10),
+            GroundLayer(k_s=2, thickness=10, temperature=11),
+            GroundLayer(k_s=2, thickness=None, temperature=13),
+        ]
+    )
     assert np.isclose(ground.geothermal_heat_flux, 0.4)
     assert np.isclose(ground.gradient_last_layer, 0.2)
 
     # negative flux (temperature decreasing with depth)
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=2, thickness=10, temperature=12),
-                                GroundLayer(k_s=1, thickness=None, temperature=11)])
+    ground.add_layer_on_bottom(
+        [GroundLayer(k_s=2, thickness=10, temperature=12), GroundLayer(k_s=1, thickness=None, temperature=11)]
+    )
     with pytest.warns(UserWarning, match='heat flux is negative'):
         assert np.isclose(ground.geothermal_heat_flux, -0.2)
     with pytest.warns(UserWarning, match='heat flux is negative'):
@@ -457,8 +478,9 @@ def test_layered_no_warning_for_non_negative_flux():
 
     # zero flux (equal temperatures)
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=2, thickness=10, temperature=10),
-                                GroundLayer(k_s=1, thickness=None, temperature=10)])
+    ground.add_layer_on_bottom(
+        [GroundLayer(k_s=2, thickness=10, temperature=10), GroundLayer(k_s=1, thickness=None, temperature=10)]
+    )
     with warnings.catch_warnings():
         warnings.simplefilter('error')
         assert ground.geothermal_heat_flux == 0
@@ -474,8 +496,9 @@ def test_layered_no_warning_for_non_negative_flux():
 
 def test_layered_negative_gradient():
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=2, thickness=10, temperature=12),
-                                GroundLayer(k_s=1, thickness=None, temperature=11)])
+    ground.add_layer_on_bottom(
+        [GroundLayer(k_s=2, thickness=10, temperature=12), GroundLayer(k_s=1, thickness=None, temperature=11)]
+    )
     assert np.isclose(ground.temperature_at_depth(20), 9)
     assert np.isclose(ground.calculate_Tg(20), 10.75)  # (10 * 11.5 + 10 * 10) / 20
 
@@ -506,8 +529,9 @@ def test_layered_equals_flux_temperature():
     # equal conductivities and a constant gradient = GroundFluxTemperature
     # gradient = 1 / 50 = 0.02 K/m, flux = 2 * 0.02 = 0.04 W/m²
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=2, thickness=50, temperature=10),
-                                GroundLayer(k_s=2, thickness=None, temperature=11)])
+    ground.add_layer_on_bottom(
+        [GroundLayer(k_s=2, thickness=50, temperature=10), GroundLayer(k_s=2, thickness=None, temperature=11)]
+    )
     flux = GroundFluxTemperature(2, 10, flux=0.04)
     assert np.isclose(ground.geothermal_heat_flux, 0.04)
     for depth, start_depth in [(0, 0), (10, 0), (50, 0), (100, 0), (100, 10), (300, 50)]:
@@ -519,8 +543,9 @@ def test_layered_equals_flux_temperature():
 def test_layered_delta_H():
     # constant gradient: average temperature rises 0.01 K/m -> 1 K per 100 m (cf. test_delta_H)
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=2, thickness=50, temperature=10),
-                                GroundLayer(k_s=2, thickness=None, temperature=11)])
+    ground.add_layer_on_bottom(
+        [GroundLayer(k_s=2, thickness=50, temperature=10), GroundLayer(k_s=2, thickness=None, temperature=11)]
+    )
     assert np.isclose(ground.calculate_delta_H(1), 100)
     assert np.isclose(ground.calculate_delta_H(1, 300), 100)
     assert np.isclose(ground.calculate_delta_H(-1), -100)
@@ -535,8 +560,9 @@ def test_layered_delta_H():
 def test_layered_max_depth():
     # constant gradient: Tavg = 10 + 0.01 * H -> 15 °C at 500 m (cf. test_delta_H)
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=2, thickness=50, temperature=10),
-                                GroundLayer(k_s=2, thickness=None, temperature=11)])
+    ground.add_layer_on_bottom(
+        [GroundLayer(k_s=2, thickness=50, temperature=10), GroundLayer(k_s=2, thickness=None, temperature=11)]
+    )
     assert np.isclose(ground.max_depth(15), 500)
     assert np.isclose(ground.max_depth(11), 100)
 
@@ -551,8 +577,9 @@ def test_layered_max_depth():
 
     # temperature decreasing with depth: limit never reached
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=2, thickness=10, temperature=12),
-                                GroundLayer(k_s=1, thickness=None, temperature=11)])
+    ground.add_layer_on_bottom(
+        [GroundLayer(k_s=2, thickness=10, temperature=12), GroundLayer(k_s=1, thickness=None, temperature=11)]
+    )
     assert ground.max_depth(13) == np.inf
     assert ground.max_depth(12) == 0
 
@@ -574,9 +601,13 @@ def test_layered_errors():
 
     # one layer without temperature
     ground = GroundLayeredTemperature()
-    ground.add_layer_on_bottom([GroundLayer(k_s=1, thickness=10, temperature=10),
-                                GroundLayer(k_s=2, thickness=10),
-                                GroundLayer(k_s=4, thickness=None, temperature=13)])
+    ground.add_layer_on_bottom(
+        [
+            GroundLayer(k_s=1, thickness=10, temperature=10),
+            GroundLayer(k_s=2, thickness=10),
+            GroundLayer(k_s=4, thickness=None, temperature=13),
+        ]
+    )
     with pytest.raises(ValueError):
         ground.calculate_Tg(100)
     with pytest.raises(ValueError):
@@ -606,25 +637,35 @@ def test_layered_equal():
 
 def test_layered_export():
     ground = _reference_ground()
-    assert {'type': 'Ground layered temperature',
-            'layers': {1: {'Thickness [m]': 10,
-                           'Conductivity [W/(m·K)]': 1,
-                           'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
-                           'Temperature [°C]': 10},
-                       2: {'Thickness [m]': 10,
-                           'Conductivity [W/(m·K)]': 2,
-                           'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
-                           'Temperature [°C]': 11},
-                       3: {'Thickness [m]': 20,
-                           'Conductivity [W/(m·K)]': 4,
-                           'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
-                           'Temperature [°C]': 13}}
-            } == ground.__export__()
+    assert {
+        'type': 'Ground layered temperature',
+        'layers': {
+            1: {
+                'Thickness [m]': 10,
+                'Conductivity [W/(m·K)]': 1,
+                'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
+                'Temperature [°C]': 10,
+            },
+            2: {
+                'Thickness [m]': 10,
+                'Conductivity [W/(m·K)]': 2,
+                'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
+                'Temperature [°C]': 11,
+            },
+            3: {
+                'Thickness [m]': 20,
+                'Conductivity [W/(m·K)]': 4,
+                'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
+                'Temperature [°C]': 13,
+            },
+        },
+    } == ground.__export__()
 
     ground = GroundLayeredTemperature()
     ground.add_layer_on_bottom(GroundLayer(k_s=2, thickness=None, temperature=10))
-    assert {'type': 'Ground layered temperature',
-            'Conductivity [W/(m·K)]': 2,
-            'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
-            'Temperature [°C]': 10
-            } == ground.__export__()
+    assert {
+        'type': 'Ground layered temperature',
+        'Conductivity [W/(m·K)]': 2,
+        'Volumetric heat capacity [MJ/(m³·K)]': 2.4,
+        'Temperature [°C]': 10,
+    } == ground.__export__()

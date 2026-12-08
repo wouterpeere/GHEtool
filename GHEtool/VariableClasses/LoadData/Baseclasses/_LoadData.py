@@ -139,8 +139,7 @@ class _LoadData(ABC, BaseClass):
         -------
         monthly baseload injection : np.ndarray
         """
-        return np.mean(self.monthly_baseload_injection_simulation_period.reshape((self.simulation_period, 12)),
-                       axis=0)
+        return np.mean(self.monthly_baseload_injection_simulation_period.reshape((self.simulation_period, 12)), axis=0)
 
     @property
     def monthly_baseload_extraction(self) -> np.ndarray:
@@ -151,8 +150,7 @@ class _LoadData(ABC, BaseClass):
         -------
         monthly baseload extraction : np.ndarray
         """
-        return np.mean(self.monthly_baseload_extraction_simulation_period.reshape((self.simulation_period, 12)),
-                       axis=0)
+        return np.mean(self.monthly_baseload_extraction_simulation_period.reshape((self.simulation_period, 12)), axis=0)
 
     @property
     def monthly_peak_injection(self) -> np.ndarray:
@@ -163,8 +161,7 @@ class _LoadData(ABC, BaseClass):
         -------
         monthly peak injection : np.ndarray
         """
-        return np.mean(self.monthly_peak_injection_simulation_period.reshape((self.simulation_period, 12)),
-                       axis=0)
+        return np.mean(self.monthly_peak_injection_simulation_period.reshape((self.simulation_period, 12)), axis=0)
 
     @property
     def monthly_peak_extraction(self) -> np.ndarray:
@@ -175,8 +172,7 @@ class _LoadData(ABC, BaseClass):
         -------
         monthly peak extraction : np.ndarray
         """
-        return np.mean(self.monthly_peak_extraction_simulation_period.reshape((self.simulation_period, 12)),
-                       axis=0)
+        return np.mean(self.monthly_peak_extraction_simulation_period.reshape((self.simulation_period, 12)), axis=0)
 
     @property
     def monthly_baseload_injection_power(self) -> np.ndarray:
@@ -254,8 +250,9 @@ class _LoadData(ABC, BaseClass):
         yearly extraction : np.ndarray
             yearly extraction for the whole simulation period
         """
-        return np.sum(np.reshape(self.monthly_baseload_extraction_simulation_period, (self.simulation_period, 12)),
-                      axis=1)
+        return np.sum(
+            np.reshape(self.monthly_baseload_extraction_simulation_period, (self.simulation_period, 12)), axis=1
+        )
 
     @property
     def yearly_injection_load_simulation_period(self) -> np.array:
@@ -267,8 +264,9 @@ class _LoadData(ABC, BaseClass):
         yearly injection : np.ndarray
             yearly injection for the whole simulation period
         """
-        return np.sum(np.reshape(self.monthly_baseload_injection_simulation_period, (self.simulation_period, 12)),
-                      axis=1)
+        return np.sum(
+            np.reshape(self.monthly_baseload_injection_simulation_period, (self.simulation_period, 12)), axis=1
+        )
 
     @property
     def yearly_extraction_peak_simulation_period(self) -> np.array:
@@ -304,8 +302,12 @@ class _LoadData(ABC, BaseClass):
         -------
         imbalance : float
         """
-        return np.sum(
-            self.monthly_baseload_injection_simulation_period - self.monthly_baseload_extraction_simulation_period) / self.simulation_period
+        return (
+            np.sum(
+                self.monthly_baseload_injection_simulation_period - self.monthly_baseload_extraction_simulation_period
+            )
+            / self.simulation_period
+        )
 
     @property
     def monthly_average_injection_power(self) -> np.ndarray:
@@ -317,8 +319,9 @@ class _LoadData(ABC, BaseClass):
         -------
         monthly average load : np.ndarray
         """
-        return np.mean(self.monthly_average_injection_power_simulation_period.reshape((self.simulation_period, 12)),
-                       axis=0)
+        return np.mean(
+            self.monthly_average_injection_power_simulation_period.reshape((self.simulation_period, 12)), axis=0
+        )
 
     @property
     def monthly_average_injection_power_simulation_period(self) -> np.ndarray:
@@ -330,7 +333,10 @@ class _LoadData(ABC, BaseClass):
         -------
         monthly average load : np.ndarray
         """
-        return self.monthly_baseload_injection_power_simulation_period - self.monthly_baseload_extraction_power_simulation_period
+        return (
+            self.monthly_baseload_injection_power_simulation_period
+            - self.monthly_baseload_extraction_power_simulation_period
+        )
 
     @property
     def peak_extraction_duration(self) -> float:
@@ -518,7 +524,7 @@ class _LoadData(ABC, BaseClass):
         """
 
         # convert imbalance to Watt
-        qa = self.imbalance / 8760. * 1000
+        qa = self.imbalance / 8760.0 * 1000
 
         if HC:
             # limited by extraction load
@@ -527,10 +533,9 @@ class _LoadData(ABC, BaseClass):
             th = self.peak_extraction_duration
 
             # Select month with the highest peak load and take both the peak and average load from that month
-            month_index = self.get_month_index(self.monthly_peak_extraction,
-                                               self.monthly_baseload_extraction)
-            qm = self.monthly_average_injection_power[month_index] * 1000.
-            qh = self.max_peak_extraction * 1000.
+            month_index = self.get_month_index(self.monthly_peak_extraction, self.monthly_baseload_extraction)
+            qm = self.monthly_average_injection_power[month_index] * 1000.0
+            qh = self.max_peak_extraction * 1000.0
 
             # correct signs
             qm = -qm
@@ -543,10 +548,9 @@ class _LoadData(ABC, BaseClass):
             th = self.peak_injection_duration
 
             # Select month with the highest peak load and take both the peak and average load from that month
-            month_index = self.get_month_index(self.monthly_peak_injection,
-                                               self.monthly_baseload_injection_power)
-            qm = self.monthly_average_injection_power[month_index] * 1000.
-            qh = self.max_peak_injection * 1000.
+            month_index = self.get_month_index(self.monthly_peak_injection, self.monthly_baseload_injection_power)
+            qm = self.monthly_average_injection_power[month_index] * 1000.0
+            qh = self.max_peak_injection * 1000.0
 
         return th, qh, qm, qa
 
@@ -576,11 +580,10 @@ class _LoadData(ABC, BaseClass):
             th = self.peak_extraction_duration
 
             # Select month with the highest peak load and take both the peak and average load from that month
-            month_index = self.get_month_index(self.monthly_peak_extraction,
-                                               self.monthly_baseload_extraction_power)
-            qh = self.max_peak_extraction * 1000.
+            month_index = self.get_month_index(self.monthly_peak_extraction, self.monthly_baseload_extraction_power)
+            qh = self.max_peak_extraction * 1000.0
 
-            qm = self.monthly_average_injection_power[month_index] * 1000.
+            qm = self.monthly_average_injection_power[month_index] * 1000.0
 
             if month_index < 1:
                 qpm = 0
@@ -595,11 +598,10 @@ class _LoadData(ABC, BaseClass):
             th = self.peak_injection_duration
 
             # Select month with the highest peak load and take both the peak and average load from that month
-            month_index = self.get_month_index(self.monthly_peak_injection,
-                                               self.monthly_baseload_injection_power)
-            qh = self.max_peak_injection * 1000.
+            month_index = self.get_month_index(self.monthly_peak_injection, self.monthly_baseload_injection_power)
+            qh = self.max_peak_injection * 1000.0
 
-            qm = self.monthly_average_injection_power[month_index] * 1000.
+            qm = self.monthly_average_injection_power[month_index] * 1000.0
             if month_index < 1:
                 qpm = 0
             else:
@@ -662,14 +664,19 @@ class _LoadData(ABC, BaseClass):
     def __eq__(self, other):
         if not isinstance(other, self.__class__):
             return False
-        if not np.all(
-                self.monthly_peak_injection_simulation_period == other.monthly_peak_injection_simulation_period) or \
-                not np.all(
-                    self.monthly_peak_extraction_simulation_period == other.monthly_peak_extraction_simulation_period) or \
-                not np.all(
-                    self.monthly_baseload_extraction_simulation_period == other.monthly_baseload_extraction_simulation_period) or \
-                not np.all(
-                    self.monthly_baseload_injection_simulation_period == other.monthly_baseload_injection_simulation_period):
+        if (
+            not np.all(self.monthly_peak_injection_simulation_period == other.monthly_peak_injection_simulation_period)
+            or not np.all(
+                self.monthly_peak_extraction_simulation_period == other.monthly_peak_extraction_simulation_period
+            )
+            or not np.all(
+                self.monthly_baseload_extraction_simulation_period
+                == other.monthly_baseload_extraction_simulation_period
+            )
+            or not np.all(
+                self.monthly_baseload_injection_simulation_period == other.monthly_baseload_injection_simulation_period
+            )
+        ):
             return False
 
         return True

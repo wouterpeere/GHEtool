@@ -5,6 +5,7 @@ Then, based on a load-duration curve, the heating and cooling load is altered in
 The results are returned.
 
 """
+
 import numpy as np
 
 from GHEtool import *
@@ -23,8 +24,13 @@ def optimise():
     borefield.borehole.use_constant_Rb = False
     borefield.create_rectangular_borefield(20, 4, 6, 6, 150, 1, 0.07)
     load = HourlyBuildingLoad(efficiency_heating=5, efficiency_cooling=20)
-    load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\hourly_profile.csv"), header=True,
-                             separator=";", col_cooling=1, col_heating=0)
+    load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\hourly_profile.csv"),
+        header=True,
+        separator=";",
+        col_cooling=1,
+        col_heating=0,
+    )
     load.simulation_period = 10
     borefield.set_min_fluid_temperature(3)
     borefield.USE_SPEED_UP_IN_SIZING = False
@@ -37,9 +43,11 @@ def optimise():
     print(f'Max cooling power (primary): {borefield.load.max_peak_injection:,.0f}kW')
 
     print(
-        f'Total energy extracted from the borefield over simulation period: {np.sum(borefield.load.monthly_baseload_extraction_simulation_period):,.0f}MWh')
+        f'Total energy extracted from the borefield over simulation period: {np.sum(borefield.load.monthly_baseload_extraction_simulation_period):,.0f}MWh'
+    )
     print(
-        f'Total energy injected in the borefield over simulation period): {np.sum(borefield.load.monthly_baseload_injection_simulation_period):,.0f}MWh')
+        f'Total energy injected in the borefield over simulation period): {np.sum(borefield.load.monthly_baseload_injection_simulation_period):,.0f}MWh'
+    )
     print('------------------------------------------------------------------------')
     borefield.calculate_temperatures(hourly=False)
     borefield.print_temperature_profile(plot_hourly=False)

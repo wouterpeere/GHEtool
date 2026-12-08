@@ -14,7 +14,7 @@ load_data = MonthlyGeothermalLoadMultiYear(
     baseload_extraction=baseload_extraction,
     baseload_injection=baseload_injection,
     peak_extraction=peak_extraction,
-    peak_injection=peak_injection
+    peak_injection=peak_injection,
 )
 
 
@@ -133,7 +133,7 @@ def test_yearly_loads():
         baseload_extraction=baseload_extraction,
         baseload_injection=baseload_injection,
         peak_extraction=peak_extraction,
-        peak_injection=peak_injection
+        peak_injection=peak_injection,
     )
 
     assert np.array_equal(load_data.yearly_injection_load_simulation_period, [6000])
@@ -152,25 +152,25 @@ def test_eq():
         baseload_extraction=baseload_extraction,
         baseload_injection=baseload_injection,
         peak_extraction=peak_extraction,
-        peak_injection=peak_injection
+        peak_injection=peak_injection,
     )
     load2 = MonthlyGeothermalLoadMultiYear(
         baseload_extraction=baseload_extraction,
         baseload_injection=baseload_injection,
         peak_extraction=peak_extraction * 2,
-        peak_injection=peak_injection
+        peak_injection=peak_injection,
     )
     load3 = MonthlyGeothermalLoadMultiYear(
         baseload_extraction=baseload_extraction,
         baseload_injection=baseload_injection,
         peak_extraction=peak_extraction,
-        peak_injection=peak_injection
+        peak_injection=peak_injection,
     )
     load4 = MonthlyBuildingLoadMultiYear(
         baseload_heating=baseload_extraction,
         baseload_cooling=baseload_injection,
         peak_heating=peak_extraction,
-        peak_cooling=peak_injection
+        peak_cooling=peak_injection,
     )
 
     assert load == load3
@@ -184,8 +184,11 @@ def test_repr_():
         baseload_extraction=baseload_extraction,
         baseload_injection=baseload_injection,
         peak_extraction=peak_extraction,
-        peak_injection=peak_injection
+        peak_injection=peak_injection,
     )
 
-    assert {'Peak extraction duration [hour]': 6.0, 'Peak injection duration [hour]': 6.0,
-            'type': 'Multiyear monthly geothermal load'} == load.__export__()
+    assert {
+        'Peak extraction duration [hour]': 6.0,
+        'Peak injection duration [hour]': 6.0,
+        'type': 'Multiyear monthly geothermal load',
+    } == load.__export__()

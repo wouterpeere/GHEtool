@@ -16,14 +16,14 @@ class MonthlyGeothermalLoadAbsolute(_SingleYear, _LoadData):
     """
 
     def __init__(
-            self,
-            baseload_extraction: ArrayLike = None,
-            baseload_injection: ArrayLike = None,
-            peak_extraction: ArrayLike = None,
-            peak_injection: ArrayLike = None,
-            simulation_period: int = 20,
-            *args,
-            **kwargs
+        self,
+        baseload_extraction: ArrayLike = None,
+        baseload_injection: ArrayLike = None,
+        peak_extraction: ArrayLike = None,
+        peak_injection: ArrayLike = None,
+        simulation_period: int = 20,
+        *args,
+        **kwargs,
     ):
         """
 
@@ -44,7 +44,8 @@ class MonthlyGeothermalLoadAbsolute(_SingleYear, _LoadData):
         if len(args) > 0 or len(kwargs) > 0:
             raise DeprecationWarning(
                 'The definition of the HourlyGeothermalLoad class has been changed to injection/extraction terminology instead of cooling/heating terminology. '
-                'Support for DHW is also dropped. You can use the HourlyBuildingLoad class with the same definitions instead.')
+                'Support for DHW is also dropped. You can use the HourlyBuildingLoad class with the same definitions instead.'
+            )
         _LoadData.__init__(self)
         _SingleYear.__init__(self, simulation_period)
 
@@ -387,7 +388,7 @@ class MonthlyGeothermalLoadAbsolute(_SingleYear, _LoadData):
                 self._baseload_injection + other._baseload_injection,
                 self._peak_extraction + other._peak_extraction,
                 self._peak_injection + other._peak_injection,
-                max(self.simulation_period, other.simulation_period)
+                max(self.simulation_period, other.simulation_period),
             )
             result.peak_injection_duration = max(self._peak_injection_duration, other._peak_injection_duration)
             result.peak_extraction_duration = max(self._peak_extraction_duration, other._peak_extraction_duration)
@@ -416,7 +417,7 @@ class MonthlyGeothermalLoadAbsolute(_SingleYear, _LoadData):
                 self._baseload_injection + baseload_injection,
                 self._peak_extraction + peak_extraction,
                 self._peak_injection + peak_injection,
-                max(self.simulation_period, other.simulation_period)
+                max(self.simulation_period, other.simulation_period),
             )
             result.peak_injection_duration = self._peak_injection_duration
             result.peak_extraction_duration = self._peak_extraction_duration
@@ -442,16 +443,17 @@ class MonthlyGeothermalLoadAbsolute(_SingleYear, _LoadData):
         """
         if self.start_month == 1:
             return array
-        return np.concatenate((array[self.start_month - 1:], array[: self.start_month - 1]))
+        return np.concatenate((array[self.start_month - 1 :], array[: self.start_month - 1]))
 
     def __export__(self):
         temp = {'type': 'Monthly geothermal load', 'load': {}}
         for i in range(12):
-            temp['load'][i + 1] = {'Peak extraction [kW]': self.peak_extraction[i],
-                                   'Peak injection [kW]': self.peak_injection[i],
-                                   'Baseload extraction [kWh]': self.baseload_extraction[i],
-                                   'Baseload injection [kWh]': self.baseload_injection[i]
-                                   }
+            temp['load'][i + 1] = {
+                'Peak extraction [kW]': self.peak_extraction[i],
+                'Peak injection [kW]': self.peak_injection[i],
+                'Baseload extraction [kWh]': self.baseload_extraction[i],
+                'Baseload injection [kWh]': self.baseload_injection[i],
+            }
         temp['Peak injection duration [hour]'] = self.peak_injection_duration / 3600
         temp['Peak extraction duration [hour]'] = self.peak_extraction_duration / 3600
         temp['Simulation period [year]'] = self.simulation_period

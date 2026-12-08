@@ -1,5 +1,3 @@
-import warnings
-
 import numpy as np
 
 from GHEtool.VariableClasses.Efficiency import *
@@ -17,15 +15,15 @@ class MonthlyBuildingLoadMultiYear(_LoadDataBuilding):
     """
 
     def __init__(
-            self,
-            baseload_heating: ArrayLike = None,
-            baseload_cooling: ArrayLike = None,
-            peak_heating: ArrayLike = None,
-            peak_cooling: ArrayLike = None,
-            efficiency_heating: Union[int, float, COP, SCOP] = 5,
-            efficiency_cooling: Union[int, float, EER, SEER, EERCombined] = 20,
-            dhw: Union[float, np.ndarray] = None,
-            efficiency_dhw: Union[int, float, COP, SCOP] = 4
+        self,
+        baseload_heating: ArrayLike = None,
+        baseload_cooling: ArrayLike = None,
+        peak_heating: ArrayLike = None,
+        peak_cooling: ArrayLike = None,
+        efficiency_heating: Union[int, float, COP, SCOP] = 5,
+        efficiency_cooling: Union[int, float, EER, SEER, EERCombined] = 20,
+        dhw: Union[float, np.ndarray] = None,
+        efficiency_dhw: Union[int, float, COP, SCOP] = 4,
     ):
         """
 
@@ -242,8 +240,10 @@ class MonthlyBuildingLoadMultiYear(_LoadDataBuilding):
         peak cooling : np.ndarray
             Peak cooling values for all years
         """
-        return np.maximum(self._peak_cooling, np.divide(self.monthly_baseload_cooling_simulation_period,
-                                                        np.tile(self.UPM, self.simulation_period)))
+        return np.maximum(
+            self._peak_cooling,
+            np.divide(self.monthly_baseload_cooling_simulation_period, np.tile(self.UPM, self.simulation_period)),
+        )
 
     @peak_cooling.setter
     def peak_cooling(self, load) -> None:
@@ -281,8 +281,10 @@ class MonthlyBuildingLoadMultiYear(_LoadDataBuilding):
         peak heating : np.ndarray
             Peak heating values for all years
         """
-        return np.maximum(self._peak_heating, np.divide(self.monthly_baseload_heating_simulation_period,
-                                                        np.tile(self.UPM, self.simulation_period)))
+        return np.maximum(
+            self._peak_heating,
+            np.divide(self.monthly_baseload_heating_simulation_period, np.tile(self.UPM, self.simulation_period)),
+        )
 
     @peak_heating.setter
     def peak_heating(self, load: ArrayLike) -> None:
@@ -346,7 +348,8 @@ class MonthlyBuildingLoadMultiYear(_LoadDataBuilding):
         if len(results.Tb) != self.simulation_period * 12:
             raise ValueError(
                 f'The results have a length of {len(results.Tb)} whereas, with a simulation period of {self.simulation_period} years '
-                f'a length of {self.simulation_period * (8760 if self._hourly else 12)} was expected.')
+                f'a length of {self.simulation_period * (8760 if self._hourly else 12)} was expected.'
+            )
         self._results = results
 
     def __export__(self):
@@ -355,5 +358,5 @@ class MonthlyBuildingLoadMultiYear(_LoadDataBuilding):
             'Efficiency heating': self.cop.__export__(),
             'Efficiency cooling': self.eer.__export__(),
             'Peak cooling duration [hour]': self.peak_injection_duration / 3600,
-            'Peak heating duration [hour]': self.peak_extraction_duration / 3600
+            'Peak heating duration [hour]': self.peak_extraction_duration / 3600,
         }

@@ -4,7 +4,6 @@ from GHEtool.VariableClasses.BaseClass import BaseClass
 
 
 class _FlowData(ABC, BaseClass):
-
     @abc.abstractmethod
     def vfr_borefield(self, **kwargs):
         """

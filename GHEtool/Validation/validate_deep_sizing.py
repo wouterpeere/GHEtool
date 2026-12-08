@@ -6,6 +6,7 @@ maximum peak temperature in injection and the average, undistrubed ground temper
 This can be understood since the main contributor to the peak temperature is the peak load, which, in the sizing,
 is expressed as a load per meter (W/m), so it scales like 1/borehole length.
 """
+
 import copy
 
 from GHEtool import *
@@ -29,9 +30,13 @@ def validate():
     borefield.set_max_fluid_temperature(17)
     borefield.set_min_fluid_temperature(3)
     hourly_load = HourlyGeothermalLoad()
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                                    separator=";",
-                                    col_injection=0, col_extraction=1)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_injection=0,
+        col_extraction=1,
+    )
     borefield.load = hourly_load
 
     borefield_ct = copy.deepcopy(borefield)
@@ -49,7 +54,8 @@ def validate():
         borefield.calculate_temperatures(length)
         borefield_ct.calculate_temperatures(length)
         Tg_list.append(
-            borefield.ground_data.calculate_Tg(length + borefield.D, borefield.D))  # assume vertical boreholes
+            borefield.ground_data.calculate_Tg(length + borefield.D, borefield.D)
+        )  # assume vertical boreholes
         Tg_list_ct.append(ground_data.calculate_Tg(20))
         max_Tf_list_gradient.append(np.max(borefield.results.peak_injection))
         max_Tf_list_const.append(np.max(borefield_ct.results.peak_injection))
@@ -89,7 +95,8 @@ def validate():
     plt.xlabel('Borehole length [m]')
     plt.ylabel('Temperature difference [deg C]')
     plt.title(
-        'Temperature difference between maximum peak cooling fluid\ntemperature and undistrubed ground temperature')
+        'Temperature difference between maximum peak cooling fluid\ntemperature and undistrubed ground temperature'
+    )
     plt.legend()
     plt.show()
 

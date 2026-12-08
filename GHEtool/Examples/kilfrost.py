@@ -36,10 +36,12 @@ for jdx, pipe in enumerate((single, double)):
 
         dp_meg[idx] = borehole_meg.pipe_data.pressure_drop(borehole_meg.fluid_data, borehole_meg.flow_data, 150)
         dp_mpg[idx] = borehole_mpg.pipe_data.pressure_drop(borehole_mpg.fluid_data, borehole_mpg.flow_data, 150)
-        dp_kilfrost[idx] = borehole_kilfrost.pipe_data.pressure_drop(borehole_kilfrost.fluid_data,
-                                                                     borehole_kilfrost.flow_data, 150)
-        dp_kilfrostplus[idx] = borehole_kilfrostplus.pipe_data.pressure_drop(borehole_kilfrostplus.fluid_data,
-                                                                             borehole_kilfrostplus.flow_data, 150)
+        dp_kilfrost[idx] = borehole_kilfrost.pipe_data.pressure_drop(
+            borehole_kilfrost.fluid_data, borehole_kilfrost.flow_data, 150
+        )
+        dp_kilfrostplus[idx] = borehole_kilfrostplus.pipe_data.pressure_drop(
+            borehole_kilfrostplus.fluid_data, borehole_kilfrostplus.flow_data, 150
+        )
 
         rb_meg[idx] = borehole_meg.calculate_Rb(150, 1, 0.075, 2)
         rb_mpg[idx] = borehole_mpg.calculate_Rb(150, 1, 0.075, 2)

@@ -4,9 +4,7 @@ from GHEtool.VariableClasses.GroundData._GroundData import _GroundData
 class GroundConstantTemperature(_GroundData):
     __slots__ = _GroundData.__slots__
 
-    def __init__(self, k_s: float = None,
-                 T_g: float = None,
-                 volumetric_heat_capacity: float = 2.4 * 10 ** 6):
+    def __init__(self, k_s: float = None, T_g: float = None, volumetric_heat_capacity: float = 2.4 * 10**6):
         """
 
         Parameters
@@ -57,9 +55,6 @@ class GroundConstantTemperature(_GroundData):
         return 0
 
     def __export__(self):
-        temp = {
-            'type': 'Constant ground temperature',
-            'Ground temperature at infinity [°C]': self.Tg
-        }
+        temp = {'type': 'Constant ground temperature', 'Ground temperature at infinity [°C]': self.Tg}
         temp.update(super().__export__())
         return temp
