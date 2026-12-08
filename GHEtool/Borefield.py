@@ -917,6 +917,7 @@ class Borefield(BaseClass):
             Tfint = Tf
 
         i = 0
+        Tb = self._Tg()  # initial guess of the borehole wall temperature
         while not self._check_convergence(self.H, H_prev, i):
             # calculate the required g-function values
             gfunct_uniform_T = self.gfunction(time, max(1, self.H))
@@ -926,12 +927,14 @@ class Borefield(BaseClass):
             Rm = (gfunct_uniform_T[1] - gfunct_uniform_T[0]) / (2 * pi * k_s)
             Rd = (gfunct_uniform_T[0]) / (2 * pi * k_s)
             # calculate the total borehole length
-            L = (qa * Ra + qm * Rm + qh * Rd + qh *
-                 self.borehole.get_Rb(self.H, self.D, self.r_b, self.ground_data.k_s, self.depth, temperature=Tfint,
+            # power in kW, positive for injection and negative for extraction
+            Rb = self.borehole.get_Rb(self.H, self.D, self.r_b, self.ground_data.k_s, self.depth, temperature=Tfint,
                                       nb_of_boreholes=self.number_of_boreholes,
                                       use_explicit_models=self._calculation_setup.use_explicit_multipole,
-                                      power=qh)) / abs(
-                Tfint - self._Tg())
+                                      power=corr * qh / 1000, temperature_borehole_wall=Tb)
+            L = (qa * Ra + qm * Rm + qh * Rd + qh * Rb) / abs(Tfint - self._Tg())
+            # estimate of the borehole wall temperature during the peak (for groundwater-filled boreholes)
+            Tb = Tfint - corr * qh * Rb / L
             # updating the borehole length values
             H_prev = self.H
             self.H = L / self.number_of_boreholes
@@ -990,6 +993,7 @@ class Borefield(BaseClass):
             Tfint = Tf
 
         i = 0
+        Tb = self._Tg()  # initial guess of the borehole wall temperature
         while not self._check_convergence(self.H, H_prev, i):
             # get the g-function values
             gfunc_uniform_T = self.gfunction(time_steps, max(1, self.H))
@@ -1001,12 +1005,15 @@ class Borefield(BaseClass):
             Rh = (gfunc_uniform_T[0]) / (2 * pi * k_s)
 
             # calculate the total length
-            L = (qh * self.borehole.get_Rb(self.H, self.D, self.r_b, self.ground_data.k_s, self.depth,
-                                           temperature=Tfint,
-                                           nb_of_boreholes=self.number_of_boreholes,
-                                           use_explicit_models=self._calculation_setup.use_explicit_multipole,
-                                           power=qh
-                                           ) + qh * Rh + qm * Rcm + qpm * Rpm) / abs(Tfint - self._Tg())
+            # power in kW, positive for injection and negative for extraction
+            Rb = self.borehole.get_Rb(self.H, self.D, self.r_b, self.ground_data.k_s, self.depth,
+                                      temperature=Tfint,
+                                      nb_of_boreholes=self.number_of_boreholes,
+                                      use_explicit_models=self._calculation_setup.use_explicit_multipole,
+                                      power=corr * qh / 1000, temperature_borehole_wall=Tb)
+            L = (qh * Rb + qh * Rh + qm * Rcm + qpm * Rpm) / abs(Tfint - self._Tg())
+            # estimate of the borehole wall temperature during the peak (for groundwater-filled boreholes)
+            Tb = Tfint - corr * qh * Rb / L
 
             # updating the borehole lengths
             H_prev = self.H
@@ -2015,9 +2022,10 @@ class Borefield(BaseClass):
 
                 # now the Tf will be calculated based on
                 # Tf = Tb + Q * R_b
+                # sign convention for the borehole resistance: positive = injection, negative = extraction
                 power = np.where(self.load.monthly_average_injection_power_simulation_period > 0,
                                  self.load.monthly_peak_injection_simulation_period,
-                                 self.load.monthly_peak_extraction_simulation_period)
+                                 -self.load.monthly_peak_extraction_simulation_period)
                 results_month_avg = Tb + self.load.monthly_average_injection_power_simulation_period * 1000 * (
                         get_rb(results_temperature.baseload_temperature, Tmin,
                                power=power, temperature_borehole_wall=Tb) / self.number_of_boreholes / H_var)
@@ -2055,7 +2063,7 @@ class Borefield(BaseClass):
                                temperature_borehole_wall=Tb) / self.number_of_boreholes / H_var)
                 results_month_extraction = Tb - self.load.monthly_baseload_extraction_power_simulation_period * 1000 * (
                         get_rb(results_temperature.monthly_extraction, Tmin,
-                               self.load.monthly_baseload_extraction_power_simulation_period,
+                               -self.load.monthly_baseload_extraction_power_simulation_period,
                                temperature_borehole_wall=Tb) / self.number_of_boreholes / H_var)
 
                 # save temperatures under variable
@@ -2140,8 +2148,7 @@ class Borefield(BaseClass):
                             get_rb([] if len(results_temperature.peak_injection) == 0 else
                                    results_temperature.peak_injection[idx], Tmax,
                                    hourly_load[idx],
-                                   temperature_borehole_wall=[] if len(results_temperature.peak_injection) == 0 else
-                                   results_temperature.Tb[idx]) / self.number_of_boreholes / H_var)
+                                   temperature_borehole_wall=Tb[idx]) / self.number_of_boreholes / H_var)
                 else:
                     self._temp_results['temperature_result'] = Tb + hourly_load * 1000 * (
                             get_rb(results_temperature.peak_injection, Tmax,

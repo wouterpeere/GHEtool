@@ -12,6 +12,8 @@ from GHEtool.VariableClasses.PipeData._PipeData import _PipeData
 from GHEtool.VariableClasses.FluidData import _FluidData
 from GHEtool.VariableClasses.FlowData import _FlowData
 
+_WATER = None  # cached water properties for groundwater-filled boreholes
+
 
 class MultipleUTube(_PipeData):
     """
@@ -133,7 +135,8 @@ class MultipleUTube(_PipeData):
         BasePipe
         """
         if self.groundwater_filled:
-            ValueError('You cannot use the pipe model when the borehole is filled with groundwater.')
+            raise ValueError('You cannot use the pipe model when the borehole is filled with groundwater. '
+                             'Please use the explicit models (use_explicit_multipole=True).')
         return gt.pipes.MultipleUTube(self.pos, self.r_in, self.r_out, borehole, k_s, self.k_g,
                                       self.R_p + self.R_f, self.number_of_pipes, J=2)
 
@@ -262,9 +265,55 @@ class MultipleUTube(_PipeData):
         float
             Conductive resistance [mK/W]
         """
-        if self.groundwater_filled:
-            ValueError('You cannot use the pipe model when the borehole is filled with groundwater.')
         return gt.pipes.conduction_thermal_resistance_circular_pipe(self.r_in, self.r_out, self.k_p)
+
+    @staticmethod
+    def _get_water():
+        """
+        Returns (and caches) the temperature dependent properties of water, used for groundwater-filled boreholes.
+        """
+        global _WATER
+        if _WATER is None:
+            from GHEtool import TemperatureDependentFluidData
+            _WATER = TemperatureDependentFluidData('Water', 100)
+        return _WATER
+
+    def _groundwater_filled_resistances(self, R_p, h_po, h_bhw, r_b: float) -> tuple:
+        """
+        Thermal resistance network of a groundwater-filled borehole (Spitler et al., 2016, fig. 2, eq. 8 and 9),
+        generalised to n U-tubes.
+
+        Note: eq. 17 in Spitler et al. (2016) defines h_po with 4 pi r_po (i.e. both legs lumped), whereas eq. 4 and 9
+        divide R_poc by 2 as if it were the resistance of one leg. The Nusselt numbers in Table 4 of the paper are only
+        consistent with each other (and with the annulus shares reported in section 3.1) when the lumped resistance
+        1/(4 pi r_po h_po) is counted once, i.e. with a per-leg resistance 1/(2 pi r_po h_po) in eq. 9.
+
+        Parameters
+        ----------
+        R_p : float or np.ndarray
+            Resistance of one leg: pipe conduction + internal convection [mK/W]
+        h_po : float or np.ndarray
+            Convective heat transfer coefficient at the outer pipe wall [W/(m²K)]
+        h_bhw : float or np.ndarray
+            Convective heat transfer coefficient at the borehole wall [W/(m²K)]
+        r_b : float
+            Borehole radius [m]
+
+        Returns
+        -------
+        tuple
+            Local borehole resistance R_b, internal resistance R_a, borehole wall convective resistance R_bhw [mK/W]
+        """
+        n_p = 2 * self.number_of_pipes  # number of legs
+        # convective resistance at the outer wall of ONE leg (also valid for non-circular legs, e.g. MuoviEllipse)
+        R_poc = 1 / (self.perimeter_outer * h_po)
+        R_bhw = 1 / (2 * np.pi * r_b * h_bhw)
+        # local borehole resistance (eq. 9) and resistance between the legs (eq. 8)
+        R_b = R_bhw + (R_p + R_poc) / n_p
+        R12 = 2 * (R_p + R_poc)
+        # internal resistance; factor 4 instead of 2 since R_b is used instead of R_1b
+        R_a = 4 * R_b * R12 / (4 * R_b + R12)
+        return R_b, R_a, R_bhw
 
     def explicit_model_borehole_resistance(self, fluid_data: _FluidData, flow_rate_data: _FlowData, k_s: float,
                                            borehole: gt.boreholes.Borehole, order: int = 1, R_p: float = None,
@@ -319,77 +368,70 @@ class MultipleUTube(_PipeData):
                 raise ValueError(
                     'You cannot simulate a groundwater-filled borehole without specifying the borehole wall temperature.'
                     'Please provide the "temperature_borehole_wall" parameter.')
+            if 'power' not in kwargs or 'nb_of_boreholes' not in kwargs or 'temperature' not in kwargs:
+                raise ValueError('You cannot simulate a groundwater-filled borehole without specifying the "power", '
+                                 '"nb_of_boreholes" and "temperature" parameters.')
 
-            from GHEtool import TemperatureDependentFluidData
-
-            # calculate the hydraulic diameter of the water-filled annulus (Spitler et al., 2016)
-            # adapted for n U-tubes and compatible with the MuoviEllipse
-            hydraulic_diameter_annulus = 4 * (
-                    np.pi * borehole.r_b ** 2 - 2 * self.number_of_pipes * self.area_outer) / (
-                                                 2 * np.pi * borehole.r_b + 2 * self.number_of_pipes * self.perimeter_outer)  # m
+            water = self._get_water()
             g = 9.81  # m/s²
+            r_b = borehole.r_b
+            # outer cross-section and outer perimeter of one leg (also valid for non-circular legs, e.g. MuoviEllipse)
+            A_po = self.area_outer
+            P_po = self.perimeter_outer
+            # number of pipe legs in the annulus (N_p in Spitler et al. (2016), N_p = 2 for a single U-tube)
+            n_p = 2 * self.number_of_pipes
 
-            # load water as a fluid
-            water = TemperatureDependentFluidData('Water', 100)
+            # hydraulic diameter of the water-filled annulus (Spitler et al., 2016, eq. 19)
+            D_H = 4 * (np.pi * r_b ** 2 - n_p * A_po) / (2 * np.pi * r_b + n_p * P_po)  # m
 
-            # get the volumetric expansion coefficient at the borehole wall
-            beta_bhw = np.interp(kwargs['temperature_borehole_wall'], water._spacing, water._thermal_expansion)  # 1 / K
+            T_f = np.asarray(kwargs['temperature'], dtype=np.float64)
+            T_bhw = np.asarray(kwargs['temperature_borehole_wall'], dtype=np.float64)
 
-            # get the power per meter borehole length
-            q = kwargs['power'] * 1000 / borehole.H / kwargs['nb_of_boreholes']  # W/m
+            # heat rejection rate per meter borehole (positive = injection into the ground)
+            q = np.asarray(kwargs['power'], dtype=np.float64) * 1000 / borehole.H / kwargs['nb_of_boreholes']  # W/m
+            # heat flux at the outer pipe walls (all legs) and at the borehole wall
+            q_po = q / (n_p * P_po)  # W/m²
+            q_bhw = q / (2 * np.pi * r_b)  # W/m²
 
-            # according to Todorov et al. (2021)
-            q_bhw = q / (2 * np.pi * borehole.r_b)  # W/m²
+            # temperature at the outer pipe wall (Spitler et al., 2016, eq. 13, generalised to n_p legs)
+            # R_p is the resistance of one leg (conduction + internal convection)
+            T_po = T_f - q * R_p / n_p
 
-            # calculate Rayleigh number at the borehole wall with a constant heat flux q_bhw
-            Ra_bhw = np.maximum(5.4e5, np.abs(g * beta_bhw * q_bhw * hydraulic_diameter_annulus ** 4 / (
-                    water.k_f(temperature=kwargs['temperature_borehole_wall']) * water.nu(
-                temperature=kwargs['temperature_borehole_wall']) * water.alpha(
-                temperature=kwargs['temperature_borehole_wall']))))
+            def convection_coefficient(C: float, heat_flux, T_film, Ra_min: float):
+                """Natural convection coefficient h = k Nu / D_H with Nu = C Ra*^0.25 (Spitler et al., 2016)."""
+                beta = np.interp(T_film, water._spacing, water._thermal_expansion)  # 1/K
+                k_w = water.k_f(temperature=T_film)
+                Ra = np.abs(g * beta * heat_flux * D_H ** 4 / (
+                        k_w * water.nu(temperature=T_film) * water.alpha(temperature=T_film)))
+                # clip at the lower validity limit of the correlation (eq. 27 and 28)
+                Ra = np.maximum(Ra_min, Ra)
+                return k_w * C * Ra ** 0.25 / D_H
 
-            # correlation according to Spitler et al. (2016)
-            Nu_bhw = 0.2 * (Ra_bhw) ** 0.25
+            # thermal capacity rate per U-tube, used for the short-circuit correction
+            if 'mfr_borehole' in kwargs:
+                m_dot = kwargs['mfr_borehole']
+            else:
+                m_dot = flow_rate_data.mfr_borehole(**kwargs, fluid_data=fluid_data)
+            r_v = borehole.H / (m_dot * fluid_data.cp(**kwargs) / self.number_of_pipes)
 
-            # corresponding convective heat transfer coefficient and resistance (Todorov et al., 2021)
-            h_bhw = water.k_f(temperature=kwargs['temperature_borehole_wall']) * Nu_bhw / hydraulic_diameter_annulus
-            R_bhw = 1 / (2 * np.pi * borehole.r_b * h_bhw)
+            # Annulus temperature (Spitler et al., 2016, eq. 16), needed for the film temperatures at which the water
+            # properties are evaluated. Solving T_ann = T_bhw + q R_bhw(T_ann) self-consistently has up to three
+            # solutions when the film temperature is close to the density maximum of water (4 °C), which leads to
+            # jumps in Rb*. Therefore, one explicit step is used, with R_bhw evaluated at the borehole wall temperature.
+            # This is continuous and within a few percent of the self-consistent solution outside that region.
+            h_bhw_wall = convection_coefficient(0.20, q_bhw, T_bhw, 5.4e5)
+            T_ann = T_bhw + q / (2 * np.pi * r_b * h_bhw_wall)
 
-            # calculate temperature at the outside of the pipe wall
-            # adopted to work with n pipes
-            Tpo = kwargs['temperature'] - q / (2 * self.number_of_pipes) * R_p
+            # outer pipe wall: Nu_po = 0.30 Ra_po^0.25, 4.1E7 > Ra_po > 1.8E6 (eq. 27)
+            h_po = convection_coefficient(0.30, q_po, (T_po + T_ann) / 2, 1.8e6)
+            # borehole wall: Nu_BHW = 0.20 Ra_BHW^0.25, 2.9E7 > Ra_BHW > 5.4E5 (eq. 28)
+            h_bhw = convection_coefficient(0.20, q_bhw, (T_bhw + T_ann) / 2, 5.4e5)
+            R_b, R_a, R_bhw = self._groundwater_filled_resistances(R_p, h_po, h_bhw, r_b)
 
-            # according to Todorov et al. (2021)
-            # adopted to work with n pipes
-            q_poc = q / (2 * self.number_of_pipes * self.perimeter_outer)  # W/m²
-
-            # get the volumetric expansion coefficient at the outer pipe wall
-            beta_poc = np.interp(Tpo, water._spacing, water._thermal_expansion)  # 1 / K
-
-            # calculate Rayleigh number at the borehole wall with a constant heat flux q_poc
-            Ra_poc = np.maximum(1.8e6, np.abs(g * beta_poc * q_poc * hydraulic_diameter_annulus ** 4 / (
-                    water.k_f(temperature=Tpo) * water.nu(temperature=Tpo) * water.alpha(temperature=Tpo))))
-
-            # correlation according to Spitler et al. (2016)
-            Nu_poc = 0.3 * (Ra_poc) ** 0.25
-
-            # corresponding convective heat transfer coefficient and resistance (Todorov et al., 2021)
-            # adopted to work with n pipes
-            h_poc = water.k_f(temperature=Tpo) * Nu_poc / hydraulic_diameter_annulus
-            R_poc = 1 / (2 * self.number_of_pipes * self.perimeter_outer * h_poc)
-
-            # calculate internal resistances
-            R12 = 2 * (R_p + R_poc)
-            R_b = R_bhw + R_poc / (2 * self.number_of_pipes) + R_p / (2 * self.number_of_pipes)
-
-            # according to Todorov et al. (2021)
-            # factor 4 instead of 2 since here R_b is used instead of R_1b
-            R_a = 4 * R_b * R12 / (4 * R_b + R12)
-
-            # convert to the effective borehole resistance using the constant borehole wall boundary condition
-            r_v = borehole.H / (flow_rate_data.mfr_borehole(**kwargs, fluid_data=fluid_data) * fluid_data.cp(
-                **kwargs) / self.number_of_pipes)
+            # effective borehole resistance with uniform borehole wall temperature (eq. 6 and 7)
             n = r_v / (self.number_of_pipes * R_b * R_a) ** 0.5
-
+            self._r_a = R_a
+            self._r_b = R_b
             return R_b * n * np.cosh(n) / np.sinh(n)
 
         if self.number_of_pipes > 2:

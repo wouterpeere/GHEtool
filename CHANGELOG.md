@@ -17,7 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Power conversion in EERNonModulating.convert_to_cop_non_modulating.
 - Add overshoot correction to regeneration method.
-- Fix overshoot in rule 2 and 3.
+- Fix overshoot in rule 2 and 3 for regeneration.
+- Fix bug in ConstantDeltaTFlowRate and monthly temperature profile.
 
 ## [2.4.2] - 2026-11-06
 

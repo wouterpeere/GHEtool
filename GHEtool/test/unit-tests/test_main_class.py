@@ -1574,3 +1574,48 @@ def test_hourly_variable_cop_partial_update_consistent():
     # (the incremental convolution updates accumulate some rounding error)
     assert np.allclose(borefield.results.Tb, reference.results.Tb, rtol=0, atol=5e-4)
     assert np.allclose(borefield.results.Tf, reference.results.Tf, rtol=0, atol=1e-2)
+
+
+def test_sizing_groundwater_filled():
+    # all sizing methods should work with groundwater-filled boreholes
+    peak_injection = np.array([0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.]) / 4
+    peak_extraction = np.array([160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.]) / 4
+    extraction = 75e3 * np.array([.155, .148, .125, .099, .064, 0., 0., 0., .061, .087, .117, .144])
+    injection = 40e3 * np.array([0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025])
+    load = MonthlyGeothermalLoadAbsolute(extraction, injection, peak_extraction, peak_injection)
+    borefield = Borefield(load=load, ground_data=GroundConstantTemperature(3, 10),
+                          pipe_data=MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.035, number_of_pipes=1,
+                                                  groundwater_filled=True),
+                          fluid_data=TemperatureDependentFluidData('MPG', 25), flow_data=ConstantFlowRate(vfr=0.3))
+    borefield.set_borefield(gt.borefield.Borefield.rectangle_field(3, 3, 6, 6, 150, 1, 0.0575))
+    borefield.set_max_fluid_temperature(16)
+    borefield.set_min_fluid_temperature(0)
+    L2 = borefield.size_L2()
+    L3 = borefield.size_L3()
+    assert np.isfinite(L2) and np.isfinite(L3)
+    assert np.isclose(L2, L3, rtol=0.05)
+    time = np.arange(8760)
+    hourly = 12 * np.cos(2 * np.pi * time / 8760) + 4 * np.cos(2 * np.pi * time / 24)
+    borefield.load = HourlyGeothermalLoad(np.maximum(hourly, 0), np.maximum(-hourly, 0))
+    assert np.isfinite(borefield.size_L4())
+    # the pipe model cannot be used for groundwater-filled boreholes
+    borefield.calculation_setup(use_explicit_multipole=False)
+    with pytest.raises(ValueError):
+        borefield.calculate_temperatures()
+
+
+def test_size_L2_constant_delta_t():
+    # L2 should pass the power in kW with the correct sign to the flow rate (was W and always positive)
+    peak_injection = np.array([0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.]) / 4
+    peak_extraction = np.array([160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.]) / 4
+    extraction = 75e3 * np.array([.155, .148, .125, .099, .064, 0., 0., 0., .061, .087, .117, .144])
+    injection = 40e3 * np.array([0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025])
+    load = MonthlyGeothermalLoadAbsolute(extraction, injection, peak_extraction, peak_injection)
+    borefield = Borefield(load=load, ground_data=GroundConstantTemperature(3, 10),
+                          pipe_data=MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.035, number_of_pipes=1),
+                          fluid_data=TemperatureDependentFluidData('MPG', 25),
+                          flow_data=ConstantDeltaTFlowRate(delta_temp_extraction=3, delta_temp_injection=5))
+    borefield.set_borefield(gt.borefield.Borefield.rectangle_field(3, 3, 6, 6, 150, 1, 0.0575))
+    borefield.set_max_fluid_temperature(16)
+    borefield.set_min_fluid_temperature(0)
+    assert np.isclose(borefield.size_L2(), borefield.size_L3(), rtol=0.05)
