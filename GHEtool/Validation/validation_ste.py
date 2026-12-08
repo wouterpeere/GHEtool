@@ -86,10 +86,10 @@ def auditorium():
     plt.title('Fluid temperatures for different models')
     plt.legend()
     plt.figure()
-    plt.plot(range(4550, 4651), tf_wo_ste[4550:4651], linewidth=0.7, label="BRM")
-    plt.plot(range(4550, 4651), modelica_tf["TAvgFluid"][4550:4651] - 273.15, linewidth=0.7, label="Modelica")
-    plt.plot(range(4550, 4651), tf_ste[4550:4651], linewidth=0.7, label="STM (new)")
-    plt.plot(range(4550, 4651), igspha_model['Tf'][4550:4651], linewidth=0.7, label="STM (Meertens))")
+    plt.plot(range(4550, 4651), tf_wo_ste[4550:4651], label="Borehole resistance")
+    # plt.plot(range(4550, 4651), modelica_tf["TAvgFluid"][4550:4651] - 273.15, linewidth=0.7, label="Modelica")
+    plt.plot(range(4550, 4651), tf_ste[4550:4651], label="Transient model")
+    # plt.plot(range(4550, 4651), igspha_model['Tf'][4550:4651], linewidth=0.7, label="STM (Meertens))")
     plt.ylabel('Temperature [°C]')
     plt.xlabel('Time [hours]')
     plt.title('Fluid temperatures for different models')
@@ -239,9 +239,9 @@ def swimming_pool():
 
     # create graphs
     plt.figure()
-    plt.plot(tf_wo_ste, label="w/o ste")
+    plt.plot(tf_wo_ste, label="Borehole resistances")
     plt.plot(modelica_tf["TAvgFluid"] - 273.15, label="modelica")
-    plt.plot(tf_ste, label="ste")
+    plt.plot(tf_ste, label="Transient effects")
     plt.plot(igspha_model['Tf'], label="ste (IGSHPA model))")
     plt.ylabel('Temperature [°C]')
     plt.title('Fluid temperatures for different models')
@@ -251,5 +251,5 @@ def swimming_pool():
 
 if __name__ == "__main__":
     auditorium()
-    office()
-    swimming_pool()
+    # office()
+    # swimming_pool()
