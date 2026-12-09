@@ -4,7 +4,6 @@ from GHEtool.VariableClasses.LoadData.Baseclasses._LoadData import _LoadData
 
 
 class Cluster:
-
     def __init__(self, buildings: list[_LoadData] = []):
         """
         Parameters
@@ -47,6 +46,7 @@ class Cluster:
         """
 
         if callable(getattr(self.list_of_buildings[0], attr_name, None)):
+
             def method_applier(*args, **kwargs):
                 results = []
                 for building in self.list_of_buildings:

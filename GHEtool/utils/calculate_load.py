@@ -3,6 +3,7 @@ This file contains the code to calculate the borefield load from a building load
 available. Based on a temperature threshold with the environment, these hybrid solutions will be used first after which
 the borefield load is computed.
 """
+
 import copy
 
 import numpy as np
@@ -12,12 +13,20 @@ from GHEtool.VariableClasses.LoadData import HourlyBuildingLoad, HourlyBuildingL
 from typing import Union
 
 
-def calculate_load(weather_file, load_data: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
-                   max_peak_heating_borefield: float = None, max_peak_cooling_borefield: float = None,
-                   max_peak_heating_top: float = None, max_peak_heating_bottom: float = None,
-                   max_peak_cooling_top: float = None, max_peak_cooling_bottom: float = None,
-                   threshold_heating_top: float = None, threshold_heating_bottom: float = None,
-                   threshold_cooling_top: float = None, threshold_cooling_bottom: float = None):
+def calculate_load(
+    weather_file,
+    load_data: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
+    max_peak_heating_borefield: float = None,
+    max_peak_cooling_borefield: float = None,
+    max_peak_heating_top: float = None,
+    max_peak_heating_bottom: float = None,
+    max_peak_cooling_top: float = None,
+    max_peak_cooling_bottom: float = None,
+    threshold_heating_top: float = None,
+    threshold_heating_bottom: float = None,
+    threshold_cooling_top: float = None,
+    threshold_cooling_bottom: float = None,
+):
     """
     This function calculates the resulting borefield load given hybrid solutions that take away part of the heating
     and cooling demand based on temperature thresholds.
@@ -68,29 +77,39 @@ def calculate_load(weather_file, load_data: Union[HourlyBuildingLoad, HourlyBuil
             return True
         return False
 
-    if not xor(max_peak_heating_top is None, threshold_heating_top is None) or \
-            not xor(max_peak_heating_bottom is None, threshold_heating_bottom is None) or \
-            not xor(max_peak_cooling_top is None, threshold_cooling_top is None) \
-            or not xor(max_peak_cooling_bottom is None, threshold_cooling_bottom is None):
+    if (
+        not xor(max_peak_heating_top is None, threshold_heating_top is None)
+        or not xor(max_peak_heating_bottom is None, threshold_heating_bottom is None)
+        or not xor(max_peak_cooling_top is None, threshold_cooling_top is None)
+        or not xor(max_peak_cooling_bottom is None, threshold_cooling_bottom is None)
+    ):
         raise ValueError('Please make sure both threshold and peak powers are supplied.')
 
-    if threshold_heating_bottom is not None and threshold_heating_top is not None \
-            and threshold_heating_top < threshold_heating_bottom:
+    if (
+        threshold_heating_bottom is not None
+        and threshold_heating_top is not None
+        and threshold_heating_top < threshold_heating_bottom
+    ):
         raise ValueError(
-            'Make sure the temperature threshold for peak heating top is higher than for peak heating bottom.')
+            'Make sure the temperature threshold for peak heating top is higher than for peak heating bottom.'
+        )
 
-    if threshold_cooling_top is not None and threshold_cooling_bottom is not None \
-            and threshold_cooling_top < threshold_cooling_bottom:
+    if (
+        threshold_cooling_top is not None
+        and threshold_cooling_bottom is not None
+        and threshold_cooling_top < threshold_cooling_bottom
+    ):
         raise ValueError(
-            'Make sure the temperature threshold for peak cooling top is higher than for peak cooling bottom.')
+            'Make sure the temperature threshold for peak cooling top is higher than for peak cooling bottom.'
+        )
 
     if not isinstance(load_data, (HourlyBuildingLoad, HourlyBuildingLoadMultiYear)):
         raise ValueError('Make sure the load data is either the HourlyBuildingLoad or HourlyBuildingLoadMultiYear.')
 
     if max_peak_cooling_borefield is None:
-        max_peak_cooling_borefield = 10 ** 9
+        max_peak_cooling_borefield = 10**9
     if max_peak_heating_borefield is None:
-        max_peak_heating_borefield = 10 ** 9
+        max_peak_heating_borefield = 10**9
 
     # read weather file
     try:
@@ -139,11 +158,13 @@ def calculate_load(weather_file, load_data: Union[HourlyBuildingLoad, HourlyBuil
     if threshold_cooling_top is not None:
         top_cooling = np.minimum((temperature >= threshold_cooling_top) * max_peak_cooling_top, cooling_demand)
     if threshold_heating_bottom is not None:
-        bottom_heating = np.minimum((temperature <= threshold_heating_bottom) * max_peak_heating_bottom,
-                                    heating_demand - top_heating)
+        bottom_heating = np.minimum(
+            (temperature <= threshold_heating_bottom) * max_peak_heating_bottom, heating_demand - top_heating
+        )
     if threshold_cooling_bottom is not None:
-        bottom_cooling = np.minimum((temperature <= threshold_cooling_bottom) * max_peak_cooling_bottom,
-                                    cooling_demand - top_cooling)
+        bottom_cooling = np.minimum(
+            (temperature <= threshold_cooling_bottom) * max_peak_cooling_bottom, cooling_demand - top_cooling
+        )
     borefield_heating = np.minimum(max_peak_heating_borefield, heating_demand - top_heating - bottom_heating)
     borefield_cooling = np.minimum(max_peak_cooling_borefield, cooling_demand - top_cooling - bottom_cooling)
     excess_heating = heating_demand - top_heating - bottom_heating - borefield_heating
@@ -153,11 +174,13 @@ def calculate_load(weather_file, load_data: Union[HourlyBuildingLoad, HourlyBuil
     new_load.hourly_heating_load = borefield_heating
     new_load.hourly_cooling_load = borefield_cooling
 
-    return new_load, {'borefield cooling': borefield_cooling,
-                      'borefield heating': borefield_heating,
-                      'excess cooling': excess_cooling,
-                      'excess heating': excess_heating,
-                      'top heating': top_heating,
-                      'top cooling': top_cooling,
-                      'bottom heating': bottom_heating,
-                      'bottom cooling': bottom_cooling}
+    return new_load, {
+        'borefield cooling': borefield_cooling,
+        'borefield heating': borefield_heating,
+        'excess cooling': excess_cooling,
+        'excess heating': excess_heating,
+        'top heating': top_heating,
+        'top cooling': top_cooling,
+        'bottom heating': bottom_heating,
+        'bottom cooling': bottom_cooling,
+    }

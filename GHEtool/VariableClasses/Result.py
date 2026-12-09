@@ -1,6 +1,7 @@
 """
 This file implements a Result class for temperature profiles.
 """
+
 import abc
 import numpy as np
 import warnings
@@ -9,7 +10,6 @@ from abc import ABC
 
 
 class _Results(ABC):
-
     def __init__(self, borehole_wall_temp: np.ndarray = np.array([])):
         """
         Parameters
@@ -205,13 +205,15 @@ class ResultsMonthly(_Results):
     Class which contains the temperatures of the fluid and borehole wall with a monthly resolution.
     """
 
-    def __init__(self,
-                 borehole_wall_temp: np.ndarray = np.array([]),
-                 peak_extraction: np.ndarray = np.array([]),
-                 peak_injection: np.ndarray = np.array([]),
-                 monthly_extraction: np.ndarray = np.array([]),
-                 monthly_injection: np.ndarray = np.array([]),
-                 baseload_temp: np.ndarray = np.array([])):
+    def __init__(
+        self,
+        borehole_wall_temp: np.ndarray = np.array([]),
+        peak_extraction: np.ndarray = np.array([]),
+        peak_injection: np.ndarray = np.array([]),
+        monthly_extraction: np.ndarray = np.array([]),
+        monthly_injection: np.ndarray = np.array([]),
+        baseload_temp: np.ndarray = np.array([]),
+    ):
         """
 
         Parameters
@@ -254,14 +256,16 @@ class ResultsMonthly(_Results):
 
     @property
     def monthly_extraction(self) -> np.ndarray:
-        warnings.warn("This will be removed in version 2.5.0. Please use 'baseload_temperature' instead.",
-                      DeprecationWarning)
+        warnings.warn(
+            "This will be removed in version 2.5.0. Please use 'baseload_temperature' instead.", DeprecationWarning
+        )
         return self._monthly_extraction
 
     @property
     def monthly_injection(self) -> np.ndarray:
-        warnings.warn("This will be removed in version 2.5.0. Please use 'baseload_temperature' instead.",
-                      DeprecationWarning)
+        warnings.warn(
+            "This will be removed in version 2.5.0. Please use 'baseload_temperature' instead.", DeprecationWarning
+        )
         return self._monthly_injection
 
     @property
@@ -400,9 +404,7 @@ class ResultsHourly(_Results):
     Class which contains the temperatures of the fluid and borehole wall with an hourly resolution.
     """
 
-    def __init__(self,
-                 borehole_wall_temp: np.ndarray = np.array([]),
-                 temperature_fluid: np.ndarray = np.array([])):
+    def __init__(self, borehole_wall_temp: np.ndarray = np.array([]), temperature_fluid: np.ndarray = np.array([])):
         """
 
         Parameters

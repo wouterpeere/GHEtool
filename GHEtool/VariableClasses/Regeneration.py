@@ -4,9 +4,15 @@ from typing import Union
 
 
 class Regeneration:
-
-    def __init__(self, power: Union[float, np.ndarray] = None, temperature: Union[float, np.ndarray] = None,
-                 a1: float = 0, a2: float = 0, min_delta_T: float = 0, surface: float = 1.0):
+    def __init__(
+        self,
+        power: Union[float, np.ndarray] = None,
+        temperature: Union[float, np.ndarray] = None,
+        a1: float = 0,
+        a2: float = 0,
+        min_delta_T: float = 0,
+        surface: float = 1.0,
+    ):
         """
         This defines the regeneration object.
 
@@ -78,7 +84,7 @@ class Regeneration:
         if abs(delta_T) <= self.min_delta_T and power == 0:
             return power
 
-        effective_ref_temp = (ref_temp - np.sign(delta_T) * self.min_delta_T)
+        effective_ref_temp = ref_temp - np.sign(delta_T) * self.min_delta_T
 
         effective_delta_T = effective_ref_temp - inlet_temperature
 
@@ -86,8 +92,8 @@ class Regeneration:
             # second degree
             alpha = power + (a1 + a2 * effective_delta_T) * effective_delta_T
             beta = (-1) * a1 / (2 * mfr * c_p) - a2 / (mfr * c_p) * effective_delta_T - 1
-            gamma = a2 / (4 * mfr ** 2 * c_p ** 2)
-            D = beta ** 2 - 4 * alpha * gamma
+            gamma = a2 / (4 * mfr**2 * c_p**2)
+            D = beta**2 - 4 * alpha * gamma
 
             x1 = ((-1) * beta + np.sqrt(D)) / (2 * gamma)
             x2 = ((-1) * beta - np.sqrt(D)) / (2 * gamma)

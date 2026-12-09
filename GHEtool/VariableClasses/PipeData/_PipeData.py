@@ -13,10 +13,9 @@ class _PipeData(BaseClass, ABC):
 
     __slots__ = 'k_g', 'k_p', 'epsilon'
 
-    def __init__(self, k_g: float = None,
-                 k_p: float = None,
-                 epsilon: float = 1e-6,
-                 groundwater_filled: bool = False) -> None:
+    def __init__(
+        self, k_g: float = None, k_p: float = None, epsilon: float = 1e-6, groundwater_filled: bool = False
+    ) -> None:
         """
 
         Parameters
@@ -37,8 +36,9 @@ class _PipeData(BaseClass, ABC):
         self.groundwater_filled = groundwater_filled
 
     @abc.abstractmethod
-    def calculate_resistances(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                              **kwargs) -> None:
+    def calculate_resistances(
+        self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float, **kwargs
+    ) -> None:
         """
         This function calculates the conductive and convective resistances, which are constant.
 
@@ -93,8 +93,14 @@ class _PipeData(BaseClass, ABC):
         """
 
     @abc.abstractmethod
-    def pressure_drop(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                      include_bend: bool = True, **kwargs) -> float:
+    def pressure_drop(
+        self,
+        fluid_data: _FluidData,
+        flow_rate_data: _FlowData,
+        borehole_length: float,
+        include_bend: bool = True,
+        **kwargs,
+    ) -> float:
         """
         Calculates the pressure drop across the entire borehole.
         It assumed that the U-tubes are all connected in parallel.

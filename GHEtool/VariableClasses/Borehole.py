@@ -1,17 +1,21 @@
 """
 This document contains all the information of the borehole class.
 """
+
 import copy
 import numbers
 
 import pygfunction as gt
-import scipy
 from scipy.interpolate import RegularGridInterpolator
 
 from GHEtool.VariableClasses.BaseClass import BaseClass
 from GHEtool.VariableClasses.FluidData import _FluidData, ConstantFluidData
-from GHEtool.VariableClasses.FlowData import _FlowData, VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate, \
-    ConstantDeltaTFlowRate
+from GHEtool.VariableClasses.FlowData import (
+    _FlowData,
+    VariableHourlyFlowRate,
+    VariableHourlyMultiyearFlowRate,
+    ConstantDeltaTFlowRate,
+)
 from GHEtool.VariableClasses.PipeData import _PipeData
 from typing import Union
 
@@ -26,9 +30,7 @@ class Borehole(BaseClass):
 
     __slots__ = '_fluid_data', '_pipe_data', '_Rb', 'use_constant_Rb', '_flow_data'
 
-    def __init__(self, fluid_data: _FluidData = None,
-                 pipe_data: _PipeData = None,
-                 flow_data: _FlowData = None):
+    def __init__(self, fluid_data: _FluidData = None, pipe_data: _PipeData = None, flow_data: _FlowData = None):
         """
 
         Parameters
@@ -259,8 +261,16 @@ class Borehole(BaseClass):
         self._flow_data = None
         self.use_constant_Rb = True
 
-    def calculate_Rb(self, H: float, D: float, r_b: float, k_s: Union[float, callable], depth: float = None,
-                     use_explicit_models: bool = False, **kwargs) -> float:
+    def calculate_Rb(
+        self,
+        H: float,
+        D: float,
+        r_b: float,
+        k_s: Union[float, callable],
+        depth: float = None,
+        use_explicit_models: bool = False,
+        **kwargs,
+    ) -> float:
         """
         This function calculates the equivalent borehole thermal resistance.
 
@@ -304,21 +314,35 @@ class Borehole(BaseClass):
         if self._interp is not None:
             try:
                 mfr = self.flow_data.mfr_borehole(fluid_data=self.fluid_data, **kwargs)
-                temp = self._interp(np.column_stack(
-                    [kwargs.get('temperature') if not isinstance(kwargs.get('temperature'),
-                                                                 (float, int)) else np.full_like(
-                        mfr, kwargs.get('temperature'), dtype=np.float64), mfr
-                     ]))
+                temp = self._interp(
+                    np.column_stack(
+                        [
+                            kwargs.get('temperature')
+                            if not isinstance(kwargs.get('temperature'), (float, int))
+                            else np.full_like(mfr, kwargs.get('temperature'), dtype=np.float64),
+                            mfr,
+                        ]
+                    )
+                )
                 return temp
             except:  # pragma: no cover
                 pass
 
         if use_explicit_models:
-            return np.nan_to_num(self.pipe_data.explicit_model_borehole_resistance(self.fluid_data, self.flow_data, (
-                k_s if isinstance(k_s, numbers.Real) else k_s(depth, D)), borehole, borehole_length=H, **kwargs))
+            return np.nan_to_num(
+                self.pipe_data.explicit_model_borehole_resistance(
+                    self.fluid_data,
+                    self.flow_data,
+                    (k_s if isinstance(k_s, numbers.Real) else k_s(depth, D)),
+                    borehole,
+                    borehole_length=H,
+                    **kwargs,
+                )
+            )
 
-        if isinstance(self.flow_data,
-                      (VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate, ConstantDeltaTFlowRate)):
+        if isinstance(
+            self.flow_data, (VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate, ConstantDeltaTFlowRate)
+        ):
             raise ValueError('You can only use explicit models when working with an constant flow rate.')
 
         def calculate(**kwargs):
@@ -328,8 +352,8 @@ class Borehole(BaseClass):
             pipe = self.pipe_data.pipe_model(k_s if isinstance(k_s, numbers.Real) else k_s(depth, D), borehole)
 
             return pipe.effective_borehole_thermal_resistance(
-                self.flow_data.mfr_borehole(fluid_data=self.fluid_data, **kwargs),
-                self.fluid_data.cp(**kwargs))
+                self.flow_data.mfr_borehole(fluid_data=self.fluid_data, **kwargs), self.fluid_data.cp(**kwargs)
+            )
 
         if 'temperature' in kwargs:
             kwargs_new = copy.deepcopy(kwargs)
@@ -349,12 +373,17 @@ class Borehole(BaseClass):
                     'k_s': k_s if isinstance(k_s, (float, int)) else k_s(depth, D),
                     'fluid': str(self.fluid_data),
                     'pipe': str(self.pipe_data),
-                    'flow': str(self.flow_data)
+                    'flow': str(self.flow_data),
                 }
                 if stored_interp_data != self._stored_interp_data or not self._use_stored_data:
-                    self._temperature_range = np.concatenate((
-                        np.linspace(self.fluid_data.freezing_point, 30,
-                                    kwargs.get('nb_of_points', self._nb_of_data_points)), np.arange(35, 105, 5)))
+                    self._temperature_range = np.concatenate(
+                        (
+                            np.linspace(
+                                self.fluid_data.freezing_point, 30, kwargs.get('nb_of_points', self._nb_of_data_points)
+                            ),
+                            np.arange(35, 105, 5),
+                        )
+                    )
 
                     self._y_val = np.zeros(self._temperature_range.shape)
 
@@ -369,7 +398,7 @@ class Borehole(BaseClass):
                         'k_s': k_s if isinstance(k_s, (float, int)) else k_s(depth, D),
                         'fluid': str(self.fluid_data),
                         'pipe': str(self.pipe_data),
-                        'flow': str(self.flow_data)
+                        'flow': str(self.flow_data),
                     }
 
                 # interpolate
@@ -377,8 +406,9 @@ class Borehole(BaseClass):
 
         return calculate(**kwargs)
 
-    def get_Rb(self, H: float, D: float, r_b: float, k_s: Union[callable, float], depth: float = None,
-               **kwargs) -> float:
+    def get_Rb(
+        self, H: float, D: float, r_b: float, k_s: Union[callable, float], depth: float = None, **kwargs
+    ) -> float:
         """
         This function returns the equivalent borehole thermal resistance.
         If use_constant_Rb is True, self._Rb is returned, otherwise the resistance is calculated.
@@ -410,10 +440,14 @@ class Borehole(BaseClass):
 
         return self.calculate_Rb(H, D, r_b, k_s if isinstance(k_s, (int, float)) else k_s(depth, D), **kwargs)
 
-    def _calculate_borefield_inlet_outlet_temperature(self, power: Union[float, np.ndarray],
-                                                      temperature: Union[float, np.ndarray],
-                                                      borehole_wall: Union[float, np.ndarray] = None,
-                                                      nb_of_boreholes: int = 0, **kwargs) -> tuple:
+    def _calculate_borefield_inlet_outlet_temperature(
+        self,
+        power: Union[float, np.ndarray],
+        temperature: Union[float, np.ndarray],
+        borehole_wall: Union[float, np.ndarray] = None,
+        nb_of_boreholes: int = 0,
+        **kwargs,
+    ) -> tuple:
         """
         This function calculates the inlet and outlet temperature of the borefield given the power and the average
         fluid temperature.
@@ -440,31 +474,47 @@ class Borehole(BaseClass):
             Raises TypeError when a constant borehole thermal resistance is used.
         """
         if self.use_constant_Rb:
-            raise TypeError("The inlet and outlet temperatures cannot be calculated when a constant effective borehole"
-                            "thermal resistance is used.")
+            raise TypeError(
+                "The inlet and outlet temperatures cannot be calculated when a constant effective borehole"
+                "thermal resistance is used."
+            )
 
         delta_temp = power / (
-                self.fluid_data.cp(temperature=temperature) / 1000 *
-                self.flow_data.mfr_borefield(fluid_data=self.fluid_data, temperature=temperature,
-                                             nb_of_boreholes=nb_of_boreholes, power=power, **kwargs))
+            self.fluid_data.cp(temperature=temperature)
+            / 1000
+            * self.flow_data.mfr_borefield(
+                fluid_data=self.fluid_data,
+                temperature=temperature,
+                nb_of_boreholes=nb_of_boreholes,
+                power=power,
+                **kwargs,
+            )
+        )
 
-        delta_temp = np.nan_to_num(delta_temp, )
+        delta_temp = np.nan_to_num(
+            delta_temp,
+        )
 
         # limit delta temp to max 2x difference between fluid and borehole wall
         if borehole_wall is not None:
             diff = temperature - borehole_wall  # negative is extraction
             max_delta = 2 * diff
-            delta_temp = np.where(
-                delta_temp > 0,
-                np.minimum(max_delta, delta_temp),
-                np.maximum(max_delta, delta_temp)
-            )
+            delta_temp = np.where(delta_temp > 0, np.minimum(max_delta, delta_temp), np.maximum(max_delta, delta_temp))
 
         # power < 0 when in extraction
         return temperature + delta_temp / 2, temperature - delta_temp / 2
 
-    def set_interpolator(self, H: float, D: float, r_b: float, k_s: float, depth: float, nb_of_boreholes: int,
-                         mfr_range=(0.01, 5), n_mfr=500):
+    def set_interpolator(
+        self,
+        H: float,
+        D: float,
+        r_b: float,
+        k_s: float,
+        depth: float,
+        nb_of_boreholes: int,
+        mfr_range=(0.01, 5),
+        n_mfr=500,
+    ):
         """
         Precompute Rb on a (temperature x flow_rate) grid and return a fast interpolator.
 
@@ -483,6 +533,7 @@ class Borehole(BaseClass):
             The 1D axes used to build the grid (for bounds-checking / diagnostics).
         """
         from GHEtool import TemperatureDependentFluidData
+
         if isinstance(self._fluid_data, TemperatureDependentFluidData):
             temp_grid = self._fluid_data._spacing
         else:
@@ -495,13 +546,23 @@ class Borehole(BaseClass):
         T_flat = T_mesh.ravel()
         MFR_flat = MFR_mesh.ravel()
 
-        Rb_flat = self.get_Rb(H, D, r_b, k_s, depth, use_explicit_models=True, nb_of_boreholes=nb_of_boreholes,
-                              temperature=T_flat, mfr_borehole=MFR_flat)
+        Rb_flat = self.get_Rb(
+            H,
+            D,
+            r_b,
+            k_s,
+            depth,
+            use_explicit_models=True,
+            nb_of_boreholes=nb_of_boreholes,
+            temperature=T_flat,
+            mfr_borehole=MFR_flat,
+        )
 
         Rb_grid = np.asarray(Rb_flat).reshape(len(temp_grid), n_mfr)
 
         interp = RegularGridInterpolator(
-            (temp_grid, mfr_grid), Rb_grid,
+            (temp_grid, mfr_grid),
+            Rb_grid,
             method='linear',  # 'cubic'/'quintic' available if you want smoother Rb
             bounds_error=False,  # extrapolate rather than raise outside the grid...
             fill_value=None,  # ...set to np.nan instead if you'd rather be warned
@@ -523,6 +584,8 @@ class Borehole(BaseClass):
     def __export__(self):
         if self.use_constant_Rb:
             return {'Rb': self.Rb}
-        return {'fluid': self.fluid_data.__export__(),
-                'pipe': self.pipe_data.__export__(),
-                'flow': self.flow_data.__export__()}
+        return {
+            'fluid': self.fluid_data.__export__(),
+            'pipe': self.pipe_data.__export__(),
+            'flow': self.flow_data.__export__(),
+        }

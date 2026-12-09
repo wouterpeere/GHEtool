@@ -1,18 +1,19 @@
 """
 This file contains both the CustomGFunction class and all the relevant information w.r.t. custom gfunctions.
 """
+
 import copy
 import math
 import pickle
 import warnings
-from typing import List, Union
+from typing import Union
 
 import numpy as np
 import pygfunction as gt
 from scipy import interpolate
 
 
-def _time_values(dt=3600., t_max=100. * 8760 * 3600.) -> np.array:
+def _time_values(dt=3600.0, t_max=100.0 * 8760 * 3600.0) -> np.array:
     """
     This function calculates the default time values for the g-function.
     This is based on the Load aggregation algorithm of Claesson and Javed [#ClaessonJaved2012]_.
@@ -63,10 +64,10 @@ class CustomGFunction:
         self._time_array: np.ndarray = np.array([])
         self._borehole_length_array: np.ndarray = np.array([])
 
-        self.max_borehole_length: float = 0.
-        self.min_borehole_length: float = 0.
-        self.max_t: float = 0.
-        self.min_t: float = 0.
+        self.max_borehole_length: float = 0.0
+        self.min_borehole_length: float = 0.0
+        self.max_t: float = 0.0
+        self.min_t: float = 0.0
 
         self.time_array = CustomGFunction.DEFAULT_TIME_ARRAY
         self.borehole_length_array = CustomGFunction.DEFAULT_LENGTH_ARRAY
@@ -106,8 +107,9 @@ class CustomGFunction:
         # initialise gvalue array
         self.gvalues_array = np.zeros((self.borehole_length_array.size, self.time_array.size))
 
-    def calculate_gfunction(self, time_value: Union[list, float, np.ndarray], borehole_length: float,
-                            check: bool = False) -> np.ndarray:
+    def calculate_gfunction(
+        self, time_value: Union[list, float, np.ndarray], borehole_length: float, check: bool = False
+    ) -> np.ndarray:
         """
         This function returns the gfunction value, based on interpolation between precalculated values.
 
@@ -135,12 +137,18 @@ class CustomGFunction:
 
         if not isinstance(time_value, (float, int)):
             # multiple values are requested
-            g_value = interpolate.interpn((self.borehole_length_array, self.time_array), self.gvalues_array,
-                                          np.array([[borehole_length, t] for t in time_value]))
+            g_value = interpolate.interpn(
+                (self.borehole_length_array, self.time_array),
+                self.gvalues_array,
+                np.array([[borehole_length, t] for t in time_value]),
+            )
         else:
             # only one value is requested
-            g_value = interpolate.interpn((self.borehole_length_array, self.time_array), self.gvalues_array,
-                                          np.array([borehole_length, time_value]))
+            g_value = interpolate.interpn(
+                (self.borehole_length_array, self.time_array),
+                self.gvalues_array,
+                np.array([borehole_length, time_value]),
+            )
         return g_value
 
     def within_range(self, time_value: Union[list, float, np.ndarray], borehole_length: float) -> bool:
@@ -171,26 +179,43 @@ class CustomGFunction:
         # check if borehole_length in precalculated data range
         if borehole_length > self.max_borehole_length or borehole_length < self.min_borehole_length:
             warnings.warn(
-                "The requested borehole length of " + str(borehole_length) + "m is outside the bounds of " + str(
-                    self.min_borehole_length) +
-                " and " + str(self.max_borehole_length) +
-                " of the precalculated data. The gfunctions will be calculated jit.", UserWarning)
+                "The requested borehole length of "
+                + str(borehole_length)
+                + "m is outside the bounds of "
+                + str(self.min_borehole_length)
+                + " and "
+                + str(self.max_borehole_length)
+                + " of the precalculated data. The gfunctions will be calculated jit.",
+                UserWarning,
+            )
             return False
 
         # check if max time in precalculated data range
         if max_time_value > self.max_t:
             warnings.warn(
-                "The requested time of " + str(max_time_value) + "s is outside the bounds of " + str(self.min_t) +
-                " and " + str(self.max_t) + " of the precalculated data. The gfunctions will be calculated jit.",
-                UserWarning)
+                "The requested time of "
+                + str(max_time_value)
+                + "s is outside the bounds of "
+                + str(self.min_t)
+                + " and "
+                + str(self.max_t)
+                + " of the precalculated data. The gfunctions will be calculated jit.",
+                UserWarning,
+            )
             return False
 
         # check if min time in precalculated data range
         if min_time_value < self.min_t:
             warnings.warn(
-                "The requested time of " + str(min_time_value) + "s is outside the bounds of " + str(self.min_t) +
-                " and " + str(self.max_t) + " of the precalculated data. The gfunctions will be calculated jit.",
-                UserWarning)
+                "The requested time of "
+                + str(min_time_value)
+                + "s is outside the bounds of "
+                + str(self.min_t)
+                + " and "
+                + str(self.max_t)
+                + " of the precalculated data. The gfunctions will be calculated jit.",
+                UserWarning,
+            )
             return False
 
         return True
@@ -211,7 +236,7 @@ class CustomGFunction:
         None
         """
         # chek if there is a method in options
-        if not "method" in self.options:
+        if "method" not in self.options:
             self.options["method"] = "equivalent"
 
         for idx, borehole_length in enumerate(self.borehole_length_array):
@@ -227,10 +252,13 @@ class CustomGFunction:
             tilt = np.average(borefield.tilt)
 
             depth = borehole_length * math.cos(tilt) + D
-            gfunc_uniform_T = gt.gfunction.gFunction(borefield,
-                                                     alpha if isinstance(alpha, float) else alpha(depth, D),
-                                                     self.time_array, options=self.options,
-                                                     method=self.options["method"])
+            gfunc_uniform_T = gt.gfunction.gFunction(
+                borefield,
+                alpha if isinstance(alpha, float) else alpha(depth, D),
+                self.time_array,
+                options=self.options,
+                method=self.options["method"],
+            )
 
             self.gvalues_array[idx] = gfunc_uniform_T.gFunc
 

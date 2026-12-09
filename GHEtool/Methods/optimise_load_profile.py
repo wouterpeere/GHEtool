@@ -5,12 +5,26 @@ from typing import Union
 from scipy.signal import convolve, oaconvolve
 
 from GHEtool import VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate
-from GHEtool.VariableClasses import HourlyBuildingLoad, HourlyBuildingLoadMultiYear, ConstantFluidData, \
-    ConstantFlowRate, ConstantDeltaTFlowRate, SCOP, SEER
+from GHEtool.VariableClasses import (
+    HourlyBuildingLoad,
+    HourlyBuildingLoadMultiYear,
+    ConstantFluidData,
+    ConstantFlowRate,
+    ConstantDeltaTFlowRate,
+    SCOP,
+    SEER,
+)
 
 
-def _find_root_regula_falsi(error_function, x_violating: float, error_violating: float, x_safe: float,
-                            error_safe: float, temperature_threshold: float, max_iterations: int = 50) -> float:
+def _find_root_regula_falsi(
+    error_function,
+    x_violating: float,
+    error_violating: float,
+    x_safe: float,
+    error_safe: float,
+    temperature_threshold: float,
+    max_iterations: int = 50,
+) -> float:
     """
     This function searches the value x for which the error function equals zero, with the Illinois variant of the
     regula falsi method. The error is positive when a temperature limit is crossed and negative when it is respected.
@@ -41,7 +55,7 @@ def _find_root_regula_falsi(error_function, x_violating: float, error_violating:
     """
     last_side_updated = 0
     for _ in range(max_iterations):
-        if abs(x_safe - x_violating) <= 1e-9 * max(1., abs(x_safe)):
+        if abs(x_safe - x_violating) <= 1e-9 * max(1.0, abs(x_safe)):
             # bracket collapsed, so the error function has a jump here
             break  # pragma: no cover
         x = (x_violating * error_safe - x_safe * error_violating) / (error_safe - error_violating)
@@ -80,12 +94,20 @@ def _get_hourly_building_loads(building_load: Union[HourlyBuildingLoad, HourlyBu
     """
     if isinstance(building_load, HourlyBuildingLoad):
         return building_load._hourly_heating_load, building_load._hourly_dhw_load, building_load._hourly_cooling_load
-    return building_load.hourly_heating_load_simulation_period, building_load.hourly_dhw_load_simulation_period, \
-        building_load.hourly_cooling_load_simulation_period
+    return (
+        building_load.hourly_heating_load_simulation_period,
+        building_load.hourly_dhw_load_simulation_period,
+        building_load.hourly_cooling_load_simulation_period,
+    )
 
 
-def _set_peak_loads(borefield, building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
-                    peak_heat_load: float, peak_dhw_load: float, peak_cool_load: float) -> None:
+def _set_peak_loads(
+    borefield,
+    building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
+    peak_heat_load: float,
+    peak_dhw_load: float,
+    peak_cool_load: float,
+) -> None:
     """
     This function limits the primary geothermal extraction and injection load of the borefield to the given peaks.
 
@@ -112,8 +134,9 @@ def _set_peak_loads(borefield, building_load: Union[HourlyBuildingLoad, HourlyBu
     borefield.load.set_hourly_dhw_load(np.minimum(peak_dhw_load, hourly_dhw_load))
 
 
-def _calculate_min_max_temperature(borefield, use_hourly_resolution: bool, index_mask: Union[np.ndarray, None]) \
-        -> tuple[float, float]:
+def _calculate_min_max_temperature(
+    borefield, use_hourly_resolution: bool, index_mask: Union[np.ndarray, None]
+) -> tuple[float, float]:
     """
     This function calculates the temperature profile of the borefield (with the load that is set) and returns the
     minimum and maximum fluid temperature that are compared with the temperature limits.
@@ -132,25 +155,30 @@ def _calculate_min_max_temperature(borefield, use_hourly_resolution: bool, index
     tuple [float, float]
         minimum temperature, maximum temperature [°C]
     """
-    borefield._calculate_temperature_profile(length=borefield.H, hourly=use_hourly_resolution,
-                                             g_values=borefield._temp_results.get('g_values'),  # always the same
-                                             g_value_differences=borefield._temp_results.get(
-                                                 'g_value_differences'),
-                                             first_last_year=isinstance(borefield.load,
-                                                                        HourlyBuildingLoad))  # always the same
+    borefield._calculate_temperature_profile(
+        length=borefield.H,
+        hourly=use_hourly_resolution,
+        g_values=borefield._temp_results.get('g_values'),  # always the same
+        g_value_differences=borefield._temp_results.get('g_value_differences'),
+        first_last_year=isinstance(borefield.load, HourlyBuildingLoad),
+    )  # always the same
     if borefield._calculation_setup.size_based_on == 'average':
         return np.min(borefield.results.peak_extraction[index_mask]), np.max(
-            borefield.results.peak_injection[index_mask])
+            borefield.results.peak_injection[index_mask]
+        )
     elif borefield._calculation_setup.size_based_on == 'inlet':
         return np.min(borefield.results.peak_extraction_inlet[index_mask]), np.max(
-            borefield.results.peak_injection_inlet[index_mask])
+            borefield.results.peak_injection_inlet[index_mask]
+        )
     return np.min(borefield.results.peak_extraction_outlet[index_mask]), np.max(
-        borefield.results.peak_injection_outlet[index_mask])
+        borefield.results.peak_injection_outlet[index_mask]
+    )
 
 
-def _calculate_external_load(building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
-                             borefield_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]) \
-        -> Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]:
+def _calculate_external_load(
+    building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
+    borefield_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
+) -> Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]:
     """
     This function calculates the part of the building load that is not covered by the borefield.
 
@@ -171,28 +199,43 @@ def _calculate_external_load(building_load: Union[HourlyBuildingLoad, HourlyBuil
         external_load.start_month = building_load.start_month
 
         external_load.set_hourly_heating_load(
-            np.maximum(0, building_load._hourly_heating_load - borefield_load._hourly_heating_load))
+            np.maximum(0, building_load._hourly_heating_load - borefield_load._hourly_heating_load)
+        )
         external_load.set_hourly_cooling_load(
-            np.maximum(0, building_load._hourly_cooling_load - borefield_load._hourly_cooling_load))
+            np.maximum(0, building_load._hourly_cooling_load - borefield_load._hourly_cooling_load)
+        )
         external_load.set_hourly_dhw_load(
-            np.maximum(0, building_load._hourly_dhw_load - borefield_load._hourly_dhw_load))
+            np.maximum(0, building_load._hourly_dhw_load - borefield_load._hourly_dhw_load)
+        )
         return external_load
 
     external_load = HourlyBuildingLoadMultiYear()
     external_load.set_hourly_heating_load(
-        np.maximum(0,
-                   building_load.hourly_heating_load_simulation_period - borefield_load.hourly_heating_load_simulation_period))
+        np.maximum(
+            0,
+            building_load.hourly_heating_load_simulation_period - borefield_load.hourly_heating_load_simulation_period,
+        )
+    )
     external_load.set_hourly_cooling_load(
-        np.maximum(0,
-                   building_load.hourly_cooling_load_simulation_period - borefield_load.hourly_cooling_load_simulation_period))
+        np.maximum(
+            0,
+            building_load.hourly_cooling_load_simulation_period - borefield_load.hourly_cooling_load_simulation_period,
+        )
+    )
     external_load.set_hourly_dhw_load(
-        np.maximum(0,
-                   building_load.hourly_dhw_load_simulation_period - borefield_load.hourly_dhw_load_simulation_period))
+        np.maximum(
+            0, building_load.hourly_dhw_load_simulation_period - borefield_load.hourly_dhw_load_simulation_period
+        )
+    )
     return external_load
 
 
-def _create_multiyear_load(building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
-                           heating: np.ndarray, cooling: np.ndarray, dhw: np.ndarray) -> HourlyBuildingLoadMultiYear:
+def _create_multiyear_load(
+    building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
+    heating: np.ndarray,
+    cooling: np.ndarray,
+    dhw: np.ndarray,
+) -> HourlyBuildingLoadMultiYear:
     """
     This function creates a multi-year hourly building load with the same settings (efficiencies, peak durations ...)
     as the given building load.
@@ -213,8 +256,9 @@ def _create_multiyear_load(building_load: Union[HourlyBuildingLoad, HourlyBuildi
     HourlyBuildingLoadMultiYear
         Multi-year hourly building load
     """
-    multiyear_load = HourlyBuildingLoadMultiYear(heating, cooling, building_load._cop, building_load._eer, dhw,
-                                                 building_load._cop_dhw)
+    multiyear_load = HourlyBuildingLoadMultiYear(
+        heating, cooling, building_load._cop, building_load._eer, dhw, building_load._cop_dhw
+    )
     multiyear_load.exclude_DHW_from_peak = building_load.exclude_DHW_from_peak
     multiyear_load.peak_extraction_duration = building_load.peak_extraction_duration / 3600
     multiyear_load.peak_injection_duration = building_load.peak_injection_duration / 3600
@@ -222,9 +266,9 @@ def _create_multiyear_load(building_load: Union[HourlyBuildingLoad, HourlyBuildi
     return multiyear_load
 
 
-def _limit_to_max_heat_pump_power(borefield, building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
-                                  use_hourly_resolution: bool) \
-        -> Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]:
+def _limit_to_max_heat_pump_power(
+    borefield, building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear], use_hourly_resolution: bool
+) -> Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]:
     """
     This function limits the building load that is covered by the borefield to the maximum power of the heat pump
     at the fluid temperatures of the final load.
@@ -251,15 +295,17 @@ def _limit_to_max_heat_pump_power(borefield, building_load: Union[HourlyBuilding
         Borefield load, limited to the maximum heat pump power
     """
     load = borefield.load
-    if not load._limit_to_max_heat_pump_power or \
-            (isinstance(load.cop, SCOP) and isinstance(load.cop_dhw, SCOP) and isinstance(load.eer, SEER)):
+    if not load._limit_to_max_heat_pump_power or (
+        isinstance(load.cop, SCOP) and isinstance(load.cop_dhw, SCOP) and isinstance(load.eer, SEER)
+    ):
         return load
 
     # hourly temperature profile over the whole simulation period (not only the first and last year)
     borefield._calculate_temperature_profile(
         hourly=True,
         g_values=borefield._temp_results.get('g_values') if use_hourly_resolution else None,
-        g_value_differences=borefield._temp_results.get('g_value_differences') if use_hourly_resolution else None)
+        g_value_differences=borefield._temp_results.get('g_value_differences') if use_hourly_resolution else None,
+    )
     heating = np.array(load._get_max_power_heating, dtype=float)
     dhw = np.array(load._get_max_power_dhw, dtype=float)
     cooling = np.array(load._get_max_power_cooling, dtype=float)
@@ -268,17 +314,18 @@ def _limit_to_max_heat_pump_power(borefield, building_load: Union[HourlyBuilding
 
 
 def optimise_load_profile_power(
-        borefield,
-        building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
-        temperature_threshold: float = 0.05,
-        use_hourly_resolution: bool = True,
-        max_peak_heating: float = None,
-        max_peak_cooling: float = None,
-        max_peak_dhw: float = None,
-        dhw_preferential: bool = None,
-        max_nb_of_sweeps: int = 20
+    borefield,
+    building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
+    temperature_threshold: float = 0.05,
+    use_hourly_resolution: bool = True,
+    max_peak_heating: float = None,
+    max_peak_cooling: float = None,
+    max_peak_dhw: float = None,
+    dhw_preferential: bool = None,
+    max_nb_of_sweeps: int = 20,
 ) -> tuple[
-    Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear], Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]]:
+    Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear], Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]
+]:
     """
     This function optimises the load for maximum power in extraction and injection based on the given borefield and
     the given hourly building load. It does so based on a load-duration curve.
@@ -332,8 +379,11 @@ def optimise_load_profile_power(
     borefield = copy.deepcopy(borefield)
 
     # check if hourly flow rate is given and the temperature profile is monthly
-    if (not use_hourly_resolution and not borefield.borehole.use_constant_Rb and
-            isinstance(borefield.borehole.flow_data, (VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate))):
+    if (
+        not use_hourly_resolution
+        and not borefield.borehole.use_constant_Rb
+        and isinstance(borefield.borehole.flow_data, (VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate))
+    ):
         raise ValueError('No monthly resolution can be used when working with an hourly flow rate.')
 
     # check if hourly load is given
@@ -345,12 +395,18 @@ def optimise_load_profile_power(
         raise ValueError(f"The temperature threshold is {temperature_threshold}, but it cannot be below 0!")
 
     # since the depth does not change, the Rb* value is constant, if there is no temperature dependent fluid data
-    if isinstance(borefield.borehole.fluid_data, ConstantFluidData) \
-            and isinstance(borefield.borehole.flow_data,
-                           ConstantFlowRate) and borefield._calculation_setup.size_based_on == 'average':
-        borefield.Rb = borefield.borehole.get_Rb(borefield.H, borefield.D, borefield.r_b,
-                                                 borefield.ground_data.k_s(borefield.depth, borefield.D),
-                                                 nb_of_boreholes=borefield.number_of_boreholes)
+    if (
+        isinstance(borefield.borehole.fluid_data, ConstantFluidData)
+        and isinstance(borefield.borehole.flow_data, ConstantFlowRate)
+        and borefield._calculation_setup.size_based_on == 'average'
+    ):
+        borefield.Rb = borefield.borehole.get_Rb(
+            borefield.H,
+            borefield.D,
+            borefield.r_b,
+            borefield.ground_data.k_s(borefield.depth, borefield.D),
+            nb_of_boreholes=borefield.number_of_boreholes,
+        )
 
     # set load
     borefield.load = copy.deepcopy(building_load)
@@ -368,8 +424,11 @@ def optimise_load_profile_power(
         init_peak_dhw = min(init_peak_dhw, max_peak_dhw)
 
     # lowest peak loads (0.1 kW, or less if the initial peak is already lower)
-    min_peak_heating, min_peak_dhw, min_peak_cooling = \
-        min(0.1, init_peak_heating), min(0.1, init_peak_dhw), min(0.1, init_peak_cooling)
+    min_peak_heating, min_peak_dhw, min_peak_cooling = (
+        min(0.1, init_peak_heating),
+        min(0.1, init_peak_dhw),
+        min(0.1, init_peak_cooling),
+    )
     range_heating, range_dhw = init_peak_heating - min_peak_heating, init_peak_dhw - min_peak_dhw
     max_heating_reduction = range_heating if dhw_preferential is None else range_heating + range_dhw
 
@@ -393,17 +452,19 @@ def optimise_load_profile_power(
         tuple [float, float]
             peak heating load, peak dhw load [kW]
         """
-        heating_reduction = min(max(heating_reduction, 0.), max_heating_reduction)
+        heating_reduction = min(max(heating_reduction, 0.0), max_heating_reduction)
         if dhw_preferential is None:
             # dhw is not optimised
             return init_peak_heating - heating_reduction, init_peak_dhw
         if dhw_preferential:
             # first reduce the peak load in heating before touching the dhw load
-            return max(min_peak_heating, init_peak_heating - heating_reduction), \
-                max(min_peak_dhw, init_peak_dhw - max(0., heating_reduction - range_heating))
+            return max(min_peak_heating, init_peak_heating - heating_reduction), max(
+                min_peak_dhw, init_peak_dhw - max(0.0, heating_reduction - range_heating)
+            )
         # first reduce the peak load in dhw before touching the heating load
-        return max(min_peak_heating, init_peak_heating - max(0., heating_reduction - range_dhw)), \
-            max(min_peak_dhw, init_peak_dhw - heating_reduction)
+        return max(min_peak_heating, init_peak_heating - max(0.0, heating_reduction - range_dhw)), max(
+            min_peak_dhw, init_peak_dhw - heating_reduction
+        )
 
     calculated_temperatures = {}
 
@@ -427,8 +488,7 @@ def optimise_load_profile_power(
         key = (heating_reduction, peak_cool_load)
         if key not in calculated_temperatures:
             _set_peak_loads(borefield, building_load, *get_heating_peaks(heating_reduction), peak_cool_load)
-            calculated_temperatures[key] = _calculate_min_max_temperature(borefield, use_hourly_resolution,
-                                                                          index_mask)
+            calculated_temperatures[key] = _calculate_min_max_temperature(borefield, use_hourly_resolution, index_mask)
         return calculated_temperatures[key]
 
     def calculate_error_heating(heating_reduction: float, peak_cool_load: float) -> float:
@@ -464,9 +524,14 @@ def optimise_load_profile_power(
         if error_max_reduction >= -temperature_threshold:
             # the limit can only (or not even) be met with the lowest heating peak
             return max_heating_reduction  # pragma: no cover
-        return _find_root_regula_falsi(lambda x: calculate_error_heating(x, peak_cool_load),
-                                       heating_reduction, error, max_heating_reduction, error_max_reduction,
-                                       temperature_threshold)
+        return _find_root_regula_falsi(
+            lambda x: calculate_error_heating(x, peak_cool_load),
+            heating_reduction,
+            error,
+            max_heating_reduction,
+            error_max_reduction,
+            temperature_threshold,
+        )
 
     def optimise_cooling(peak_cool_load: float, heating_reduction: float) -> float:
         """
@@ -493,12 +558,17 @@ def optimise_load_profile_power(
         if error_min_peak >= -temperature_threshold:
             # the limit can only (or not even) be met with the lowest cooling peak
             return min_peak_cooling  # pragma: no cover
-        return _find_root_regula_falsi(lambda x: calculate_error_cooling(x, heating_reduction),
-                                       peak_cool_load, error, min_peak_cooling, error_min_peak,
-                                       temperature_threshold)
+        return _find_root_regula_falsi(
+            lambda x: calculate_error_cooling(x, heating_reduction),
+            peak_cool_load,
+            error,
+            min_peak_cooling,
+            error_min_peak,
+            temperature_threshold,
+        )
 
     # peak loads for iteration
-    heating_reduction: float = 0.
+    heating_reduction: float = 0.0
     peak_cool_load: float = init_peak_cooling
     for _ in range(max_nb_of_sweeps):
         new_heating_reduction = optimise_heating(heating_reduction, peak_cool_load)
@@ -517,13 +587,16 @@ def optimise_load_profile_power(
     # final check
     assert np.allclose(
         borefield.load.hourly_heating_load_simulation_period + external_load.hourly_heating_load_simulation_period,
-        building_load.hourly_heating_load_simulation_period)
+        building_load.hourly_heating_load_simulation_period,
+    )
     assert np.allclose(
         borefield.load.hourly_cooling_load_simulation_period + external_load.hourly_cooling_load_simulation_period,
-        building_load.hourly_cooling_load_simulation_period)
+        building_load.hourly_cooling_load_simulation_period,
+    )
     assert np.allclose(
         borefield.load.hourly_dhw_load_simulation_period + external_load.hourly_dhw_load_simulation_period,
-        building_load.hourly_dhw_load_simulation_period)
+        building_load.hourly_dhw_load_simulation_period,
+    )
 
     return borefield.load, external_load
 
@@ -547,11 +620,12 @@ def _create_load_duration_curve(hourly_load: np.ndarray) -> tuple:
     sorted_load = np.sort(np.asarray(hourly_load, dtype=float))
     number_of_hours = len(sorted_load)
     if number_of_hours == 0 or sorted_load[-1] <= 0:
-        return lambda peak: 0., lambda energy: 0.
+        return lambda peak: 0.0, lambda energy: 0.0
     # energy at the peaks equal to the sorted hourly values (including the point (0, 0))
-    peaks = np.concatenate(([0.], sorted_load))
-    energies = np.concatenate(([0.], np.cumsum(sorted_load) - sorted_load
-                               + sorted_load * (number_of_hours - np.arange(number_of_hours))))
+    peaks = np.concatenate(([0.0], sorted_load))
+    energies = np.concatenate(
+        ([0.0], np.cumsum(sorted_load) - sorted_load + sorted_load * (number_of_hours - np.arange(number_of_hours)))
+    )
 
     def calculate_energy(peak: float) -> float:
         return float(np.interp(peak, peaks, energies))
@@ -563,18 +637,19 @@ def _create_load_duration_curve(hourly_load: np.ndarray) -> tuple:
 
 
 def optimise_load_profile_balance(
-        borefield,
-        building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
-        temperature_threshold: float = 0.05,
-        use_hourly_resolution: bool = True,
-        max_peak_heating: float = None,
-        max_peak_cooling: float = None,
-        max_peak_dhw: float = None,
-        dhw_preferential: bool = None,
-        imbalance_factor: float = 0.01,
-        max_nb_of_iterations: int = 10
+    borefield,
+    building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
+    temperature_threshold: float = 0.05,
+    use_hourly_resolution: bool = True,
+    max_peak_heating: float = None,
+    max_peak_cooling: float = None,
+    max_peak_dhw: float = None,
+    dhw_preferential: bool = None,
+    imbalance_factor: float = 0.01,
+    max_nb_of_iterations: int = 10,
 ) -> tuple[
-    Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear], Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]]:
+    Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear], Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear]
+]:
     """
     This function optimises the load for maximum power in extraction and injection based on the given borefield and
     the given hourly building load, by maintaining a zero imbalance. It does so based on a load-duration curve.
@@ -630,8 +705,11 @@ def optimise_load_profile_balance(
         ValueError if no correct load data is given or the threshold is negative
     """
     # check if hourly flow rate is given and the temperature profile is monthly
-    if (not use_hourly_resolution and not borefield.borehole.use_constant_Rb and
-            isinstance(borefield.borehole.flow_data, (VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate))):
+    if (
+        not use_hourly_resolution
+        and not borefield.borehole.use_constant_Rb
+        and isinstance(borefield.borehole.flow_data, (VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate))
+    ):
         raise ValueError('No monthly resolution can be used when working with an hourly flow rate.')
 
     # check if hourly load is given
@@ -647,20 +725,33 @@ def optimise_load_profile_balance(
 
     if imbalance_factor == 1:
         # no constraint on the imbalance, so this is the same as optimising for power
-        return optimise_load_profile_power(borefield, building_load, temperature_threshold, use_hourly_resolution,
-                                           max_peak_heating, max_peak_cooling, max_peak_dhw,
-                                           dhw_preferential=dhw_preferential)
+        return optimise_load_profile_power(
+            borefield,
+            building_load,
+            temperature_threshold,
+            use_hourly_resolution,
+            max_peak_heating,
+            max_peak_cooling,
+            max_peak_dhw,
+            dhw_preferential=dhw_preferential,
+        )
 
     # copy borefield
     borefield = copy.deepcopy(borefield)
 
     # since the depth does not change, the Rb* value is constant, if there is no temperature dependent fluid data
-    if isinstance(borefield.borehole.fluid_data, ConstantFluidData) \
-            and isinstance(borefield.borehole.flow_data,
-                           ConstantFlowRate) and borefield._calculation_setup.size_based_on == 'average':
-        borefield.Rb = borefield.borehole.get_Rb(borefield.H, borefield.D, borefield.r_b,
-                                                 borefield.ground_data.k_s(borefield.depth, borefield.D),
-                                                 nb_of_boreholes=borefield.number_of_boreholes)
+    if (
+        isinstance(borefield.borehole.fluid_data, ConstantFluidData)
+        and isinstance(borefield.borehole.flow_data, ConstantFlowRate)
+        and borefield._calculation_setup.size_based_on == 'average'
+    ):
+        borefield.Rb = borefield.borehole.get_Rb(
+            borefield.H,
+            borefield.D,
+            borefield.r_b,
+            borefield.ground_data.k_s(borefield.depth, borefield.D),
+            nb_of_boreholes=borefield.number_of_boreholes,
+        )
 
     # set load
     borefield.load = copy.deepcopy(building_load)
@@ -679,8 +770,11 @@ def optimise_load_profile_balance(
         init_peak_dhw = min(init_peak_dhw, max_peak_dhw)
 
     # lowest peak loads (0.1 kW, or less if the initial peak is already lower)
-    min_peak_heating, min_peak_dhw, min_peak_cooling = \
-        min(0.1, init_peak_heating), min(0.1, init_peak_dhw), min(0.1, init_peak_cooling)
+    min_peak_heating, min_peak_dhw, min_peak_cooling = (
+        min(0.1, init_peak_heating),
+        min(0.1, init_peak_dhw),
+        min(0.1, init_peak_cooling),
+    )
 
     n_hours = borefield.load.simulation_period * 8760
     if isinstance(borefield.load, HourlyBuildingLoad) and use_hourly_resolution:
@@ -703,7 +797,7 @@ def optimise_load_profile_balance(
         factor_cooling = load.conversion_factor_secondary_to_primary_cooling(load.eer.SEER)
     else:
         # estimated after the first temperature calculation
-        factor_heating, factor_dhw, factor_cooling = 1., 1., 1.
+        factor_heating, factor_dhw, factor_cooling = 1.0, 1.0, 1.0
 
     calculated_temperatures = {}
 
@@ -731,31 +825,42 @@ def optimise_load_profile_balance(
         key = (peak_heat_load, peak_dhw_load, peak_cool_load)
         if key not in calculated_temperatures:
             _set_peak_loads(borefield, building_load, peak_heat_load, peak_dhw_load, peak_cool_load)
-            min_temperature, max_temperature = _calculate_min_max_temperature(borefield, use_hourly_resolution,
-                                                                              index_mask)
+            min_temperature, max_temperature = _calculate_min_max_temperature(
+                borefield, use_hourly_resolution, index_mask
+            )
             # calculate relative imbalance
-            imbalance = borefield.load.imbalance / max(np.maximum(borefield.load.yearly_average_injection_load,
-                                                                  borefield.load.yearly_average_extraction_load),
-                                                       1e-12)
+            imbalance = borefield.load.imbalance / max(
+                np.maximum(borefield.load.yearly_average_injection_load, borefield.load.yearly_average_extraction_load),
+                1e-12,
+            )
             factor_extraction_effective, factor_injection_effective = None, None
             if not constant_efficiency:
-                building_heating = np.sum(borefield.load.hourly_heating_load_simulation_period) \
-                                   + np.sum(borefield.load.hourly_dhw_load_simulation_period)
+                building_heating = np.sum(borefield.load.hourly_heating_load_simulation_period) + np.sum(
+                    borefield.load.hourly_dhw_load_simulation_period
+                )
                 building_cooling = np.sum(borefield.load.hourly_cooling_load_simulation_period)
                 if building_heating > 0:
-                    factor_extraction_effective = np.sum(
-                        borefield.load.hourly_extraction_load_simulation_period) / building_heating
+                    factor_extraction_effective = (
+                        np.sum(borefield.load.hourly_extraction_load_simulation_period) / building_heating
+                    )
                 if building_cooling > 0:
-                    factor_injection_effective = np.sum(
-                        borefield.load.hourly_injection_load_simulation_period) / building_cooling
-            calculated_temperatures[key] = (min_temperature, max_temperature, imbalance,
-                                            factor_extraction_effective, factor_injection_effective)
+                    factor_injection_effective = (
+                        np.sum(borefield.load.hourly_injection_load_simulation_period) / building_cooling
+                    )
+            calculated_temperatures[key] = (
+                min_temperature,
+                max_temperature,
+                imbalance,
+                factor_extraction_effective,
+                factor_injection_effective,
+            )
         return calculated_temperatures[key]
 
     def calculate_extraction_energy(peak_heat_load: float, peak_dhw_load: float) -> float:
         # primary extraction energy [kWh]
-        return factor_heating * calculate_energy_heating(peak_heat_load) \
-            + factor_dhw * calculate_energy_dhw(peak_dhw_load)
+        return factor_heating * calculate_energy_heating(peak_heat_load) + factor_dhw * calculate_energy_dhw(
+            peak_dhw_load
+        )
 
     def calculate_injection_energy(peak_cool_load: float) -> float:
         # primary injection energy [kWh]
@@ -778,33 +883,38 @@ def optimise_load_profile_balance(
         """
         if dhw_preferential is None:
             # dhw is not optimised
-            energy_heating = (extraction_energy - factor_dhw * calculate_energy_dhw(init_peak_dhw)) \
-                             / max(factor_heating, 1e-9)
-            return min(init_peak_heating, max(min_peak_heating, calculate_peak_heating(energy_heating))), \
-                init_peak_dhw
+            energy_heating = (extraction_energy - factor_dhw * calculate_energy_dhw(init_peak_dhw)) / max(
+                factor_heating, 1e-9
+            )
+            return min(init_peak_heating, max(min_peak_heating, calculate_peak_heating(energy_heating))), init_peak_dhw
         if dhw_preferential:
             # first reduce the peak load in heating before touching the dhw load
             energy_dhw_full = factor_dhw * calculate_energy_dhw(init_peak_dhw)
             if extraction_energy >= factor_heating * calculate_energy_heating(min_peak_heating) + energy_dhw_full:
                 energy_heating = (extraction_energy - energy_dhw_full) / max(factor_heating, 1e-9)
-                return min(init_peak_heating, max(min_peak_heating, calculate_peak_heating(energy_heating))), \
-                    init_peak_dhw
-            energy_dhw = (extraction_energy - factor_heating * calculate_energy_heating(min_peak_heating)) \
-                         / max(factor_dhw, 1e-9)
+                return min(
+                    init_peak_heating, max(min_peak_heating, calculate_peak_heating(energy_heating))
+                ), init_peak_dhw
+            energy_dhw = (extraction_energy - factor_heating * calculate_energy_heating(min_peak_heating)) / max(
+                factor_dhw, 1e-9
+            )
             return min_peak_heating, min(init_peak_dhw, max(min_peak_dhw, calculate_peak_dhw(energy_dhw)))
         # first reduce the peak load in dhw before touching the heating load
         energy_heating_full = factor_heating * calculate_energy_heating(init_peak_heating)
         if extraction_energy >= factor_dhw * calculate_energy_dhw(min_peak_dhw) + energy_heating_full:
             energy_dhw = (extraction_energy - energy_heating_full) / max(factor_dhw, 1e-9)
             return init_peak_heating, min(init_peak_dhw, max(min_peak_dhw, calculate_peak_dhw(energy_dhw)))
-        energy_heating = (extraction_energy - factor_dhw * calculate_energy_dhw(min_peak_dhw)) \
-                         / max(factor_heating, 1e-9)
+        energy_heating = (extraction_energy - factor_dhw * calculate_energy_dhw(min_peak_dhw)) / max(
+            factor_heating, 1e-9
+        )
         return min(init_peak_heating, max(min_peak_heating, calculate_peak_heating(energy_heating))), min_peak_dhw
 
     def get_cooling_peak(injection_energy: float) -> float:
         # peak load for cooling that corresponds to a certain injection energy [kW]
-        return min(init_peak_cooling, max(min_peak_cooling,
-                                          calculate_peak_cooling(injection_energy / max(factor_cooling, 1e-9))))
+        return min(
+            init_peak_cooling,
+            max(min_peak_cooling, calculate_peak_cooling(injection_energy / max(factor_cooling, 1e-9))),
+        )
 
     def get_peaks_on_balance_curve(energy_level: float) -> tuple[float, float, float]:
         """
@@ -836,12 +946,13 @@ def optimise_load_profile_balance(
 
     if not constant_efficiency:
         # estimate the conversion factors with the initial load
-        _, _, _, factor_extraction_effective, factor_injection_effective = \
-            calculate_temperatures(init_peak_heating, init_peak_dhw, init_peak_cooling)
+        _, _, _, factor_extraction_effective, factor_injection_effective = calculate_temperatures(
+            init_peak_heating, init_peak_dhw, init_peak_cooling
+        )
         factor_heating = factor_dhw = factor_extraction_effective or factor_heating
         factor_cooling = factor_injection_effective or factor_cooling
 
-    energy_level = 0.
+    energy_level = 0.0
     for _ in range(max_nb_of_iterations if not constant_efficiency else 1):
         max_extraction_energy = calculate_extraction_energy(init_peak_heating, init_peak_dhw)
         max_injection_energy = calculate_injection_energy(init_peak_cooling)
@@ -851,20 +962,22 @@ def optimise_load_profile_balance(
         if error <= temperature_threshold:
             energy_level = max_energy_level
         else:
-            error_min_level = calculate_error(0.)
+            error_min_level = calculate_error(0.0)
             if error_min_level >= -temperature_threshold:
                 # the limits can only (or not even) be met with the lowest peaks
-                energy_level = 0.  # pragma: no cover
+                energy_level = 0.0  # pragma: no cover
             else:
-                energy_level = _find_root_regula_falsi(calculate_error, max_energy_level, error, 0.,
-                                                       error_min_level, temperature_threshold)
+                energy_level = _find_root_regula_falsi(
+                    calculate_error, max_energy_level, error, 0.0, error_min_level, temperature_threshold
+                )
 
         if constant_efficiency:
             break
         # check the imbalance with the temperature dependent efficiencies and update the conversion factors
-        _, _, imbalance, factor_extraction_effective, factor_injection_effective = \
-            calculate_temperatures(*get_peaks_on_balance_curve(energy_level))
-        if abs(imbalance) <= imbalance_factor + 1e-6 or energy_level == 0.:
+        _, _, imbalance, factor_extraction_effective, factor_injection_effective = calculate_temperatures(
+            *get_peaks_on_balance_curve(energy_level)
+        )
+        if abs(imbalance) <= imbalance_factor + 1e-6 or energy_level == 0.0:
             break
         factor_heating = factor_dhw = factor_extraction_effective or factor_heating  # pragma: no cover
         factor_cooling = factor_injection_effective or factor_cooling  # pragma: no cover
@@ -878,25 +991,28 @@ def optimise_load_profile_balance(
     # final check
     assert np.allclose(
         borefield.load.hourly_heating_load_simulation_period + external_load.hourly_heating_load_simulation_period,
-        building_load.hourly_heating_load_simulation_period)
+        building_load.hourly_heating_load_simulation_period,
+    )
     assert np.allclose(
         borefield.load.hourly_cooling_load_simulation_period + external_load.hourly_cooling_load_simulation_period,
-        building_load.hourly_cooling_load_simulation_period)
+        building_load.hourly_cooling_load_simulation_period,
+    )
     assert np.allclose(
         borefield.load.hourly_dhw_load_simulation_period + external_load.hourly_dhw_load_simulation_period,
-        building_load.hourly_dhw_load_simulation_period)
+        building_load.hourly_dhw_load_simulation_period,
+    )
     return borefield.load, external_load
 
 
 def optimise_load_profile_energy(
-        borefield,
-        building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
-        temperature_threshold: float = 0.05,
-        max_peak_heating: float = None,
-        max_peak_cooling: float = None,
-        max_peak_dhw: float = None,
-        dhw_preferential: bool = None,
-        simulation_horizon: int = 8760
+    borefield,
+    building_load: Union[HourlyBuildingLoad, HourlyBuildingLoadMultiYear],
+    temperature_threshold: float = 0.05,
+    max_peak_heating: float = None,
+    max_peak_cooling: float = None,
+    max_peak_dhw: float = None,
+    dhw_preferential: bool = None,
+    simulation_horizon: int = 8760,
 ) -> tuple[HourlyBuildingLoadMultiYear, HourlyBuildingLoadMultiYear]:
     """
     This function optimises the load for maximum energy extraction and injection based on the given borefield and
@@ -953,8 +1069,9 @@ def optimise_load_profile_energy(
         raise ValueError("The building load should be of the class HourlyBuildingLoad or HourlyBuildingLoadMultiYear!")
     if temperature_threshold < 0:
         raise ValueError(f"The temperature threshold is {temperature_threshold}, but it cannot be below 0!")
-    if not borefield.borehole.use_constant_Rb and \
-            isinstance(borefield.borehole.flow_data, (VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate)):
+    if not borefield.borehole.use_constant_Rb and isinstance(
+        borefield.borehole.flow_data, (VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate)
+    ):
         raise ValueError('No hourly flow rate can be used when working with this method.')
 
     borefield = copy.deepcopy(borefield)
@@ -968,15 +1085,19 @@ def optimise_load_profile_energy(
     dhw_load_original = np.asarray(building_load.hourly_dhw_load_simulation_period, dtype=float)
 
     # building load that is covered by the borefield [kW]. These arrays are reduced during the optimisation.
-    heating_load = heating_load_original.copy() if max_peak_heating is None \
+    heating_load = (
+        heating_load_original.copy()
+        if max_peak_heating is None
         else np.minimum(heating_load_original, max_peak_heating)
-    cooling_load = cooling_load_original.copy() if max_peak_cooling is None \
+    )
+    cooling_load = (
+        cooling_load_original.copy()
+        if max_peak_cooling is None
         else np.minimum(cooling_load_original, max_peak_cooling)
-    dhw_load = dhw_load_original.copy() if max_peak_dhw is None \
-        else np.minimum(dhw_load_original, max_peak_dhw)
+    )
+    dhw_load = dhw_load_original.copy() if max_peak_dhw is None else np.minimum(dhw_load_original, max_peak_dhw)
 
-    def create_multiyear_load(heating: np.ndarray, cooling: np.ndarray,
-                              dhw: np.ndarray) -> HourlyBuildingLoadMultiYear:
+    def create_multiyear_load(heating: np.ndarray, cooling: np.ndarray, dhw: np.ndarray) -> HourlyBuildingLoadMultiYear:
         """
         This function creates a multi-year hourly building load with the same settings (efficiencies, peak
         durations ...) as the original building load.
@@ -995,8 +1116,9 @@ def optimise_load_profile_energy(
         HourlyBuildingLoadMultiYear
             Multi-year hourly building load
         """
-        multiyear_load = HourlyBuildingLoadMultiYear(heating, cooling, building_load._cop, building_load._eer, dhw,
-                                                     building_load._cop_dhw)
+        multiyear_load = HourlyBuildingLoadMultiYear(
+            heating, cooling, building_load._cop, building_load._eer, dhw, building_load._cop_dhw
+        )
         multiyear_load.exclude_DHW_from_peak = building_load.exclude_DHW_from_peak
         multiyear_load.peak_extraction_duration = building_load.peak_extraction_duration / 3600
         multiyear_load.peak_injection_duration = building_load.peak_injection_duration / 3600
@@ -1006,8 +1128,9 @@ def optimise_load_profile_energy(
     borefield.load = create_multiyear_load(heating_load, cooling_load, dhw_load)
     load = borefield.load
     cop_heating, eer_cooling, cop_dhw = load.cop, load.eer, load.cop_dhw
-    variable_efficiency = not (isinstance(cop_heating, SCOP) and isinstance(cop_dhw, SCOP)
-                               and isinstance(eer_cooling, SEER))
+    variable_efficiency = not (
+        isinstance(cop_heating, SCOP) and isinstance(cop_dhw, SCOP) and isinstance(eer_cooling, SEER)
+    )
     limit_to_max_heat_pump_power = load._limit_to_max_heat_pump_power
     month_indices = load.month_indices
 
@@ -1015,16 +1138,22 @@ def optimise_load_profile_energy(
     borehole_length, number_of_boreholes = borefield.H, borefield.number_of_boreholes
     conductivity = borefield.ground_data.k_s(borefield.calculate_depth(borehole_length, borefield.D), borefield.D)
     if not borefield.borehole.use_constant_Rb:
-        borefield.borehole.set_interpolator(borehole_length, borefield.D, borefield.r_b,
-                                            borefield.ground_data.k_s(borefield.depth, borefield.D),
-                                            borefield.depth, nb_of_boreholes=number_of_boreholes)
+        borefield.borehole.set_interpolator(
+            borehole_length,
+            borefield.D,
+            borefield.r_b,
+            borefield.ground_data.k_s(borefield.depth, borefield.D),
+            borefield.depth,
+            nb_of_boreholes=number_of_boreholes,
+        )
 
     flow_data, fluid_data = borefield.borehole.flow_data, borefield.borehole.fluid_data
     constant_delta_t = isinstance(flow_data, ConstantDeltaTFlowRate)
-    minimum_mass_flow_borefield = 0.  # [kg/s], set below once the ground load is known
+    minimum_mass_flow_borefield = 0.0  # [kg/s], set below once the ground load is known
 
-    def calculate_mass_flow_borefield(ground_power: Union[float, np.ndarray],
-                                      temperature: Union[float, np.ndarray]) -> np.ndarray:
+    def calculate_mass_flow_borefield(
+        ground_power: Union[float, np.ndarray], temperature: Union[float, np.ndarray]
+    ) -> np.ndarray:
         """
         This function calculates the mass flow rate of the entire borefield. For a constant delta T flow rate, the
         minimum flow rate is a fixed value (based on the original peak load), so that a single hour gets the same
@@ -1044,15 +1173,20 @@ def optimise_load_profile_energy(
         """
         power_kw = np.atleast_1d(np.asarray(ground_power, dtype=float)) / 1000
         if not constant_delta_t:
-            return np.broadcast_to(flow_data.mfr_borefield(fluid_data=fluid_data, power=power_kw,
-                                                           nb_of_boreholes=number_of_boreholes,
-                                                           temperature=temperature), power_kw.shape)
-        mass_flow = flow_data.mfr_borefield(fluid_data=fluid_data, power=power_kw, temperature=temperature,
-                                            min_flow_percentage=0)
+            return np.broadcast_to(
+                flow_data.mfr_borefield(
+                    fluid_data=fluid_data, power=power_kw, nb_of_boreholes=number_of_boreholes, temperature=temperature
+                ),
+                power_kw.shape,
+            )
+        mass_flow = flow_data.mfr_borefield(
+            fluid_data=fluid_data, power=power_kw, temperature=temperature, min_flow_percentage=0
+        )
         return np.maximum(mass_flow, minimum_mass_flow_borefield)
 
-    def calculate_borehole_resistance(ground_power: Union[float, np.ndarray],
-                                      temperature: Union[float, np.ndarray]) -> np.ndarray:
+    def calculate_borehole_resistance(
+        ground_power: Union[float, np.ndarray], temperature: Union[float, np.ndarray]
+    ) -> np.ndarray:
         """
         This function calculates the effective borehole thermal resistance.
 
@@ -1071,13 +1205,17 @@ def optimise_load_profile_energy(
         ground_power = np.atleast_1d(np.asarray(ground_power, dtype=float))
         if borefield.borehole.use_constant_Rb:
             return np.full_like(ground_power, borefield.borehole.Rb)
-        mass_flow_borehole = calculate_mass_flow_borefield(ground_power, temperature) / number_of_boreholes \
-                             * getattr(flow_data, '_series_factor', 1)
+        mass_flow_borehole = (
+            calculate_mass_flow_borefield(ground_power, temperature)
+            / number_of_boreholes
+            * getattr(flow_data, '_series_factor', 1)
+        )
         temperature = np.broadcast_to(np.asarray(temperature, dtype=float), ground_power.shape)
         return borefield.borehole._interp(np.column_stack([temperature, mass_flow_borehole]))
 
-    def calculate_reference_fluid_temperature(ground_power: np.ndarray, fluid_temperature_average: np.ndarray,
-                                              borehole_wall_temperature: np.ndarray) -> np.ndarray:
+    def calculate_reference_fluid_temperature(
+        ground_power: np.ndarray, fluid_temperature_average: np.ndarray, borehole_wall_temperature: np.ndarray
+    ) -> np.ndarray:
         """
         This function calculates the fluid temperature that is compared with the temperature limits. Depending on
         the calculation setup, this is the average, inlet or outlet fluid temperature. The calculation is the same
@@ -1101,13 +1239,20 @@ def optimise_load_profile_energy(
             return fluid_temperature_average
         power_kw = np.asarray(ground_power, dtype=float) / 1000
         delta_temperature = np.nan_to_num(
-            power_kw / (fluid_data.cp(temperature=fluid_temperature_average) / 1000 *
-                        calculate_mass_flow_borefield(ground_power, fluid_temperature_average)))
+            power_kw
+            / (
+                fluid_data.cp(temperature=fluid_temperature_average)
+                / 1000
+                * calculate_mass_flow_borefield(ground_power, fluid_temperature_average)
+            )
+        )
         # limit the temperature difference to 2x the difference between the fluid and the borehole wall
         max_delta_temperature = 2 * (fluid_temperature_average - borehole_wall_temperature)
-        delta_temperature = np.where(delta_temperature > 0,
-                                     np.minimum(max_delta_temperature, delta_temperature),
-                                     np.maximum(max_delta_temperature, delta_temperature))
+        delta_temperature = np.where(
+            delta_temperature > 0,
+            np.minimum(max_delta_temperature, delta_temperature),
+            np.maximum(max_delta_temperature, delta_temperature),
+        )
         if size_based_on == 'inlet':
             return fluid_temperature_average + delta_temperature / 2
         return fluid_temperature_average - delta_temperature / 2
@@ -1135,34 +1280,52 @@ def optimise_load_profile_energy(
         heating, cooling, dhw = heating_load[hours], cooling_load[hours], dhw_load[hours]
         months = month_indices[hours]
         factor_heating = 1 - 1 / np.asarray(
-            cop_heating.get_COP(fluid_temperature_average, power=np.nan_to_num(heating), indices=hours))
+            cop_heating.get_COP(fluid_temperature_average, power=np.nan_to_num(heating), indices=hours)
+        )
         factor_dhw = 1 - 1 / np.asarray(
-            cop_dhw.get_COP(fluid_temperature_average, power=np.nan_to_num(dhw), indices=hours))
+            cop_dhw.get_COP(fluid_temperature_average, power=np.nan_to_num(dhw), indices=hours)
+        )
         factor_cooling = 1 + 1 / np.asarray(
-            eer_cooling.get_EER(fluid_temperature_average, power=np.nan_to_num(cooling), month_indices=months,
-                                indices=hours))
-        factor_heating, factor_dhw, factor_cooling = (np.broadcast_to(factor, heating.shape).astype(float)
-                                                      for factor in (factor_heating, factor_dhw, factor_cooling))
+            eer_cooling.get_EER(
+                fluid_temperature_average, power=np.nan_to_num(cooling), month_indices=months, indices=hours
+            )
+        )
+        factor_heating, factor_dhw, factor_cooling = (
+            np.broadcast_to(factor, heating.shape).astype(float)
+            for factor in (factor_heating, factor_dhw, factor_cooling)
+        )
         if limit_to_max_heat_pump_power:  # pragma: no cover
             if not isinstance(cop_heating, SCOP):
                 heating = np.minimum(heating, cop_heating._get_max_power(fluid_temperature_average, indices=hours))
             if not isinstance(cop_dhw, SCOP):
                 dhw = np.minimum(dhw, cop_dhw._get_max_power(fluid_temperature_average, indices=hours))
             if not isinstance(eer_cooling, SEER):
-                cooling = np.minimum(cooling, eer_cooling._get_max_power(fluid_temperature_average,
-                                                                         month_indices=months, indices=hours))
+                cooling = np.minimum(
+                    cooling, eer_cooling._get_max_power(fluid_temperature_average, month_indices=months, indices=hours)
+                )
         return factor_heating, factor_dhw, factor_cooling, heating, dhw, cooling
 
     ground_temperature = borefield._Tg(borehole_length)
     if constant_delta_t:
         # fix the minimum flow rate based on the peak of the original ground load
-        factor_heating, factor_dhw, factor_cooling, available_heating, available_dhw, available_cooling = \
+        factor_heating, factor_dhw, factor_cooling, available_heating, available_dhw, available_cooling = (
             calculate_conversion_factors(slice(None), np.full(len(heating_load), ground_temperature))
-        ground_power_estimate = (available_cooling * factor_cooling - available_heating * factor_heating
-                                 - available_dhw * factor_dhw) * 1000
-        minimum_mass_flow_borefield = flow_data._min_flow_percentage / 100 * np.max(
-            flow_data.mfr_borefield(fluid_data=fluid_data, power=ground_power_estimate / 1000,
-                                    temperature=ground_temperature, min_flow_percentage=0))
+        )
+        ground_power_estimate = (
+            available_cooling * factor_cooling - available_heating * factor_heating - available_dhw * factor_dhw
+        ) * 1000
+        minimum_mass_flow_borefield = (
+            flow_data._min_flow_percentage
+            / 100
+            * np.max(
+                flow_data.mfr_borefield(
+                    fluid_data=fluid_data,
+                    power=ground_power_estimate / 1000,
+                    temperature=ground_temperature,
+                    min_flow_percentage=0,
+                )
+            )
+        )
 
     # g-function
     total_length = 8760 * load.simulation_period
@@ -1181,21 +1344,29 @@ def optimise_load_profile_energy(
 
     # The hourly solver evaluates Rb at the temperature limits only, so Rb is a function of the power alone
     # (through the flow rate). Tabulate it once instead of calling get_Rb for every iteration.
-    max_ground_power = 1000 * 1.5 * (np.max(heating_load_original) + np.max(dhw_load_original)
-                                     + np.max(cooling_load_original)) + 1
+    max_ground_power = (
+        1000 * 1.5 * (np.max(heating_load_original) + np.max(dhw_load_original) + np.max(cooling_load_original)) + 1
+    )
     power_table = np.concatenate([-np.geomspace(max_ground_power, 1, 300), [0], np.geomspace(1, max_ground_power, 300)])
     borehole_resistance_table = {
-        limit: np.broadcast_to(calculate_borehole_resistance(power_table, np.full_like(power_table, limit)),
-                               power_table.shape)
-        for limit in (Tf_min, Tf_max)}
+        limit: np.broadcast_to(
+            calculate_borehole_resistance(power_table, np.full_like(power_table, limit)), power_table.shape
+        )
+        for limit in (Tf_min, Tf_max)
+    }
     # temperature difference over the borefield [K] as a function of the power (only for inlet/outlet)
     delta_temperature_table = {
-        limit: np.zeros_like(power_table) if size_based_on == 'average' else np.nan_to_num(
-            power_table / (fluid_data.cp(temperature=limit) * calculate_mass_flow_borefield(power_table, limit)))
-        for limit in (Tf_min, Tf_max)}
+        limit: np.zeros_like(power_table)
+        if size_based_on == 'average'
+        else np.nan_to_num(
+            power_table / (fluid_data.cp(temperature=limit) * calculate_mass_flow_borefield(power_table, limit))
+        )
+        for limit in (Tf_min, Tf_max)
+    }
 
-    def calculate_reference_fluid_temperature_single_hour(power: float, wall_temperature_without_current_hour: float,
-                                                          limit: float) -> float:
+    def calculate_reference_fluid_temperature_single_hour(
+        power: float, wall_temperature_without_current_hour: float, limit: float
+    ) -> float:
         """
         This function calculates the reference fluid temperature of a single hour for a given ground load, with the
         fluid properties evaluated at the temperature limit.
@@ -1215,20 +1386,29 @@ def optimise_load_profile_energy(
             Reference fluid temperature [°C]
         """
         wall_temperature = wall_temperature_without_current_hour + power * first_hour_response
-        fluid_temperature_average = wall_temperature + power * np.interp(
-            power, power_table, borehole_resistance_table[limit]) / number_of_boreholes / borehole_length
+        fluid_temperature_average = (
+            wall_temperature
+            + power
+            * np.interp(power, power_table, borehole_resistance_table[limit])
+            / number_of_boreholes
+            / borehole_length
+        )
         if size_based_on == 'average':
             return fluid_temperature_average
         delta_temperature = np.interp(power, power_table, delta_temperature_table[limit])
         max_delta_temperature = 2 * (fluid_temperature_average - wall_temperature)
-        delta_temperature = min(max_delta_temperature, delta_temperature) if delta_temperature > 0 \
+        delta_temperature = (
+            min(max_delta_temperature, delta_temperature)
+            if delta_temperature > 0
             else max(max_delta_temperature, delta_temperature)
+        )
         if size_based_on == 'inlet':
             return fluid_temperature_average + delta_temperature / 2
         return fluid_temperature_average - delta_temperature / 2
 
-    def find_power_on_limit(violating_power: float, wall_temperature_without_current_hour: float,
-                            limit: float) -> Union[float, None]:
+    def find_power_on_limit(
+        violating_power: float, wall_temperature_without_current_hour: float, limit: float
+    ) -> Union[float, None]:
         """
         This function searches the ground load for which the reference fluid temperature equals the limit. It
         searches between the violating load and (almost) zero load with the Illinois variant of the regula falsi
@@ -1251,18 +1431,26 @@ def optimise_load_profile_energy(
         """
         # stay on the same side of zero, because of the jump in inlet/outlet temperature for a constant delta T
         power_violating = violating_power
-        power_safe = -1. if violating_power < 0 else 1.
-        error_violating = calculate_reference_fluid_temperature_single_hour(
-            power_violating, wall_temperature_without_current_hour, limit) - limit
-        error_safe = calculate_reference_fluid_temperature_single_hour(
-            power_safe, wall_temperature_without_current_hour, limit) - limit
+        power_safe = -1.0 if violating_power < 0 else 1.0
+        error_violating = (
+            calculate_reference_fluid_temperature_single_hour(
+                power_violating, wall_temperature_without_current_hour, limit
+            )
+            - limit
+        )
+        error_safe = (
+            calculate_reference_fluid_temperature_single_hour(power_safe, wall_temperature_without_current_hour, limit)
+            - limit
+        )
         if error_violating * error_safe > 0:
             return None
         last_side_updated = 0
         for _ in range(30):
             power = (power_violating * error_safe - power_safe * error_violating) / (error_safe - error_violating)
-            error = calculate_reference_fluid_temperature_single_hour(
-                power, wall_temperature_without_current_hour, limit) - limit
+            error = (
+                calculate_reference_fluid_temperature_single_hour(power, wall_temperature_without_current_hour, limit)
+                - limit
+            )
             if error * error_safe >= 0:
                 # power respects the limit
                 power_safe, error_safe = power, error
@@ -1292,22 +1480,34 @@ def optimise_load_profile_energy(
         for _ in range(max_passes if variable_efficiency else 1):
             # temperatures for the window, iterate for temperature dependent efficiencies and Rb
             for _ in range(3 if variable_efficiency else 2):
-                factor_heating, factor_dhw, factor_cooling, available_heating, available_dhw, available_cooling = \
+                factor_heating, factor_dhw, factor_cooling, available_heating, available_dhw, available_cooling = (
                     calculate_conversion_factors(window, fluid_temperature_average)
-                ground_power[window] = (available_cooling * factor_cooling - available_heating * factor_heating
-                                        - available_dhw * factor_dhw) * 1000
+                )
+                ground_power[window] = (
+                    available_cooling * factor_cooling - available_heating * factor_heating - available_dhw * factor_dhw
+                ) * 1000
                 convolution_window = convolve(ground_power[window], g_value_differences[:window_length])[:window_length]
-                borehole_wall_temperature = (convolution_window + convolution_finished_windows[window]) \
-                                            / g_function_to_temperature + ground_temperature
+                borehole_wall_temperature = (
+                    convolution_window + convolution_finished_windows[window]
+                ) / g_function_to_temperature + ground_temperature
                 borehole_resistance = calculate_borehole_resistance(ground_power[window], fluid_temperature_average)
-                fluid_temperature_average = borehole_wall_temperature + ground_power[window] * borehole_resistance \
-                                            / number_of_boreholes / borehole_length
+                fluid_temperature_average = (
+                    borehole_wall_temperature
+                    + ground_power[window] * borehole_resistance / number_of_boreholes / borehole_length
+                )
             # copy, so it is never a view on the average fluid temperature
-            fluid_temperature_reference = np.array(calculate_reference_fluid_temperature(
-                ground_power[window], fluid_temperature_average, borehole_wall_temperature), dtype=float)
+            fluid_temperature_reference = np.array(
+                calculate_reference_fluid_temperature(
+                    ground_power[window], fluid_temperature_average, borehole_wall_temperature
+                ),
+                dtype=float,
+            )
             # make sure the limited heat pump power is also part of the borefield load
-            heating_load[window], dhw_load[window], cooling_load[window] = \
-                available_heating, available_dhw, available_cooling
+            heating_load[window], dhw_load[window], cooling_load[window] = (
+                available_heating,
+                available_dhw,
+                available_cooling,
+            )
 
             # go over all the hours that cross a limit
             hour_in_window = 0
@@ -1321,20 +1521,25 @@ def optimise_load_profile_energy(
                 load_changed = True
                 hour = window_start + hour_in_window
                 power_before = ground_power[hour]
-                wall_temperature_without_current_hour = borehole_wall_temperature[hour_in_window] \
-                                                        - power_before * first_hour_response
+                wall_temperature_without_current_hour = (
+                    borehole_wall_temperature[hour_in_window] - power_before * first_hour_response
+                )
                 limit = Tf_min if fluid_temperature_reference[hour_in_window] < Tf_min else Tf_max
-                power_on_limit = find_power_on_limit(power_before, wall_temperature_without_current_hour, limit) \
-                    if (power_before < 0) == (limit == Tf_min) else None
+                power_on_limit = (
+                    find_power_on_limit(power_before, wall_temperature_without_current_hour, limit)
+                    if (power_before < 0) == (limit == Tf_min)
+                    else None
+                )
 
                 # primary (ground) side powers of this hour [W]
                 injection = cooling_load[hour] * factor_cooling[hour_in_window] * 1000
-                extraction = (heating_load[hour] * factor_heating[hour_in_window]
-                              + dhw_load[hour] * factor_dhw[hour_in_window]) * 1000
+                extraction = (
+                    heating_load[hour] * factor_heating[hour_in_window] + dhw_load[hour] * factor_dhw[hour_in_window]
+                ) * 1000
 
                 if limit == Tf_min:
-                    allowed_extraction = 0. if power_on_limit is None else max(0., injection - power_on_limit)
-                    reduction_primary = max(0., extraction - allowed_extraction) / 1000  # [kW]
+                    allowed_extraction = 0.0 if power_on_limit is None else max(0.0, injection - power_on_limit)
+                    reduction_primary = max(0.0, extraction - allowed_extraction) / 1000  # [kW]
                     reduction_order = ('heating', 'dhw') if dhw_preferential in (True, None) else ('dhw', 'heating')
                     for load_type in reduction_order:
                         if reduction_primary <= 0 or (load_type == 'dhw' and dhw_preferential is None):
@@ -1349,35 +1554,47 @@ def optimise_load_profile_energy(
                             dhw_load[hour] -= reduction_secondary
                         reduction_primary -= reduction_secondary * factor
                 else:
-                    allowed_injection = 0. if power_on_limit is None else max(0., extraction + power_on_limit)
-                    cooling_load[hour] = max(0., cooling_load[hour] - max(0., injection - allowed_injection)
-                                             / 1000 / factor_cooling[hour_in_window])
+                    allowed_injection = 0.0 if power_on_limit is None else max(0.0, extraction + power_on_limit)
+                    cooling_load[hour] = max(
+                        0.0,
+                        cooling_load[hour]
+                        - max(0.0, injection - allowed_injection) / 1000 / factor_cooling[hour_in_window],
+                    )
 
-                power_after = (cooling_load[hour] * factor_cooling[hour_in_window]
-                               - heating_load[hour] * factor_heating[hour_in_window]
-                               - dhw_load[hour] * factor_dhw[hour_in_window]) * 1000
+                power_after = (
+                    cooling_load[hour] * factor_cooling[hour_in_window]
+                    - heating_load[hour] * factor_heating[hour_in_window]
+                    - dhw_load[hour] * factor_dhw[hour_in_window]
+                ) * 1000
                 ground_power[hour] = power_after
 
                 # propagate the change to the remainder of the window (the wall temperature is linear in the load)
-                temperature_step = (power_after - power_before) \
-                                   * g_value_differences[:window_length - hour_in_window] / g_function_to_temperature
+                temperature_step = (
+                    (power_after - power_before)
+                    * g_value_differences[: window_length - hour_in_window]
+                    / g_function_to_temperature
+                )
                 borehole_wall_temperature[hour_in_window:] += temperature_step
-                fluid_temperature_average[hour_in_window + 1:] += temperature_step[1:]
-                fluid_temperature_reference[hour_in_window + 1:] += temperature_step[1:]
-                fluid_temperature_average[hour_in_window] = borehole_wall_temperature[hour_in_window] + \
-                                                            power_after * np.interp(power_after, power_table,
-                                                                                    borehole_resistance_table[limit]) \
-                                                            / number_of_boreholes / borehole_length
+                fluid_temperature_average[hour_in_window + 1 :] += temperature_step[1:]
+                fluid_temperature_reference[hour_in_window + 1 :] += temperature_step[1:]
+                fluid_temperature_average[hour_in_window] = (
+                    borehole_wall_temperature[hour_in_window]
+                    + power_after
+                    * np.interp(power_after, power_table, borehole_resistance_table[limit])
+                    / number_of_boreholes
+                    / borehole_length
+                )
                 fluid_temperature_reference[hour_in_window] = calculate_reference_fluid_temperature_single_hour(
-                    power_after, borehole_wall_temperature[hour_in_window] - power_after * first_hour_response, limit)
+                    power_after, borehole_wall_temperature[hour_in_window] - power_after * first_hour_response, limit
+                )
                 hour_in_window += 1
             if not load_changed:
                 break
 
         # add the effect of this (now final) window on all later hours
         if window_end < total_length:
-            convolution_full = oaconvolve(ground_power[window], g_value_differences[:total_length - window_start])
-            convolution_finished_windows[window_end:] += convolution_full[window_length:total_length - window_start]
+            convolution_full = oaconvolve(ground_power[window], g_value_differences[: total_length - window_start])
+            convolution_finished_windows[window_end:] += convolution_full[window_length : total_length - window_start]
         fluid_temperature_guess = fluid_temperature_average[-1]
 
     borefield_load = create_multiyear_load(heating_load, cooling_load, dhw_load)
@@ -1389,12 +1606,15 @@ def optimise_load_profile_energy(
     # final check
     assert np.allclose(
         borefield_load.hourly_heating_load_simulation_period + external_load.hourly_heating_load_simulation_period,
-        building_load.hourly_heating_load_simulation_period)
+        building_load.hourly_heating_load_simulation_period,
+    )
     assert np.allclose(
         borefield_load.hourly_cooling_load_simulation_period + external_load.hourly_cooling_load_simulation_period,
-        building_load.hourly_cooling_load_simulation_period)
+        building_load.hourly_cooling_load_simulation_period,
+    )
     assert np.allclose(
         borefield_load.hourly_dhw_load_simulation_period + external_load.hourly_dhw_load_simulation_period,
-        building_load.hourly_dhw_load_simulation_period)
+        building_load.hourly_dhw_load_simulation_period,
+    )
 
     return borefield_load, external_load

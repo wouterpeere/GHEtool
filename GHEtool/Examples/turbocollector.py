@@ -8,6 +8,7 @@ to calculate respectively the effective borehole thermal resistance and the pres
 Division of Fluid Dynamics, Department of Mechanical and Maritime Sciences, Chalmers University of Technology, Gothenburg, Sweden.
 The study can be found here: https://www.sciencedirect.com/science/article/pii/S0017931025014498?via%3Dihub
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 

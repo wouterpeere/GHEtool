@@ -2,6 +2,7 @@
 In this example, both a sizing with constant fluid properties and a sizing with temperature dependent fluid properties
 is done.
 """
+
 from GHEtool import *
 
 from GHEtool.Validation.cases import load_case
@@ -21,7 +22,7 @@ def size_with_temperature_dependence():
         flow_data=flow_data,
         fluid_data=fluid_data,
         pipe_data=pipe_data,
-        load=MonthlyGeothermalLoadAbsolute(*load_case(4))
+        load=MonthlyGeothermalLoadAbsolute(*load_case(4)),
     )
 
     borefield.set_min_fluid_temperature(2)

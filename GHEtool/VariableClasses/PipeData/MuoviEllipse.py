@@ -27,8 +27,9 @@ class MuoviEllipse(SingleUTube):
     More information on this technology and its advantages can be found here: https://www.muovitech.com/group/?page=MuoviELLIPSE.
     """
 
-    def __init__(self, k_g: float, a: float, b: float, wall_thickness: float, D_s: float = None,
-                 groundwater_filled: bool = False):
+    def __init__(
+        self, k_g: float, a: float, b: float, wall_thickness: float, D_s: float = None, groundwater_filled: bool = False
+    ):
         """
 
         Parameters
@@ -65,14 +66,24 @@ class MuoviEllipse(SingleUTube):
         self.hydraulic_diameter_outer = 4 * self.area_outer / self.perimeter_outer
 
         self.area_inner = np.pi * (a - wall_thickness * 2) * (b - wall_thickness * 2) / 4
-        h = (((a - wall_thickness * 2) / 2 - (b - wall_thickness * 2) / 2) ** 2 /
-             (((a - wall_thickness * 2) / 2 + (b - wall_thickness * 2) / 2) ** 2))
-        perimeter_inner = np.pi * ((a - wall_thickness * 2) / 2 + (b - wall_thickness * 2) / 2) * (
-                1 + (3 * h) / (10 + np.sqrt(4 - 3 * h)))
+        h = ((a - wall_thickness * 2) / 2 - (b - wall_thickness * 2) / 2) ** 2 / (
+            ((a - wall_thickness * 2) / 2 + (b - wall_thickness * 2) / 2) ** 2
+        )
+        perimeter_inner = (
+            np.pi
+            * ((a - wall_thickness * 2) / 2 + (b - wall_thickness * 2) / 2)
+            * (1 + (3 * h) / (10 + np.sqrt(4 - 3 * h)))
+        )
         self.hydraulic_diameter_inner = 4 * self.area_inner / perimeter_inner
 
-        super().__init__(k_g, self.hydraulic_diameter_inner / 2, self.hydraulic_diameter_outer / 2, 0.4, D_s,
-                         groundwater_filled=groundwater_filled)
+        super().__init__(
+            k_g,
+            self.hydraulic_diameter_inner / 2,
+            self.hydraulic_diameter_outer / 2,
+            0.4,
+            D_s,
+            groundwater_filled=groundwater_filled,
+        )
 
     def _load_model(self, a, b) -> None:
         """
@@ -108,10 +119,7 @@ class MuoviEllipse(SingleUTube):
             self._model_path = FOLDER.joinpath("VariableClasses/PipeData/ANN/MuoviELLIPSE63/borehole_ann.npz")
 
         else:
-            raise ValueError(
-                f"No ANN model available for ellipse dimensions a={a * 1000:.1f} mm, "
-                f"b={b * 1000:.1f} mm."
-            )
+            raise ValueError(f"No ANN model available for ellipse dimensions a={a * 1000:.1f} mm, b={b * 1000:.1f} mm.")
 
     def pipe_model(self, k_s: float, borehole: gt.boreholes.Borehole) -> gt.pipes._BasePipe:
         """
@@ -152,7 +160,8 @@ class MuoviEllipse(SingleUTube):
         Eq. (24).
         """
         R_p = np.log((self.a + self.b) / ((self.a - self.wall_thickness * 2) + (self.b - self.wall_thickness * 2))) / (
-                2 * np.pi * self.k_p)
+            2 * np.pi * self.k_p
+        )
         return R_p
 
     def calculate_convective_resistance(self, flow_data: _FlowData, fluid_data: _FluidData, **kwargs):
@@ -178,8 +187,7 @@ class MuoviEllipse(SingleUTube):
         if 'mfr_borehole' in kwargs:
             m_dot = kwargs['mfr_borehole']
         else:
-            m_dot = np.atleast_1d(
-                np.asarray(flow_data.mfr_borehole(**kwargs, fluid_data=fluid_data), dtype=np.float64))
+            m_dot = np.atleast_1d(np.asarray(flow_data.mfr_borehole(**kwargs, fluid_data=fluid_data), dtype=np.float64))
 
         # Reynolds number
         re = self.hydraulic_diameter_inner * m_dot / (fluid_data.mu(**kwargs) * self.area_inner)
@@ -195,21 +203,20 @@ class MuoviEllipse(SingleUTube):
         laminar = re <= 1850.0
         if np.any(laminar):
             pr_formula = pr[laminar] if len(pr) > 1 else pr[0]
-            nu[laminar] = np.sqrt(nu_sl ** 2 + ((-0.321) * re[laminar] ** 0.2 * pr_formula ** 0.21) ** 2)
+            nu[laminar] = np.sqrt(nu_sl**2 + ((-0.321) * re[laminar] ** 0.2 * pr_formula**0.21) ** 2)
 
         # Transitional turbo correlation (1850 < Re ≤ 4000)
         transitional = (re > 1850.0) & (re <= 4000.0)
         if np.any(transitional):
             pr_formula = pr[transitional] if len(pr) > 1 else pr[0]
-            nu[transitional] = np.sqrt(
-                nu_sl ** 2 + (1.96 * (re[transitional] - 1849.9) ** 0.295 * pr_formula ** 0.29) ** 2)
+            nu[transitional] = np.sqrt(nu_sl**2 + (1.96 * (re[transitional] - 1849.9) ** 0.295 * pr_formula**0.29) ** 2)
 
         # Turbulent region (Re > 4000)
         turbulent = re > 4000.0
         if np.any(turbulent):
             # constant enhancement relative to smooth pipe correlation
             pr_formula = pr[turbulent] if len(pr) > 1 else pr[0]
-            nu_4000 = np.sqrt(nu_sl ** 2 + (1.96 * (4000 - 1849.9) ** 0.295 * pr_formula ** 0.29) ** 2)
+            nu_4000 = np.sqrt(nu_sl**2 + (1.96 * (4000 - 1849.9) ** 0.295 * pr_formula**0.29) ** 2)
 
             if kwargs.get('haaland', False):
                 f = friction_factor_Haaland(4000.0, self.hydraulic_diameter_inner / 2, self.epsilon, **kwargs)
@@ -222,8 +229,9 @@ class MuoviEllipse(SingleUTube):
             if kwargs.get('haaland', False):
                 f = friction_factor_Haaland(re[turbulent], self.hydraulic_diameter_inner / 2, self.epsilon, **kwargs)
             else:
-                f = friction_factor_darcy_weisbach(re[turbulent], self.hydraulic_diameter_inner / 2, self.epsilon,
-                                                   **kwargs)
+                f = friction_factor_darcy_weisbach(
+                    re[turbulent], self.hydraulic_diameter_inner / 2, self.epsilon, **kwargs
+                )
             nu[turbulent] = turbulent_nusselt(fluid_data, re[turbulent], f, array=turbulent, **kwargs) + diff
 
         # Convective resistance
@@ -288,9 +296,7 @@ class MuoviEllipse(SingleUTube):
         k_s = np.asarray(k_s)
 
         # Broadcast to common shape
-        r_b, spacing, R_fp, k_b, k_s = np.broadcast_arrays(
-            r_b, spacing, R_fp, k_b, k_s
-        )
+        r_b, spacing, R_fp, k_b, k_s = np.broadcast_arrays(r_b, spacing, R_fp, k_b, k_s)
 
         shape = r_b.shape
 
@@ -313,9 +319,16 @@ class MuoviEllipse(SingleUTube):
 
         return R_b, R_a
 
-    def explicit_model_borehole_resistance(self, fluid_data: _FluidData, flow_rate_data: _FlowData, k_s: float,
-                                           borehole: gt.boreholes.Borehole, order: int = 1, R_p: float = None,
-                                           **kwargs) -> float:
+    def explicit_model_borehole_resistance(
+        self,
+        fluid_data: _FluidData,
+        flow_rate_data: _FlowData,
+        k_s: float,
+        borehole: gt.boreholes.Borehole,
+        order: int = 1,
+        R_p: float = None,
+        **kwargs,
+    ) -> float:
         """
         This function returns the effective borehole thermal resistance for the MuoviELLIPSE based on an explicit
         model (always second order). The borehole resistance is based on an artificial neural network that was
@@ -357,8 +370,9 @@ class MuoviEllipse(SingleUTube):
         n = r_v / (R_b * R_a) ** 0.5
         return R_b * n * np.cosh(n) / np.sinh(n)
 
-    def pressure_drop(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                      **kwargs) -> float:
+    def pressure_drop(
+        self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float, **kwargs
+    ) -> float:
         """
         Calculates the pressure drop across the entire borehole.
         The friction factor is taken from the work of (H. Niklas, 2025).
@@ -405,8 +419,9 @@ class MuoviEllipse(SingleUTube):
 
         # add 0.2 for the local losses
         # (source: https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html)
-        return ((fd * (borehole_length * 2) / self.hydraulic_diameter_inner + 0.2) * fluid_data.rho(
-            **kwargs) * V ** 2 / 2) / 1000
+        return (
+            (fd * (borehole_length * 2) / self.hydraulic_diameter_inner + 0.2) * fluid_data.rho(**kwargs) * V**2 / 2
+        ) / 1000
 
     def draw_borehole_internal(self, r_b: float) -> None:
         """
@@ -447,20 +462,12 @@ class MuoviEllipse(SingleUTube):
         # Ellipses
         for i, (cx, cy) in enumerate(centers):
             # Outer ellipse (black pipe wall)
-            outer = patches.Ellipse(
-                (cx, cy),
-                width=self.b, height=self.a,
-                facecolor='black',
-                zorder=2
-            )
+            outer = patches.Ellipse((cx, cy), width=self.b, height=self.a, facecolor='black', zorder=2)
             ax.add_patch(outer)
 
             # Inner ellipse (fluid channel)
             inner = patches.Ellipse(
-                (cx, cy),
-                width=2 * b_inner, height=2 * a_inner,
-                facecolor=inner_colors[i],
-                zorder=3
+                (cx, cy), width=2 * b_inner, height=2 * a_inner, facecolor=inner_colors[i], zorder=3
             )
             ax.add_patch(inner)
 

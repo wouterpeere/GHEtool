@@ -39,20 +39,23 @@ def test_equal():
 
 def test_repr_constant_fluid_data():
     fluid = ConstantFluidData(0.568, 998, 4180, 1e-3)
-    assert fluid.__export__() == {'Pr': 7.359154929577465,
-                                  'cp [J/(kg·K)]': 4180,
-                                  'freezing_point [°C]': None,
-                                  'k_f [W/(m·K)]': 0.568,
-                                  'mu [Pa·s]': 0.001,
-                                  'nu [m²/s]': 1.002004008016032e-06,
-                                  'rho [kg/m³]': 998}
+    assert fluid.__export__() == {
+        'Pr': 7.359154929577465,
+        'cp [J/(kg·K)]': 4180,
+        'freezing_point [°C]': None,
+        'k_f [W/(m·K)]': 0.568,
+        'mu [Pa·s]': 0.001,
+        'nu [m²/s]': 1.002004008016032e-06,
+        'rho [kg/m³]': 998,
+    }
 
 
 def test_temperature_dependent_fluid_data():
     for fluid_str in ('Water', 'MEG', 'MPG', 'MMA', 'MEA'):
         for percentage in (0, 10, 20, 30):
-            for temperature in np.linspace(TemperatureDependentFluidData(fluid_str, percentage).freezing_point, 100,
-                                           200):
+            for temperature in np.linspace(
+                TemperatureDependentFluidData(fluid_str, percentage).freezing_point, 100, 200
+            ):
                 fluid = TemperatureDependentFluidData(fluid_str, percentage)
                 fluid_gt = gt.media.Fluid(fluid_str, percentage, temperature)
                 assert np.isclose(fluid.k_f(temperature), fluid_gt.thermal_conductivity(), rtol=5e-3)
@@ -64,8 +67,9 @@ def test_temperature_dependent_fluid_data():
 def test_create_constant():
     fluid = TemperatureDependentFluidData('MPG', 25)
     constant_fluid = fluid.create_constant(20)
-    assert constant_fluid == ConstantFluidData(0.46785241126305993, 1019.2775612579634, 3920.4675112024747,
-                                               0.0024452566486468344, -9.786660880295903)
+    assert constant_fluid == ConstantFluidData(
+        0.46785241126305993, 1019.2775612579634, 3920.4675112024747, 0.0024452566486468344, -9.786660880295903
+    )
 
 
 def test_repr_temperature_dependent_fluid_data():
@@ -97,12 +101,18 @@ def test_multiple_temperature_dependent_fluid_data():
 
 
 def test_conversion_factor():
-    assert np.isclose(TemperatureDependentFluidData('MEA', 20).freezing_point,
-                      TemperatureDependentFluidData('MEA', 24.47, mass_percentage=False).freezing_point)
-    assert np.isclose(TemperatureDependentFluidData('MEG', 20).freezing_point,
-                      TemperatureDependentFluidData('MEG', 18.1, mass_percentage=False).freezing_point)
-    assert np.isclose(TemperatureDependentFluidData('MPG', 20).freezing_point,
-                      TemperatureDependentFluidData('MPG', 19.4, mass_percentage=False).freezing_point)
+    assert np.isclose(
+        TemperatureDependentFluidData('MEA', 20).freezing_point,
+        TemperatureDependentFluidData('MEA', 24.47, mass_percentage=False).freezing_point,
+    )
+    assert np.isclose(
+        TemperatureDependentFluidData('MEG', 20).freezing_point,
+        TemperatureDependentFluidData('MEG', 18.1, mass_percentage=False).freezing_point,
+    )
+    assert np.isclose(
+        TemperatureDependentFluidData('MPG', 20).freezing_point,
+        TemperatureDependentFluidData('MPG', 19.4, mass_percentage=False).freezing_point,
+    )
 
 
 def test_unsupported_fluid():
@@ -162,7 +172,7 @@ def test_commercial_fluids_data():
 
     assert np.allclose(fluid.conductivity([10, 12]), [0.475, 0.4758])
     assert np.allclose(fluid.density([10, 12]), [1046, 1045.6])
-    assert np.allclose(fluid.specific_heat([10, 12]), [3780, 3780.])
+    assert np.allclose(fluid.specific_heat([10, 12]), [3780, 3780.0])
     assert np.allclose(fluid.viscosity([10, 12]), [0.00343088, 0.003216388])
 
     fluid = TemperatureDependentFluidData('Thermox DTX', 28, mass_percentage=False)
@@ -173,7 +183,7 @@ def test_commercial_fluids_data():
     assert np.isclose(fluid.cp(10), 3780)
     assert np.isclose(fluid.mu(10), 3.28 * fluid.rho(10) * 1e-6)
 
-    assert (np.isclose(fluid.rho(100), fluid.rho(80)))
+    assert np.isclose(fluid.rho(100), fluid.rho(80))
 
     fluid = CoolflowNTP(0.33)
     assert np.isclose(fluid.freeze_point(0.33), -15)

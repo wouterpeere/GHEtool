@@ -29,7 +29,8 @@ class HourlyGeothermalLoadMultiYear(_HourlyData):
         if len(args) > 0 or len(kwargs) > 0:
             raise DeprecationWarning(
                 'The definition of the HourlyGeothermalLoad class has been changed to injection/extraction terminology instead of cooling/heating terminology. '
-                'Support for DHW is also dropped. You can use the HourlyBuildingLoad class with the same definitions instead.')
+                'Support for DHW is also dropped. You can use the HourlyBuildingLoad class with the same definitions instead.'
+            )
 
         super().__init__()
         self._multiyear = True
@@ -37,10 +38,12 @@ class HourlyGeothermalLoadMultiYear(_HourlyData):
 
         # set variables
         extraction_load = np.zeros(8760) if extraction_load is None and injection_load is None else extraction_load
-        self.hourly_extraction_load = np.zeros_like(injection_load) if extraction_load is None else np.array(
-            extraction_load)
-        self.hourly_injection_load = np.zeros_like(extraction_load) if injection_load is None else np.array(
-            injection_load)
+        self.hourly_extraction_load = (
+            np.zeros_like(injection_load) if extraction_load is None else np.array(extraction_load)
+        )
+        self.hourly_injection_load = (
+            np.zeros_like(extraction_load) if injection_load is None else np.array(injection_load)
+        )
 
     @_HourlyData.hourly_extraction_load.setter
     def hourly_extraction_load(self, load: ArrayLike) -> None:
@@ -169,14 +172,18 @@ class HourlyGeothermalLoadMultiYear(_HourlyData):
         if isinstance(other, HourlyGeothermalLoadMultiYear):
             if self.simulation_period != other.simulation_period:
                 raise ValueError(
-                    "Cannot combine HourlyGeothermalLoadMultiYear classes with different simulation periods.")
+                    "Cannot combine HourlyGeothermalLoadMultiYear classes with different simulation periods."
+                )
 
-            return HourlyGeothermalLoadMultiYear(self._hourly_extraction_load + other._hourly_extraction_load,
-                                                 self._hourly_injection_load + other._hourly_injection_load)
+            return HourlyGeothermalLoadMultiYear(
+                self._hourly_extraction_load + other._hourly_extraction_load,
+                self._hourly_injection_load + other._hourly_injection_load,
+            )
 
         if isinstance(other, HourlyGeothermalLoad):
             warnings.warn(
-                "You combine a hourly load with a multi-year load. The result will be a multi-year load with" " the same simulation period as before."
+                "You combine a hourly load with a multi-year load. The result will be a multi-year load with"
+                " the same simulation period as before."
             )
             return HourlyGeothermalLoadMultiYear(
                 self._hourly_extraction_load + np.tile(other.hourly_extraction_load, self.simulation_period),
@@ -189,7 +196,8 @@ class HourlyGeothermalLoadMultiYear(_HourlyData):
             raise TypeError("Cannot perform addition. Please check if you use correct classes.")  # pragma: no cover
 
     def __export__(self):
-        return {'type': 'Multiyear hourly geothermal load',
-                'Peak injection duration [hour]': self.peak_injection_duration / 3600,
-                'Peak extraction duration [hour]': self.peak_extraction_duration / 3600
-                }
+        return {
+            'type': 'Multiyear hourly geothermal load',
+            'Peak injection duration [hour]': self.peak_injection_duration / 3600,
+            'Peak extraction duration [hour]': self.peak_extraction_duration / 3600,
+        }

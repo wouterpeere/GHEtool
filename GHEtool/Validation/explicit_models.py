@@ -39,9 +39,11 @@ def validate_convective_resistance():
         pipe.calculate_resistances(fluid, ConstantFlowRate(mfr=flow))
         Rf_pygfunction.append(pipe.R_f)
         Rf_explicit_haaland.append(
-            pipe.calculate_convective_resistance(ConstantFlowRate(mfr=flow), fluid, haaland=True))
+            pipe.calculate_convective_resistance(ConstantFlowRate(mfr=flow), fluid, haaland=True)
+        )
         Rf_explicit_darcy_weisbach.append(
-            pipe.calculate_convective_resistance(ConstantFlowRate(mfr=flow), fluid, haaland=False))
+            pipe.calculate_convective_resistance(ConstantFlowRate(mfr=flow), fluid, haaland=False)
+        )
 
     plt.figure()
     plt.plot(flow_range, Rf_pygfunction, label="pygfunction")
@@ -52,11 +54,16 @@ def validate_convective_resistance():
     plt.legend()
 
     plt.figure()
-    plt.plot(flow_range, (np.array(Rf_pygfunction) - np.array(Rf_explicit_haaland)) / np.array(Rf_pygfunction) * 100,
-             label="Relative difference (Haaland)")
-    plt.plot(flow_range,
-             (np.array(Rf_pygfunction) - np.array(Rf_explicit_darcy_weisbach)) / np.array(Rf_pygfunction) * 100,
-             label="Relative difference (Darcy-Weisbach)")
+    plt.plot(
+        flow_range,
+        (np.array(Rf_pygfunction) - np.array(Rf_explicit_haaland)) / np.array(Rf_pygfunction) * 100,
+        label="Relative difference (Haaland)",
+    )
+    plt.plot(
+        flow_range,
+        (np.array(Rf_pygfunction) - np.array(Rf_explicit_darcy_weisbach)) / np.array(Rf_pygfunction) * 100,
+        label="Relative difference (Darcy-Weisbach)",
+    )
     plt.xlabel('Mass flow rate per borehole [kg/s]')
     plt.ylabel('Convective resistance [mK/W]')
     plt.legend()
@@ -110,14 +117,26 @@ def explicit_double_U():
     plt.ylabel('Borehole effective thermal resistance [mK/W]')
 
     plt.figure()
-    plt.plot(flow_range, (np.array(explicit_0_diag) - np.array(pyg_diag)) / np.array(pyg_diag) * 100,
-             label="explicit (zeroth order) (diag)")
-    plt.plot(flow_range, (np.array(explicit_1_diag) - np.array(pyg_diag)) / np.array(pyg_diag) * 100,
-             label="explicit (first order) (diag)")
-    plt.plot(flow_range, (np.array(explicit_0_adj) - np.array(pyg_adj)) / np.array(pyg_adj) * 100,
-             label="explicit (zeroth order) (adj)")
-    plt.plot(flow_range, (np.array(explicit_1_adj) - np.array(pyg_adj)) / np.array(pyg_adj) * 100,
-             label="explicit (first order) (adj)")
+    plt.plot(
+        flow_range,
+        (np.array(explicit_0_diag) - np.array(pyg_diag)) / np.array(pyg_diag) * 100,
+        label="explicit (zeroth order) (diag)",
+    )
+    plt.plot(
+        flow_range,
+        (np.array(explicit_1_diag) - np.array(pyg_diag)) / np.array(pyg_diag) * 100,
+        label="explicit (first order) (diag)",
+    )
+    plt.plot(
+        flow_range,
+        (np.array(explicit_0_adj) - np.array(pyg_adj)) / np.array(pyg_adj) * 100,
+        label="explicit (zeroth order) (adj)",
+    )
+    plt.plot(
+        flow_range,
+        (np.array(explicit_1_adj) - np.array(pyg_adj)) / np.array(pyg_adj) * 100,
+        label="explicit (first order) (adj)",
+    )
     plt.legend()
     plt.xlabel('Mass flow rate per borehole [kg/s]')
     plt.ylabel('Borehole effective thermal resistance [%]')
@@ -127,14 +146,18 @@ def explicit_double_U():
     assert np.isclose(np.mean(explicit_1_diag), 0.08342306926253379)
     assert np.isclose(np.mean(explicit_0_adj), 0.08502207522826101)
     assert np.isclose(np.mean(explicit_1_adj), 0.08304282218149564)
-    assert np.isclose(np.max((np.array(explicit_0_diag) - np.array(pyg_diag)) / np.array(pyg_diag)) * 100,
-                      4.094697418965679)
-    assert np.isclose(np.max((np.array(explicit_1_diag) - np.array(pyg_diag)) / np.array(pyg_diag)) * 100,
-                      0.0007861507511423535)
-    assert np.isclose(np.max((np.array(explicit_0_adj) - np.array(pyg_adj)) / np.array(pyg_adj)) * 100,
-                      4.095255683936652)
-    assert np.isclose(np.max((np.array(explicit_1_adj) - np.array(pyg_adj)) / np.array(pyg_adj)) * 100,
-                      0.023209289763124377)
+    assert np.isclose(
+        np.max((np.array(explicit_0_diag) - np.array(pyg_diag)) / np.array(pyg_diag)) * 100, 4.094697418965679
+    )
+    assert np.isclose(
+        np.max((np.array(explicit_1_diag) - np.array(pyg_diag)) / np.array(pyg_diag)) * 100, 0.0007861507511423535
+    )
+    assert np.isclose(
+        np.max((np.array(explicit_0_adj) - np.array(pyg_adj)) / np.array(pyg_adj)) * 100, 4.095255683936652
+    )
+    assert np.isclose(
+        np.max((np.array(explicit_1_adj) - np.array(pyg_adj)) / np.array(pyg_adj)) * 100, 0.023209289763124377
+    )
 
 
 def explicit_single_U():
@@ -172,12 +195,9 @@ def explicit_single_U():
     plt.ylabel('Borehole effective thermal resistance [mK/W]')
 
     plt.figure()
-    plt.plot(flow_range, (np.array(explicit_0) - np.array(pyg)) / np.array(pyg) * 100,
-             label="explicit (zeroth order)")
-    plt.plot(flow_range, (np.array(explicit_1) - np.array(pyg)) / np.array(pyg) * 100,
-             label="explicit (first order)")
-    plt.plot(flow_range, (np.array(explicit_2) - np.array(pyg)) / np.array(pyg) * 100,
-             label="explicit (second order)")
+    plt.plot(flow_range, (np.array(explicit_0) - np.array(pyg)) / np.array(pyg) * 100, label="explicit (zeroth order)")
+    plt.plot(flow_range, (np.array(explicit_1) - np.array(pyg)) / np.array(pyg) * 100, label="explicit (first order)")
+    plt.plot(flow_range, (np.array(explicit_2) - np.array(pyg)) / np.array(pyg) * 100, label="explicit (second order)")
     plt.legend()
     plt.xlabel('Mass flow rate per borehole [kg/s]')
     plt.ylabel('Borehole effective thermal resistance [%]')
@@ -226,8 +246,9 @@ def compare_multiple_resistances():
 
     # 3. with interpolation array
     start_interpolation_array = time.time()
-    interpolation_array = borehole.calculate_Rb(100, 1, 0.075, 2, use_explicit_models=False,
-                                                temperature=temperature_array)
+    interpolation_array = borehole.calculate_Rb(
+        100, 1, 0.075, 2, use_explicit_models=False, temperature=temperature_array
+    )
     end_interpolation_array = time.time()
 
     # 4. with interpolation array
@@ -252,10 +273,7 @@ def compare_multiple_resistances():
     time_interp = end_interpolation_array - start_interpolation_array
     time_explicit_array = end_explicit_array - start_explicit_array
 
-    print(
-        f"explicit pygfunction | "
-        f"time [s] = {time_pyg:.4f}"
-    )
+    print(f"explicit pygfunction | time [s] = {time_pyg:.4f}")
 
     print(
         f"explicit one by one | "
@@ -334,8 +352,7 @@ def explicit_coaxial():
     plt.ylabel('Borehole effective thermal resistance [mK/W]')
 
     plt.figure()
-    plt.plot(flow_range, (np.array(explicit_1) - np.array(pyg)) / np.array(pyg) * 100,
-             label="explicit (first order)")
+    plt.plot(flow_range, (np.array(explicit_1) - np.array(pyg)) / np.array(pyg) * 100, label="explicit (first order)")
     plt.legend()
     plt.xlabel('Mass flow rate per borehole [kg/s]')
     plt.ylabel('Borehole effective thermal resistance [%]')

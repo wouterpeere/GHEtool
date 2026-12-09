@@ -14,6 +14,7 @@ Note, since the implementation of the explicit borehole models is it faster not 
 This effect is shown for test_monthly_quadrant_4 and test_case_office.
 The other examples use the borehole resistance calculation from pygfunction.
 """
+
 from GHEtool import *
 import numpy as np
 
@@ -29,13 +30,19 @@ def test_monthly_quadrant_4():
     borefield.flow_data = ConstantFlowRate(mfr=0.3)
     borefield.pipe_data = DoubleUTube(1.5, 0.013, 0.016, 0.4, 0.035)
 
-    peak_heating_rel = np.array([1, .991, .802, .566, .264, 0, 0, 0, .066, .368, .698, .934])
-    peak_cooling_rel = np.array([0, 0, 0, 0, .415, .756, 1, .976, .549, 0, 0, 0])
-    bl_heating = np.array([.176, .174, .141, .1, .045, 0, 0, 0, .012, .065, .123, .164])
-    bl_cooling = np.array([0, 0, 0, 0, .112, .205, .27, .264, .149, 0, 0, 0])
+    peak_heating_rel = np.array([1, 0.991, 0.802, 0.566, 0.264, 0, 0, 0, 0.066, 0.368, 0.698, 0.934])
+    peak_cooling_rel = np.array([0, 0, 0, 0, 0.415, 0.756, 1, 0.976, 0.549, 0, 0, 0])
+    bl_heating = np.array([0.176, 0.174, 0.141, 0.1, 0.045, 0, 0, 0, 0.012, 0.065, 0.123, 0.164])
+    bl_cooling = np.array([0, 0, 0, 0, 0.112, 0.205, 0.27, 0.264, 0.149, 0, 0, 0])
 
-    load = MonthlyBuildingLoadAbsolute(300000 * bl_heating, 150000 * bl_cooling, 300 * peak_heating_rel,
-                                       150 * peak_cooling_rel, efficiency_cooling=20, efficiency_heating=5)
+    load = MonthlyBuildingLoadAbsolute(
+        300000 * bl_heating,
+        150000 * bl_cooling,
+        300 * peak_heating_rel,
+        150 * peak_cooling_rel,
+        efficiency_cooling=20,
+        efficiency_heating=5,
+    )
     load.peak_duration = 8
     borefield.load = load
     borefield.USE_SPEED_UP_IN_SIZING = True
@@ -108,13 +115,19 @@ def test_monthly_quadrant_1():
     borefield.flow_data = ConstantFlowRate(mfr=0.3)
     borefield.pipe_data = DoubleUTube(1.5, 0.013, 0.016, 0.4, 0.035)
 
-    peak_heating_rel = np.array([1, .991, .802, .566, .264, 0, 0, 0, .066, .368, .698, .934])
-    peak_cooling_rel = np.array([0, 0, 0, 0, .415, .756, 1, .976, .549, 0, 0, 0])
-    bl_heating = np.array([.176, .174, .141, .1, .045, 0, 0, 0, .012, .065, .123, .164])
-    bl_cooling = np.array([0, 0, 0, 0, .112, .205, .27, .264, .149, 0, 0, 0])
+    peak_heating_rel = np.array([1, 0.991, 0.802, 0.566, 0.264, 0, 0, 0, 0.066, 0.368, 0.698, 0.934])
+    peak_cooling_rel = np.array([0, 0, 0, 0, 0.415, 0.756, 1, 0.976, 0.549, 0, 0, 0])
+    bl_heating = np.array([0.176, 0.174, 0.141, 0.1, 0.045, 0, 0, 0, 0.012, 0.065, 0.123, 0.164])
+    bl_cooling = np.array([0, 0, 0, 0, 0.112, 0.205, 0.27, 0.264, 0.149, 0, 0, 0])
 
-    load = MonthlyBuildingLoadAbsolute(300000 * bl_heating, 150000 * bl_cooling, 0 * peak_heating_rel,
-                                       150 * peak_cooling_rel, efficiency_cooling=20, efficiency_heating=5)
+    load = MonthlyBuildingLoadAbsolute(
+        300000 * bl_heating,
+        150000 * bl_cooling,
+        0 * peak_heating_rel,
+        150 * peak_cooling_rel,
+        efficiency_cooling=20,
+        efficiency_heating=5,
+    )
     load.peak_duration = 8
     borefield.load = load
     borefield.USE_SPEED_UP_IN_SIZING = True
@@ -159,13 +172,19 @@ def test_monthly_quadrant_1_more_data_points():
     borefield.flow_data = ConstantFlowRate(mfr=0.3)
     borefield.pipe_data = DoubleUTube(1.5, 0.013, 0.016, 0.4, 0.035)
 
-    peak_heating_rel = np.array([1, .991, .802, .566, .264, 0, 0, 0, .066, .368, .698, .934])
-    peak_cooling_rel = np.array([0, 0, 0, 0, .415, .756, 1, .976, .549, 0, 0, 0])
-    bl_heating = np.array([.176, .174, .141, .1, .045, 0, 0, 0, .012, .065, .123, .164])
-    bl_cooling = np.array([0, 0, 0, 0, .112, .205, .27, .264, .149, 0, 0, 0])
+    peak_heating_rel = np.array([1, 0.991, 0.802, 0.566, 0.264, 0, 0, 0, 0.066, 0.368, 0.698, 0.934])
+    peak_cooling_rel = np.array([0, 0, 0, 0, 0.415, 0.756, 1, 0.976, 0.549, 0, 0, 0])
+    bl_heating = np.array([0.176, 0.174, 0.141, 0.1, 0.045, 0, 0, 0, 0.012, 0.065, 0.123, 0.164])
+    bl_cooling = np.array([0, 0, 0, 0, 0.112, 0.205, 0.27, 0.264, 0.149, 0, 0, 0])
 
-    load = MonthlyBuildingLoadAbsolute(300000 * bl_heating, 150000 * bl_cooling, 0 * peak_heating_rel,
-                                       150 * peak_cooling_rel, efficiency_cooling=20, efficiency_heating=5)
+    load = MonthlyBuildingLoadAbsolute(
+        300000 * bl_heating,
+        150000 * bl_cooling,
+        0 * peak_heating_rel,
+        150 * peak_cooling_rel,
+        efficiency_cooling=20,
+        efficiency_heating=5,
+    )
     load.peak_duration = 8
     borefield.load = load
     borefield.USE_SPEED_UP_IN_SIZING = True
@@ -209,13 +228,19 @@ def test_monthly_quadrant_2():
     borefield.flow_data = ConstantFlowRate(mfr=0.3)
     borefield.pipe_data = DoubleUTube(1.5, 0.013, 0.016, 0.4, 0.035)
 
-    peak_heating_rel = np.array([1, .991, .802, .566, .264, 0, 0, 0, .066, .368, .698, .934])
-    peak_cooling_rel = np.array([0, 0, 0, 0, .415, .756, 1, .976, .549, 0, 0, 0])
-    bl_heating = np.array([.176, .174, .141, .1, .045, 0, 0, 0, .012, .065, .123, .164])
-    bl_cooling = np.array([0, 0, 0, 0, .112, .205, .27, .264, .149, 0, 0, 0])
+    peak_heating_rel = np.array([1, 0.991, 0.802, 0.566, 0.264, 0, 0, 0, 0.066, 0.368, 0.698, 0.934])
+    peak_cooling_rel = np.array([0, 0, 0, 0, 0.415, 0.756, 1, 0.976, 0.549, 0, 0, 0])
+    bl_heating = np.array([0.176, 0.174, 0.141, 0.1, 0.045, 0, 0, 0, 0.012, 0.065, 0.123, 0.164])
+    bl_cooling = np.array([0, 0, 0, 0, 0.112, 0.205, 0.27, 0.264, 0.149, 0, 0, 0])
 
-    load = MonthlyBuildingLoadAbsolute(160000 * bl_heating, 240000 * bl_cooling, 160 * peak_heating_rel,
-                                       240 * peak_cooling_rel, efficiency_cooling=20, efficiency_heating=5)
+    load = MonthlyBuildingLoadAbsolute(
+        160000 * bl_heating,
+        240000 * bl_cooling,
+        160 * peak_heating_rel,
+        240 * peak_cooling_rel,
+        efficiency_cooling=20,
+        efficiency_heating=5,
+    )
     load.peak_duration = 8
     borefield.load = load
     borefield.USE_SPEED_UP_IN_SIZING = True
@@ -264,8 +289,13 @@ def test_case_office():
     borefield.set_min_fluid_temperature(3)
     hourly_load = HourlyGeothermalLoad()
     hourly_load.simulation_period = 20
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\office.csv"), header=True, separator=";",
-                                    col_injection=0, col_extraction=1)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath(r"test\methods\hourly_data\office.csv"),
+        header=True,
+        separator=";",
+        col_injection=0,
+        col_extraction=1,
+    )
     borefield.load = hourly_load
 
     start = time.time()
@@ -340,8 +370,13 @@ def test_case_auditorium():
     borefield.set_min_fluid_temperature(3)
     hourly_load = HourlyGeothermalLoad()
     hourly_load.simulation_period = 20
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                                    separator=";", col_injection=0, col_extraction=1)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_injection=0,
+        col_extraction=1,
+    )
     borefield.load = hourly_load
     borefield.create_rectangular_borefield(5, 4, 6, 6, 110, 4, 0.075)
 
@@ -388,8 +423,13 @@ def test_case_swimming_pool():
     hourly_load = HourlyGeothermalLoad()
     hourly_load.simulation_period = 20
 
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\swimming_pool.csv"), header=True,
-                                    separator=";", col_injection=0, col_extraction=1)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\swimming_pool.csv"),
+        header=True,
+        separator=";",
+        col_injection=0,
+        col_extraction=1,
+    )
     borefield.load = hourly_load
     borefield.create_rectangular_borefield(15, 20, 6, 6, 110, 4, 0.075)
     start = time.time()
@@ -436,8 +476,13 @@ def test_case_auditorium_active_passive():
     borefield.set_min_fluid_temperature(3)
     hourly_load = HourlyBuildingLoad()
     hourly_load.simulation_period = 20
-    hourly_load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                                    separator=";", col_cooling=0, col_heating=1)
+    hourly_load.load_hourly_profile(
+        FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+        header=True,
+        separator=";",
+        col_cooling=0,
+        col_heating=1,
+    )
     hourly_load.eer = EERCombined(20, 5, 17)
     borefield.load = hourly_load
     borefield.create_rectangular_borefield(5, 4, 6, 6, 110, 4, 0.075)

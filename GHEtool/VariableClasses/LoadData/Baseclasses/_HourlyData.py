@@ -8,7 +8,6 @@ from typing import Tuple
 
 
 class _HourlyData(_LoadData, ABC):
-
     def __init__(self):
         _LoadData.__init__(self)
         self._hourly = True
@@ -45,8 +44,9 @@ class _HourlyData(_LoadData, ABC):
         hourly injection : np.ndarray
             Hourly injection values [kWh/h] for the whole simulation period
         """
-        regen = np.where(self.hourly_regeneration_load_simulation_period > 0,
-                         self.hourly_regeneration_load_simulation_period, 0)
+        regen = np.where(
+            self.hourly_regeneration_load_simulation_period > 0, self.hourly_regeneration_load_simulation_period, 0
+        )
         return self.hourly_injection_load_simulation_period + regen
 
     @abc.abstractmethod
@@ -70,8 +70,9 @@ class _HourlyData(_LoadData, ABC):
         hourly injection : np.ndarray
             Hourly extraction values [kWh/h] for the whole simulation period
         """
-        regen = np.where(self.hourly_regeneration_load_simulation_period < 0,
-                         self.hourly_regeneration_load_simulation_period, 0)
+        regen = np.where(
+            self.hourly_regeneration_load_simulation_period < 0, self.hourly_regeneration_load_simulation_period, 0
+        )
         return self.hourly_extraction_load_simulation_period - regen  # negative so it positive
 
     @property
@@ -108,7 +109,10 @@ class _HourlyData(_LoadData, ABC):
         -------
         resulting hourly load : np.ndarray
         """
-        return self.hourly_injection_load_simulation_period_with_regeneration - self.hourly_extraction_load_simulation_period_with_regeneration
+        return (
+            self.hourly_injection_load_simulation_period_with_regeneration
+            - self.hourly_extraction_load_simulation_period_with_regeneration
+        )
 
     @property
     def monthly_baseload_injection_simulation_period(self) -> np.ndarray:
@@ -168,8 +172,13 @@ class _HourlyData(_LoadData, ABC):
         -------
         imbalance : float
         """
-        return np.sum(
-            self.hourly_injection_load_simulation_period_with_regeneration - self.hourly_extraction_load_simulation_period_with_regeneration) / self.simulation_period
+        return (
+            np.sum(
+                self.hourly_injection_load_simulation_period_with_regeneration
+                - self.hourly_extraction_load_simulation_period_with_regeneration
+            )
+            / self.simulation_period
+        )
 
     @property
     def max_peak_injection(self) -> float:

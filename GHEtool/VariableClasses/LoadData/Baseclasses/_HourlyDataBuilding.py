@@ -12,13 +12,14 @@ from GHEtool.VariableClasses.Result import ResultsMonthly, ResultsHourly
 
 
 class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
-
-    def __init__(self,
-                 efficiency_heating: Union[int, float, COP, SCOP],
-                 efficiency_cooling: Union[int, float, EER, SEER, EERCombined],
-                 dhw: Union[float, np.ndarray] = None,
-                 efficiency_dhw: Union[int, float, COP, SCOP] = 4,
-                 multiyear: bool = False):
+    def __init__(
+        self,
+        efficiency_heating: Union[int, float, COP, SCOP],
+        efficiency_cooling: Union[int, float, EER, SEER, EERCombined],
+        dhw: Union[float, np.ndarray] = None,
+        efficiency_dhw: Union[int, float, COP, SCOP] = 4,
+        multiyear: bool = False,
+    ):
         """
 
         Parameters
@@ -325,8 +326,10 @@ class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
             temperature = self.results[1]
         else:
             temperature = self.results.Tf
-        return np.minimum(self.hourly_cooling_load_simulation_period,
-                          self.eer._get_max_power(temperature, month_indices=self.month_indices))
+        return np.minimum(
+            self.hourly_cooling_load_simulation_period,
+            self.eer._get_max_power(temperature, month_indices=self.month_indices),
+        )
 
     @property
     def hourly_injection_load_simulation_period(self) -> np.ndarray:
@@ -342,10 +345,12 @@ class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
         if self._limit_to_max_heat_pump_power:
             return np.multiply(
                 self._get_max_power_cooling,
-                self.conversion_factor_secondary_to_primary_cooling(self._get_hourly_eer(part_load)))
+                self.conversion_factor_secondary_to_primary_cooling(self._get_hourly_eer(part_load)),
+            )
         return np.multiply(
             self.hourly_cooling_load_simulation_period,
-            self.conversion_factor_secondary_to_primary_cooling(self._get_hourly_eer(part_load)))
+            self.conversion_factor_secondary_to_primary_cooling(self._get_hourly_eer(part_load)),
+        )
 
     @property
     def hourly_extraction_load_simulation_period(self) -> np.ndarray:
@@ -357,7 +362,9 @@ class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
         hourly extraction : np.ndarray
             Hourly extraction values [kWh/h] for the whole simulation period
         """
-        return self._hourly_extraction_load_heating_simulation_period + self._hourly_extraction_load_dhw_simulation_period
+        return (
+            self._hourly_extraction_load_heating_simulation_period + self._hourly_extraction_load_dhw_simulation_period
+        )
 
     @property
     def _hourly_extraction_load_heating_simulation_period(self) -> np.ndarray:
@@ -373,10 +380,12 @@ class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
         if self._limit_to_max_heat_pump_power:
             return np.multiply(
                 self._get_max_power_heating,
-                self.conversion_factor_secondary_to_primary_heating(self._get_hourly_cop(part_load)))
+                self.conversion_factor_secondary_to_primary_heating(self._get_hourly_cop(part_load)),
+            )
         return np.multiply(
             self.hourly_heating_load_simulation_period,
-            self.conversion_factor_secondary_to_primary_heating(self._get_hourly_cop(part_load)))
+            self.conversion_factor_secondary_to_primary_heating(self._get_hourly_cop(part_load)),
+        )
 
     @property
     def _hourly_extraction_load_dhw_simulation_period(self) -> np.ndarray:
@@ -390,12 +399,14 @@ class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
         """
         part_load_dhw = self.hourly_dhw_load_simulation_period
         if self._limit_to_max_heat_pump_power:
-            return np.multiply(self._get_max_power_dhw,
-                               self.conversion_factor_secondary_to_primary_heating(
-                                   self._get_hourly_cop_dhw(part_load_dhw)))
+            return np.multiply(
+                self._get_max_power_dhw,
+                self.conversion_factor_secondary_to_primary_heating(self._get_hourly_cop_dhw(part_load_dhw)),
+            )
         return np.multiply(
             self.hourly_dhw_load_simulation_period,
-            self.conversion_factor_secondary_to_primary_heating(self._get_hourly_cop_dhw(part_load_dhw)))
+            self.conversion_factor_secondary_to_primary_heating(self._get_hourly_cop_dhw(part_load_dhw)),
+        )
 
     @property
     def monthly_baseload_heating_simulation_period(self) -> np.ndarray:
@@ -620,11 +631,13 @@ class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
         if isinstance(results, ResultsMonthly) and len(results.Tb) != self.simulation_period * 12:
             raise ValueError(
                 f'The results have a length of {len(results.Tb)} whereas, with a simulation period of {self.simulation_period} years '
-                f'a length of {self.simulation_period * 12} was expected for a ResultsMonthly.')
+                f'a length of {self.simulation_period * 12} was expected for a ResultsMonthly.'
+            )
         if isinstance(results, ResultsHourly) and len(results.Tb) != self.simulation_period * 8760:
             raise ValueError(
                 f'The results have a length of {len(results.Tb)} whereas, with a simulation period of {self.simulation_period} years '
-                f'a length of {self.simulation_period * 8760} was expected for a ResultsHourly.')
+                f'a length of {self.simulation_period * 8760} was expected for a ResultsHourly.'
+            )
         self._results = results
 
     @property
@@ -661,8 +674,15 @@ class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
         return np.max(self.hourly_dhw_load_simulation_period)
 
     def load_hourly_profile(
-            self, file_path: str, header: bool = True, separator: str = ";", decimal_seperator: str = ".",
-            col_heating: int = 0, col_cooling: int = 1, col_dhw: int = None) -> None:
+        self,
+        file_path: str,
+        header: bool = True,
+        separator: str = ";",
+        decimal_seperator: str = ".",
+        col_heating: int = 0,
+        col_cooling: int = 1,
+        col_dhw: int = None,
+    ) -> None:
         """
         This function loads in an hourly load profile [kW].
 
@@ -741,8 +761,13 @@ class _HourlyDataBuilding(_LoadDataBuilding, _HourlyData, ABC):
         """
         if isinstance(self._results, ResultsMonthly):
             return super(_HourlyData, self).imbalance
-        return np.sum(
-            self.hourly_injection_load_simulation_period_with_regeneration - self.hourly_extraction_load_simulation_period_with_regeneration) / self.simulation_period
+        return (
+            np.sum(
+                self.hourly_injection_load_simulation_period_with_regeneration
+                - self.hourly_extraction_load_simulation_period_with_regeneration
+            )
+            / self.simulation_period
+        )
 
     @property
     def month_indices(self) -> np.ndarray:

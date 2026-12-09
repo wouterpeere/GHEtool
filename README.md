@@ -288,26 +288,51 @@ from GHEtool import Borefield, GroundConstantTemperature, MonthlyGeothermalLoadA
 After importing the necessary classes, the relevant ground data parameters are set.
 
 ```Python
-data = GroundConstantTemperature(3,  # ground thermal conductivity (W/mK)
-                                 10,  # initial/undisturbed ground temperature (deg C)
-                                 2.4 * 10 ** 6)  # volumetric heat capacity of the ground (J/m3K) 
+data = GroundConstantTemperature(
+    3,  # ground thermal conductivity (W/mK)
+    10,  # initial/undisturbed ground temperature (deg C)
+    2.4 * 10**6,
+)  # volumetric heat capacity of the ground (J/m3K)
 ```
 
 Furthermore, for our loads, we need to set the peak loads as well as the monthly base loads for extraction and
 injection.
 
 ```Python
-peak_injection = [0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.]  # Peak injection in kW
-peak_extraction = [160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.]  # Peak extract in kW
+peak_injection = [0.0, 0, 34.0, 69.0, 133.0, 187.0, 213.0, 240.0, 160.0, 37.0, 0.0, 0.0]  # Peak injection in kW
+peak_extraction = [160.0, 142, 102.0, 55.0, 0.0, 0.0, 0.0, 0.0, 40.4, 85.0, 119.0, 136.0]  # Peak extract in kW
 
-monthly_load_extraction = [46500.0, 44400.0, 37500.0, 29700.0, 19200.0, 0.0, 0.0, 0.0, 18300.0, 26100.0, 35100.0,
-                           43200.0]  # in kWh
-monthly_load_injection = [4000.0, 8000.0, 8000.0, 8000.0, 12000.0, 16000.0, 32000.0, 32000.0, 16000.0, 12000.0, 8000.0,
-                          4000.0]  # in kWh
+monthly_load_extraction = [
+    46500.0,
+    44400.0,
+    37500.0,
+    29700.0,
+    19200.0,
+    0.0,
+    0.0,
+    0.0,
+    18300.0,
+    26100.0,
+    35100.0,
+    43200.0,
+]  # in kWh
+monthly_load_injection = [
+    4000.0,
+    8000.0,
+    8000.0,
+    8000.0,
+    12000.0,
+    16000.0,
+    32000.0,
+    32000.0,
+    16000.0,
+    12000.0,
+    8000.0,
+    4000.0,
+]  # in kWh
 
 # set load object
 load = MonthlyGeothermalLoadAbsolute(monthly_load_extraction, monthly_load_injection, peak_extraction, peak_injection)
-
 ```
 
 Next, we create the borefield object in GHEtool and set the temperature constraints and the ground data.

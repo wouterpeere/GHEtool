@@ -1,6 +1,7 @@
 """
 This file contains the test for the pipedata
 """
+
 import pytest
 
 from GHEtool import VariableHourlyFlowRate
@@ -21,15 +22,24 @@ def test_empty_class():
 def test_axissym():
     single = SingleUTube(1, 0.016, 0.02, 2, 0.02)
     double = DoubleUTube(1, 0.016, 0.02, 2, 0.02)
-    np.testing.assert_array_almost_equal(single._axis_symmetrical_pipe,
-                                         [(-0.02, 2.4492935982947064e-18), (0.02, -4.898587196589413e-18)])
-    np.testing.assert_array_almost_equal(double._axis_symmetrical_pipe,
-                                         [(-0.02, 2.4492935982947064e-18), (0.02, -4.898587196589413e-18),
-                                          (-3.673940397442059e-18, -0.02), (6.123233995736766e-18, 0.02)])
-    np.testing.assert_array_almost_equal(single._axis_symmetrical_pipe,
-                                         MultipleUTube(1, 0.16, 0.02, 2, 0.02, 1)._axis_symmetrical_pipe)
-    np.testing.assert_array_almost_equal(double._axis_symmetrical_pipe,
-                                         MultipleUTube(1, 0.16, 0.02, 2, 0.02, 2)._axis_symmetrical_pipe)
+    np.testing.assert_array_almost_equal(
+        single._axis_symmetrical_pipe, [(-0.02, 2.4492935982947064e-18), (0.02, -4.898587196589413e-18)]
+    )
+    np.testing.assert_array_almost_equal(
+        double._axis_symmetrical_pipe,
+        [
+            (-0.02, 2.4492935982947064e-18),
+            (0.02, -4.898587196589413e-18),
+            (-3.673940397442059e-18, -0.02),
+            (6.123233995736766e-18, 0.02),
+        ],
+    )
+    np.testing.assert_array_almost_equal(
+        single._axis_symmetrical_pipe, MultipleUTube(1, 0.16, 0.02, 2, 0.02, 1)._axis_symmetrical_pipe
+    )
+    np.testing.assert_array_almost_equal(
+        double._axis_symmetrical_pipe, MultipleUTube(1, 0.16, 0.02, 2, 0.02, 2)._axis_symmetrical_pipe
+    )
 
 
 def test_calculate_thermal_resistance():
@@ -82,12 +92,16 @@ def test_convective_resistance():
 
     assert np.isclose(single.calculate_convective_resistance(flow_data, fluid_data), 0.00869800367167177)
     assert np.isclose(single.calculate_convective_resistance(flow_data, fluid_data, temperature=5), 0.00869800367167177)
-    assert np.allclose(single.calculate_convective_resistance(flow_data, fluid_data, temperature=np.array([5, 6])),
-                       [0.00869800367167177, 0.00869800367167177])
+    assert np.allclose(
+        single.calculate_convective_resistance(flow_data, fluid_data, temperature=np.array([5, 6])),
+        [0.00869800367167177, 0.00869800367167177],
+    )
     fluid_data = TemperatureDependentFluidData('MPG', 30)
     assert np.isclose(single.calculate_convective_resistance(flow_data, fluid_data, temperature=5), 0.2011253894370123)
-    assert np.allclose(single.calculate_convective_resistance(flow_data, fluid_data, temperature=np.array([5, 6])),
-                       [0.2011253894370123, 0.20075604])
+    assert np.allclose(
+        single.calculate_convective_resistance(flow_data, fluid_data, temperature=np.array([5, 6])),
+        [0.2011253894370123, 0.20075604],
+    )
     # test array-model
     individual = []
     temp_range = np.arange(-5, 20, 1)
@@ -208,11 +222,9 @@ def test_convective_coaxial():
     fluid = TemperatureDependentFluidData('MPG', 25)
     pipe = CoaxialPipe(r_in_in, r_in_out, r_out_in, r_out_out, k_p, k_g, is_inner_inlet=True)
 
-    R_p_in = gt.pipes.conduction_thermal_resistance_circular_pipe(
-        pipe.r_in_in, pipe.r_in_out, pipe.k_p)
+    R_p_in = gt.pipes.conduction_thermal_resistance_circular_pipe(pipe.r_in_in, pipe.r_in_out, pipe.k_p)
     # Outer pipe
-    R_p_out = gt.pipes.conduction_thermal_resistance_circular_pipe(
-        pipe.r_out_in, pipe.r_out_out, pipe.k_p_out)
+    R_p_out = gt.pipes.conduction_thermal_resistance_circular_pipe(pipe.r_out_in, pipe.r_out_out, pipe.k_p_out)
     flow = ConstantFlowRate(mfr=0.5)
     individual = []
     temp_range = np.arange(-5, 20, 1)
@@ -300,12 +312,17 @@ def test_calculate_borehole_equivalent_resistance_coaxial():
         fluid = TemperatureDependentFluidData('MPG', 20)
         flow_data = ConstantFlowRate(mfr=0.5)
         pipe_ghe.calculate_resistances(fluid, flow_data, temperature=20)
-        pipe = gt.pipes.Coaxial(pos=(0., 0.),
-                                r_in=np.array([r_out_in, r_in_in]) if is_inner_inlet else
-                                np.array([r_in_in, r_out_in]),
-                                r_out=np.array([r_out_out, r_in_out]) if is_inner_inlet else
-                                np.array([r_in_out, r_out_out]),
-                                borehole=borehole, k_s=i, k_g=k_g, R_ff=pipe_ghe.R_ff, R_fp=pipe_ghe.R_fp, J=2)
+        pipe = gt.pipes.Coaxial(
+            pos=(0.0, 0.0),
+            r_in=np.array([r_out_in, r_in_in]) if is_inner_inlet else np.array([r_in_in, r_out_in]),
+            r_out=np.array([r_out_out, r_in_out]) if is_inner_inlet else np.array([r_in_out, r_out_out]),
+            borehole=borehole,
+            k_s=i,
+            k_g=k_g,
+            R_ff=pipe_ghe.R_ff,
+            R_fp=pipe_ghe.R_fp,
+            J=2,
+        )
 
 
 def test_calculate_borehole_equivalent_resistance_coaxial_different_outer_conductivity():
@@ -349,10 +366,12 @@ def test_reynolds_number():
     fluid = TemperatureDependentFluidData('MPG', 30)
     flow = ConstantFlowRate(vfr=0.2)
     assert np.allclose(
-        coaxial.Re(fluid_data=fluid, flow_rate_data=flow, temperature=np.array([0, 5]), borehole_length=200), [
+        coaxial.Re(fluid_data=fluid, flow_rate_data=flow, temperature=np.array([0, 5]), borehole_length=200),
+        [
             coaxial.Re(flow_rate_data=flow, fluid_data=fluid, temperature=0, borehole_length=200),
-            coaxial.Re(flow_rate_data=flow, fluid_data=fluid, temperature=5, borehole_length=200)
-        ])
+            coaxial.Re(flow_rate_data=flow, fluid_data=fluid, temperature=5, borehole_length=200),
+        ],
+    )
     fluid_data = ConstantFluidData(0.568, 998, 4180, 1e-3)
 
     # now with a flow per borefield
@@ -360,16 +379,18 @@ def test_reynolds_number():
     double = MultipleUTube(1, 0.015, 0.02, 0.4, 0.05, 2)
     assert np.isclose(double.Re(fluid_data=fluid_data, flow_rate_data=flow_data, nb_of_boreholes=2), 4244.131815783876)
     coaxial = CoaxialPipe(r_in_in, r_in_out, r_out_in, r_out_out, k_p, k_g, is_inner_inlet=True)
-    assert np.isclose(coaxial.Re(fluid_data=fluid_data, flow_rate_data=flow_data, nb_of_boreholes=2),
-                      1727.5977540504243)
+    assert np.isclose(
+        coaxial.Re(fluid_data=fluid_data, flow_rate_data=flow_data, nb_of_boreholes=2), 1727.5977540504243
+    )
     assert np.isclose(7234.108922823884, Separatus(1.5).Re(fluid_data, flow_data, nb_of_boreholes=2))
 
     flow_data = ConstantFlowRate(mfr=0.2, flow_per_borehole=False, series_factor=2)
     double = MultipleUTube(1, 0.015, 0.02, 0.4, 0.05, 2)
     assert np.isclose(double.Re(fluid_data=fluid_data, flow_rate_data=flow_data, nb_of_boreholes=2), 4244.131815783876)
     coaxial = CoaxialPipe(r_in_in, r_in_out, r_out_in, r_out_out, k_p, k_g, is_inner_inlet=True)
-    assert np.isclose(coaxial.Re(fluid_data=fluid_data, flow_rate_data=flow_data, nb_of_boreholes=2),
-                      1727.5977540504243)
+    assert np.isclose(
+        coaxial.Re(fluid_data=fluid_data, flow_rate_data=flow_data, nb_of_boreholes=2), 1727.5977540504243
+    )
     assert np.isclose(7234.108922823884, Separatus(1.5).Re(fluid_data, flow_data, nb_of_boreholes=2))
 
 
@@ -377,11 +398,13 @@ def test_multiple_reynolds():
     fluid = TemperatureDependentFluidData('MPG', 30)
     flow = ConstantFlowRate(vfr=0.2)
     pipe = SingleUTube(1.5, 0.013, 0.016, 0.4, 0.035)
-    assert np.allclose(pipe.Re(fluid_data=fluid, flow_rate_data=flow, temperature=np.array([0, 5])),
-                       [
-                           pipe.Re(flow_rate_data=flow, fluid_data=fluid, temperature=0),
-                           pipe.Re(flow_rate_data=flow, fluid_data=fluid, temperature=5)
-                       ])
+    assert np.allclose(
+        pipe.Re(fluid_data=fluid, flow_rate_data=flow, temperature=np.array([0, 5])),
+        [
+            pipe.Re(flow_rate_data=flow, fluid_data=fluid, temperature=0),
+            pipe.Re(flow_rate_data=flow, fluid_data=fluid, temperature=5),
+        ],
+    )
 
 
 def test_pressure_drop():
@@ -402,11 +425,13 @@ def test_pressure_drop():
     single = MultipleUTube(1, 0.02, 0.02, 0.4, 0.05, 1)
     double = MultipleUTube(1, 0.013, 0.016, 0.4, 0.05, 2)
     assert np.isclose(single.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2), 4.474549607676448)
-    assert np.isclose(single.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2, include_bend=False),
-                      4.4688388696204555)
+    assert np.isclose(
+        single.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2, include_bend=False), 4.4688388696204555
+    )
     assert np.isclose(double.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2), 10.347836812519452)
-    assert np.isclose(double.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2, include_bend=False),
-                      10.339838859988387)
+    assert np.isclose(
+        double.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2, include_bend=False), 10.339838859988387
+    )
     coaxial = CoaxialPipe(r_in_in, r_in_out, r_out_in, r_out_out, k_p, k_g, is_inner_inlet=True)
     assert np.isclose(coaxial.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2), 0.28813886186599036)
     assert np.isclose(19.84145159678991, Separatus(1.5).pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2))
@@ -415,11 +440,13 @@ def test_pressure_drop():
     single = MultipleUTube(1, 0.02, 0.02, 0.4, 0.05, 1)
     double = MultipleUTube(1, 0.013, 0.016, 0.4, 0.05, 2)
     assert np.isclose(single.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2), 4.474549607676448)
-    assert np.isclose(single.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2, include_bend=False),
-                      4.4688388696204555)
+    assert np.isclose(
+        single.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2, include_bend=False), 4.4688388696204555
+    )
     assert np.isclose(double.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2), 10.347836812519452)
-    assert np.isclose(double.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2, include_bend=False),
-                      10.339838859988387)
+    assert np.isclose(
+        double.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2, include_bend=False), 10.339838859988387
+    )
     coaxial = CoaxialPipe(r_in_in, r_in_out, r_out_in, r_out_out, k_p, k_g, is_inner_inlet=True)
     assert np.isclose(coaxial.pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2), 0.28813886186599036)
     assert np.isclose(19.84145159678991, Separatus(1.5).pressure_drop(fluid_data, flow_data, 100, nb_of_boreholes=2))
@@ -428,40 +455,64 @@ def test_pressure_drop():
     flow = VariableHourlyFlowRate(mfr=flow_range)
     control = []
     for val in flow_range:
-        control.append(single.pressure_drop(fluid_data, ConstantFlowRate(mfr=val), 100,
-                                            nb_of_boreholes=2, simulation_period=1, haaland=False))
-    assert np.allclose(control, single.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1,
-                                                     haaland=False))
+        control.append(
+            single.pressure_drop(
+                fluid_data, ConstantFlowRate(mfr=val), 100, nb_of_boreholes=2, simulation_period=1, haaland=False
+            )
+        )
+    assert np.allclose(
+        control, single.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1, haaland=False)
+    )
     control = []
     for val in flow_range:
-        control.append(double.pressure_drop(fluid_data, ConstantFlowRate(mfr=val), 100,
-                                            nb_of_boreholes=2, simulation_period=1, haaland=False))
-    assert np.allclose(control, double.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1,
-                                                     haaland=False))
+        control.append(
+            double.pressure_drop(
+                fluid_data, ConstantFlowRate(mfr=val), 100, nb_of_boreholes=2, simulation_period=1, haaland=False
+            )
+        )
+    assert np.allclose(
+        control, double.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1, haaland=False)
+    )
     control = []
     for val in flow_range:
-        control.append(coaxial.pressure_drop(fluid_data, ConstantFlowRate(mfr=val), 100,
-                                             nb_of_boreholes=2, simulation_period=1, haaland=False))
-    assert np.allclose(control, coaxial.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1,
-                                                      haaland=False))
+        control.append(
+            coaxial.pressure_drop(
+                fluid_data, ConstantFlowRate(mfr=val), 100, nb_of_boreholes=2, simulation_period=1, haaland=False
+            )
+        )
+    assert np.allclose(
+        control, coaxial.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1, haaland=False)
+    )
     control = []
     for val in flow_range:
-        control.append(single.pressure_drop(fluid_data, ConstantFlowRate(mfr=val), 100,
-                                            nb_of_boreholes=2, simulation_period=1, haaland=True))
-    assert np.allclose(control, single.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1,
-                                                     haaland=True))
+        control.append(
+            single.pressure_drop(
+                fluid_data, ConstantFlowRate(mfr=val), 100, nb_of_boreholes=2, simulation_period=1, haaland=True
+            )
+        )
+    assert np.allclose(
+        control, single.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1, haaland=True)
+    )
     control = []
     for val in flow_range:
-        control.append(double.pressure_drop(fluid_data, ConstantFlowRate(mfr=val), 100,
-                                            nb_of_boreholes=2, simulation_period=1, haaland=True))
-    assert np.allclose(control, double.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1,
-                                                     haaland=True))
+        control.append(
+            double.pressure_drop(
+                fluid_data, ConstantFlowRate(mfr=val), 100, nb_of_boreholes=2, simulation_period=1, haaland=True
+            )
+        )
+    assert np.allclose(
+        control, double.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1, haaland=True)
+    )
     control = []
     for val in flow_range:
-        control.append(coaxial.pressure_drop(fluid_data, ConstantFlowRate(mfr=val), 100,
-                                             nb_of_boreholes=2, simulation_period=1, haaland=True))
-    assert np.allclose(control, coaxial.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1,
-                                                      haaland=True))
+        control.append(
+            coaxial.pressure_drop(
+                fluid_data, ConstantFlowRate(mfr=val), 100, nb_of_boreholes=2, simulation_period=1, haaland=True
+            )
+        )
+    assert np.allclose(
+        control, coaxial.pressure_drop(fluid_data, flow, 100, nb_of_boreholes=2, simulation_period=1, haaland=True)
+    )
 
 
 def test_muoviEllipse():
@@ -470,21 +521,29 @@ def test_muoviEllipse():
     flow_borefield = ConstantFlowRate(vfr=0.5, flow_per_borehole=False)
     fluid = TemperatureDependentFluidData('MPG', 25)
 
-    assert np.isclose(test.Re(fluid, flow_borehole, temperature=5),
-                      test.Re(fluid, flow_borefield, temperature=5, nb_of_boreholes=2))
+    assert np.isclose(
+        test.Re(fluid, flow_borehole, temperature=5), test.Re(fluid, flow_borefield, temperature=5, nb_of_boreholes=2)
+    )
     assert np.isclose(test.Re(fluid, flow_borefield, temperature=5, nb_of_boreholes=2), 3088.788139647474)
-    assert np.isclose(test.pressure_drop(fluid, flow_borehole, 100, temperature=5),
-                      test.pressure_drop(fluid, flow_borefield, 100, temperature=5, nb_of_boreholes=2))
-    assert np.isclose(test.pressure_drop(fluid, flow_borehole, 100, temperature=5, nb_of_boreholes=2),
-                      49.37380156904086)
+    assert np.isclose(
+        test.pressure_drop(fluid, flow_borehole, 100, temperature=5),
+        test.pressure_drop(fluid, flow_borefield, 100, temperature=5, nb_of_boreholes=2),
+    )
+    assert np.isclose(
+        test.pressure_drop(fluid, flow_borehole, 100, temperature=5, nb_of_boreholes=2), 49.37380156904086
+    )
 
     borehole = gt.boreholes.Borehole(100, 1, 0.07, 0, 0)
     turbo1 = test
 
-    assert np.isclose(test.explicit_model_borehole_resistance(fluid, flow_borehole, 2, borehole,
-                                                              use_explicit_models=True, temperature=5),
-                      turbo1.explicit_model_borehole_resistance(fluid, flow_borehole, 2, borehole,
-                                                                use_explicit_models=True, temperature=5))
+    assert np.isclose(
+        test.explicit_model_borehole_resistance(
+            fluid, flow_borehole, 2, borehole, use_explicit_models=True, temperature=5
+        ),
+        turbo1.explicit_model_borehole_resistance(
+            fluid, flow_borehole, 2, borehole, use_explicit_models=True, temperature=5
+        ),
+    )
 
     # test array-model
     individual = []
@@ -505,18 +564,38 @@ def test_muoviEllipse():
     flow = VariableHourlyFlowRate(mfr=flow_range)
     control = []
     for val in flow_range:
-        control.append(test.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                          nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False))
-    assert np.allclose(control,
-                       test.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                          haaland=False))
+        control.append(
+            test.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=False,
+            )
+        )
+    assert np.allclose(
+        control,
+        test.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False),
+    )
     control = []
     for val in flow_range:
-        control.append(test.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                          nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True))
-    assert np.allclose(control,
-                       test.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                          haaland=True))
+        control.append(
+            test.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=True,
+            )
+        )
+    assert np.allclose(
+        control,
+        test.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True),
+    )
 
     # test other configurations
     MuoviEllipse(1.5, 46e-3, 33e-3, 3e-3, 0.3)
@@ -546,12 +625,14 @@ def test_muoviEllipse_error():
 
 def test_muoviEllipse_repr():
     test = MuoviEllipse(1.5, 37e-3, 26e-3, 3e-3, 0.03)
-    assert {'a [mm]': 37.0,
-            'b [mm]': 26.0,
-            'k_g [W/(m·K)]': 1.5,
-            'spacing [mm]': 30.0,
-            'thickness [mm]': 3.0,
-            'type': 'MuoviELLIPSE'} == test.__export__()
+    assert {
+        'a [mm]': 37.0,
+        'b [mm]': 26.0,
+        'k_g [W/(m·K)]': 1.5,
+        'spacing [mm]': 30.0,
+        'thickness [mm]': 3.0,
+        'type': 'MuoviELLIPSE',
+    } == test.__export__()
 
 
 def test_draw_muoviellipse(monkeypatch):
@@ -596,22 +677,32 @@ def test_powerwave_coax():
     flow_borefield = ConstantFlowRate(vfr=0.5, flow_per_borehole=False)
     fluid = TemperatureDependentFluidData('MPG', 25)
 
-    assert np.isclose(test.Re(fluid, flow_borehole, temperature=5),
-                      test.Re(fluid, flow_borefield, temperature=5, nb_of_boreholes=2))
-    assert np.isclose(test.pressure_drop(fluid, flow_borehole, 100, temperature=5),
-                      test.pressure_drop(fluid, flow_borefield, 100, temperature=5, nb_of_boreholes=2))
+    assert np.isclose(
+        test.Re(fluid, flow_borehole, temperature=5), test.Re(fluid, flow_borefield, temperature=5, nb_of_boreholes=2)
+    )
+    assert np.isclose(
+        test.pressure_drop(fluid, flow_borehole, 100, temperature=5),
+        test.pressure_drop(fluid, flow_borefield, 100, temperature=5, nb_of_boreholes=2),
+    )
     assert np.isclose(test.pressure_drop(fluid, flow_borehole, 100, temperature=5), 20.753045943786727)
 
     borehole = gt.boreholes.Borehole(100, 1, 0.07, 0, 0)
     turbo1 = test
 
-    assert np.isclose(test.explicit_model_borehole_resistance(fluid, flow_borehole, 2, borehole,
-                                                              use_explicit_models=True, temperature=5),
-                      turbo1.explicit_model_borehole_resistance(fluid, flow_borehole, 2, borehole,
-                                                                use_explicit_models=True, temperature=5))
-    assert np.isclose(test.explicit_model_borehole_resistance(fluid, flow_borehole, 2, borehole,
-                                                              use_explicit_models=True, temperature=5),
-                      0.16211173226656925)
+    assert np.isclose(
+        test.explicit_model_borehole_resistance(
+            fluid, flow_borehole, 2, borehole, use_explicit_models=True, temperature=5
+        ),
+        turbo1.explicit_model_borehole_resistance(
+            fluid, flow_borehole, 2, borehole, use_explicit_models=True, temperature=5
+        ),
+    )
+    assert np.isclose(
+        test.explicit_model_borehole_resistance(
+            fluid, flow_borehole, 2, borehole, use_explicit_models=True, temperature=5
+        ),
+        0.16211173226656925,
+    )
 
     # test array-model
     individual = []
@@ -638,18 +729,38 @@ def test_powerwave_coax():
     flow = VariableHourlyFlowRate(mfr=flow_range)
     control = []
     for val in flow_range:
-        control.append(test.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                          nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False))
-    assert np.allclose(control,
-                       test.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                          haaland=False))
+        control.append(
+            test.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=False,
+            )
+        )
+    assert np.allclose(
+        control,
+        test.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False),
+    )
     control = []
     for val in flow_range:
-        control.append(test.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                          nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True))
-    assert np.allclose(control,
-                       test.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                          haaland=True))
+        control.append(
+            test.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=True,
+            )
+        )
+    assert np.allclose(
+        control,
+        test.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True),
+    )
 
 
 def test_turbocollector():
@@ -658,20 +769,27 @@ def test_turbocollector():
     flow_borefield = ConstantFlowRate(vfr=0.5, flow_per_borehole=False)
     fluid = TemperatureDependentFluidData('MPG', 25)
 
-    assert np.isclose(turbo.Re(fluid, flow_borehole, temperature=5),
-                      turbo.Re(fluid, flow_borefield, temperature=5, nb_of_boreholes=2))
+    assert np.isclose(
+        turbo.Re(fluid, flow_borehole, temperature=5), turbo.Re(fluid, flow_borefield, temperature=5, nb_of_boreholes=2)
+    )
     # TODO test Rb en Dp
-    assert np.isclose(turbo.pressure_drop(fluid, flow_borehole, 100, temperature=5),
-                      turbo.pressure_drop(fluid, flow_borefield, 100, temperature=5, nb_of_boreholes=2))
+    assert np.isclose(
+        turbo.pressure_drop(fluid, flow_borehole, 100, temperature=5),
+        turbo.pressure_drop(fluid, flow_borefield, 100, temperature=5, nb_of_boreholes=2),
+    )
     borehole = gt.boreholes.Borehole(100, 1, 0.07, 0, 0)
     turbo1 = turbo
     turbo.calculate_resistances(fluid, flow_borehole, temperature=5)
     turbo1.calculate_resistances(fluid, flow_borefield, temperature=5, nb_of_boreholes=2)
 
-    assert np.isclose(turbo.pipe_model(2, borehole).effective_borehole_thermal_resistance(
-        flow_borehole.mfr_borehole(fluid, temperature=5), fluid.cp(temperature=5)),
+    assert np.isclose(
+        turbo.pipe_model(2, borehole).effective_borehole_thermal_resistance(
+            flow_borehole.mfr_borehole(fluid, temperature=5), fluid.cp(temperature=5)
+        ),
         turbo1.pipe_model(2, borehole).effective_borehole_thermal_resistance(
-            flow_borefield.mfr_borehole(fluid, temperature=5, nb_of_boreholes=2), fluid.cp(temperature=5)))
+            flow_borefield.mfr_borehole(fluid, temperature=5, nb_of_boreholes=2), fluid.cp(temperature=5)
+        ),
+    )
 
     # test array-model
     individual = []
@@ -705,18 +823,38 @@ def test_turbocollector():
     flow = VariableHourlyFlowRate(mfr=flow_range)
     control = []
     for val in flow_range:
-        control.append(turbo.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                           nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False))
-    assert np.allclose(control,
-                       turbo.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                           haaland=False))
+        control.append(
+            turbo.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=False,
+            )
+        )
+    assert np.allclose(
+        control,
+        turbo.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False),
+    )
     control = []
     for val in flow_range:
-        control.append(turbo.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                           nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True))
-    assert np.allclose(control,
-                       turbo.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                           haaland=True))
+        control.append(
+            turbo.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=True,
+            )
+        )
+    assert np.allclose(
+        control,
+        turbo.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True),
+    )
 
 
 def test_conical_pipe_get_pipe_model():
@@ -823,18 +961,40 @@ def test_conical_pressure_drop():
     flow = VariableHourlyFlowRate(mfr=flow_range)
     control = []
     for val in flow_range[:100]:
-        control.append(pipe.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                          nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False))
-    assert np.allclose(control,
-                       pipe.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                          haaland=False)[:100])
+        control.append(
+            pipe.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=False,
+            )
+        )
+    assert np.allclose(
+        control,
+        pipe.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False)[
+            :100
+        ],
+    )
     control = []
     for val in flow_range[:100]:
-        control.append(pipe.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                          nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True))
-    assert np.allclose(control,
-                       pipe.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                          haaland=True)[:100])
+        control.append(
+            pipe.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=True,
+            )
+        )
+    assert np.allclose(
+        control,
+        pipe.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True)[:100],
+    )
 
 
 def test_conical_pressure_drop_total():
@@ -901,8 +1061,10 @@ def test_conical_reynolds():
     fluid = TemperatureDependentFluidData('MPG', 20).create_constant(0)
     flow = ConstantFlowRate(vfr=0.4, flow_per_borehole=False)
     assert begin_pipe.Re(fluid, flow, nb_of_boreholes=2) == pipe.Re(fluid, flow, borehole_length=60, nb_of_boreholes=2)
-    assert np.isclose(begin_pipe.Re(fluid, flow, nb_of_boreholes=2) / 2,
-                      pipe_double.Re(fluid, flow, borehole_length=60, nb_of_boreholes=2))
+    assert np.isclose(
+        begin_pipe.Re(fluid, flow, nb_of_boreholes=2) / 2,
+        pipe_double.Re(fluid, flow, borehole_length=60, nb_of_boreholes=2),
+    )
     pipe = ConicalPipe(1.5, 0.0135, 0.013, 0, 100, 0.016, 0.4, 0.035, 1)
     assert np.isclose(2273.275997711447, pipe.Re(fluid, flow, borehole_length=100, nb_of_boreholes=2))
     assert np.isclose(1116.4960021656223, pipe_double.Re(fluid, flow, borehole_length=100, nb_of_boreholes=2))
@@ -923,10 +1085,12 @@ def test_conical_reynolds():
     fluid = TemperatureDependentFluidData('MPG', 30)
     flow = ConstantFlowRate(vfr=0.2)
     assert np.allclose(
-        pipe.Re(fluid_data=fluid, flow_rate_data=flow, temperature=np.array([0, 5]), borehole_length=200), [
+        pipe.Re(fluid_data=fluid, flow_rate_data=flow, temperature=np.array([0, 5]), borehole_length=200),
+        [
             pipe.Re(flow_rate_data=flow, fluid_data=fluid, temperature=0, borehole_length=200),
-            pipe.Re(flow_rate_data=flow, fluid_data=fluid, temperature=5, borehole_length=200)
-        ])
+            pipe.Re(flow_rate_data=flow, fluid_data=fluid, temperature=5, borehole_length=200),
+        ],
+    )
 
 
 def test_separatus():
@@ -936,8 +1100,10 @@ def test_separatus():
     flow = ConstantFlowRate(vfr=0.2)
     temp_range = np.arange(-5, 20, 1)
 
-    assert np.allclose(separatus.calculate_convective_resistance(flow, fluid, temperature=temp_range),
-                       single.calculate_convective_resistance(flow, fluid, temperature=temp_range))
+    assert np.allclose(
+        separatus.calculate_convective_resistance(flow, fluid, temperature=temp_range),
+        single.calculate_convective_resistance(flow, fluid, temperature=temp_range),
+    )
 
     fluid_data = ConstantFluidData(0.568, 998, 4180, 1e-3)
     flow_data = ConstantFlowRate(mfr=0.2)
@@ -976,18 +1142,38 @@ def test_separatus():
     flow = VariableHourlyFlowRate(mfr=flow_range)
     control = []
     for val in flow_range:
-        control.append(separatus.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                               nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False))
-    assert np.allclose(control,
-                       separatus.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                               haaland=False))
+        control.append(
+            separatus.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=False,
+            )
+        )
+    assert np.allclose(
+        control,
+        separatus.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=False),
+    )
     control = []
     for val in flow_range:
-        control.append(separatus.pressure_drop(fluid, ConstantFlowRate(mfr=val), 100,
-                                               nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True))
-    assert np.allclose(control,
-                       separatus.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0,
-                                               haaland=True))
+        control.append(
+            separatus.pressure_drop(
+                fluid,
+                ConstantFlowRate(mfr=val),
+                100,
+                nb_of_boreholes=2,
+                simulation_period=1,
+                temperature=0,
+                haaland=True,
+            )
+        )
+    assert np.allclose(
+        control,
+        separatus.pressure_drop(fluid, flow, 100, nb_of_boreholes=2, simulation_period=1, temperature=0, haaland=True),
+    )
 
 
 def test_explicit_method_errors():
@@ -1013,46 +1199,57 @@ def test_explicit_models_double_U():
 
     borehole = gt.boreholes.Borehole(200, 1, 0.0575, 0, 0)
     assert np.isclose(0.11158, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05))
-    assert np.isclose(0.10619291343027408,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05))
+    assert np.isclose(
+        0.10619291343027408, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05)
+    )
 
     pipe = DoubleUTube(1.5, 0.013, 0.016, 0.04, 0.02811, config='adjacent')
     borehole = gt.boreholes.Borehole(200, 1, 0.0575, 0, 0)
-    assert np.isclose(0.09129134992731155,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05))
-    assert np.isclose(0.08651348537507986,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05))
+    assert np.isclose(
+        0.09129134992731155, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05)
+    )
+    assert np.isclose(
+        0.08651348537507986, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05)
+    )
 
     pipe = DoubleUTube(1.5, 0.013, 0.016, 0.04, 0.04150, config='adjacent')
     borehole = gt.boreholes.Borehole(200, 1, 0.0575, 0, 0)
-    assert np.isclose(0.05621610475625225,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05))
-    assert np.isclose(0.05277181048770085,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05))
+    assert np.isclose(
+        0.05621610475625225, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05)
+    )
+    assert np.isclose(
+        0.05277181048770085, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05)
+    )
 
     fluid = ConstantFluidData(0.5, 997, 4180, 1e-3)
     flow = ConstantFlowRate(vfr=1.5 / 3.6)
     pipe = DoubleUTube(1.5, 0.013, 0.016, 0.04, 0.02263, config='diagonal')
 
     borehole = gt.boreholes.Borehole(200, 1, 0.0575, 0, 0)
-    assert np.isclose(0.13035143887026063,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05))
-    assert np.isclose(0.12352580854979858,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05))
+    assert np.isclose(
+        0.13035143887026063, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05)
+    )
+    assert np.isclose(
+        0.12352580854979858, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05)
+    )
 
     pipe = DoubleUTube(1.5, 0.013, 0.016, 0.04, 0.02811, config='diagonal')
     borehole = gt.boreholes.Borehole(200, 1, 0.0575, 0, 0)
-    assert np.isclose(0.10393757819451128,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05))
-    assert np.isclose(0.09823530789411018,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05))
+    assert np.isclose(
+        0.10393757819451128, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05)
+    )
+    assert np.isclose(
+        0.09823530789411018, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05)
+    )
 
     pipe = DoubleUTube(1.5, 0.013, 0.016, 0.04, 0.04150, config='diagonal')
     borehole = gt.boreholes.Borehole(200, 1, 0.0575, 0, 0)
-    assert np.isclose(0.06347912807774306,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05))
-    assert np.isclose(0.0595478420593229,
-                      pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05))
+    assert np.isclose(
+        0.06347912807774306, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 0, R_p=0.05)
+    )
+    assert np.isclose(
+        0.0595478420593229, pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, 1, R_p=0.05)
+    )
 
 
 def test_groundwater_filled():
@@ -1061,12 +1258,21 @@ def test_groundwater_filled():
     pipe = MultipleUTube(1.5, 0.0354 / 2, 0.02, 0.4, 0.035, number_of_pipes=1, groundwater_filled=True)
     borehole = gt.boreholes.Borehole(80, 0, 0.110 / 2, 0, 0)
 
-    pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, temperature_borehole_wall=10, temperature=10,
-                                            power=-30 * 80 * 9 / 1000, nb_of_boreholes=9)
+    pipe.explicit_model_borehole_resistance(
+        fluid,
+        flow,
+        3,
+        borehole,
+        temperature_borehole_wall=10,
+        temperature=10,
+        power=-30 * 80 * 9 / 1000,
+        nb_of_boreholes=9,
+    )
 
     with pytest.raises(ValueError):
-        pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, temperature=10,
-                                                power=-30 * 80 * 9 / 1000, nb_of_boreholes=9)
+        pipe.explicit_model_borehole_resistance(
+            fluid, flow, 3, borehole, temperature=10, power=-30 * 80 * 9 / 1000, nb_of_boreholes=9
+        )
     with pytest.raises(ValueError):
         pipe.pipe_model(2, borehole)
     # also with a geometry where the pipes do not touch the borehole wall
@@ -1081,14 +1287,24 @@ def test_groundwater_filled():
     for nb_pipes in (1, 2):
         pipe_gw = MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.04, number_of_pipes=nb_pipes, groundwater_filled=True)
         T_f = np.array([2.6, 3.8, 13.2, 14.4])
-        T_b = np.array([5., 5., 12., 12.])
-        power = np.array([-8., -4., 4., 8.])
-        scalar = [pipe_gw.explicit_model_borehole_resistance(fluid_mpg, flow_gw, 3, bh, temperature=T_f[i],
-                                                             temperature_borehole_wall=T_b[i], power=power[i],
-                                                             nb_of_boreholes=1) for i in range(4)]
-        array = pipe_gw.explicit_model_borehole_resistance(fluid_mpg, flow_gw, 3, bh, temperature=T_f,
-                                                           temperature_borehole_wall=T_b, power=power,
-                                                           nb_of_boreholes=1)
+        T_b = np.array([5.0, 5.0, 12.0, 12.0])
+        power = np.array([-8.0, -4.0, 4.0, 8.0])
+        scalar = [
+            pipe_gw.explicit_model_borehole_resistance(
+                fluid_mpg,
+                flow_gw,
+                3,
+                bh,
+                temperature=T_f[i],
+                temperature_borehole_wall=T_b[i],
+                power=power[i],
+                nb_of_boreholes=1,
+            )
+            for i in range(4)
+        ]
+        array = pipe_gw.explicit_model_borehole_resistance(
+            fluid_mpg, flow_gw, 3, bh, temperature=T_f, temperature_borehole_wall=T_b, power=power, nb_of_boreholes=1
+        )
         assert np.allclose(scalar, array, rtol=2e-3)
 
 
@@ -1096,27 +1312,49 @@ def test_groundwater_filled():
 # heat exchangers. Applied Energy, 164, 352-365. https://doi.org/10.1016/j.apenergy.2015.11.041
 # Table 3: TRT, heat rejection rate q [W/m] (negative = extraction, test 5), mean fluid temperature [°C],
 # effective borehole resistance Rb* [mK/W], local borehole resistance Rb [mK/W], h_poc [W/(m²K)], h_BHW [W/(m²K)]
-SPITLER_TABLE_3 = np.array([
-    [1, 67.26, 19.69, 0.0573, 0.0551, 258, 209], [1, 66.55, 20.16, 0.0578, 0.0556, 251, 207],
-    [1, 67.46, 20.72, 0.0570, 0.0549, 252, 216], [1, 66.66, 21.10, 0.0557, 0.0536, 268, 223],
-    [1, 67.76, 21.66, 0.0549, 0.0528, 232, 291], [1, 67.15, 20.92, 0.0562, 0.0541, 214, 295],
-    [2, 68.43, 20.46, 0.0638, 0.0617, 236, 152], [2, 69.35, 20.95, 0.0626, 0.0604, 243, 158],
-    [2, 69.23, 21.45, 0.0624, 0.0602, 259, 152], [2, 68.99, 21.91, 0.0618, 0.0597, 269, 150],
-    [2, 69.25, 22.41, 0.0612, 0.0591, 285, 149], [2, 68.96, 21.64, 0.0621, 0.0600, 262, 152],
-    [3, 24.93, 14.05, 0.0981, 0.0955, 141, 72], [3, 24.86, 14.56, 0.0978, 0.0951, 150, 70],
-    [3, 24.85, 14.93, 0.0970, 0.0939, 176, 66], [3, 24.88, 14.65, 0.0975, 0.0947, 159, 68],
-    [4, 24.77, 13.44, 0.0713, 0.0687, 212, 125], [4, 24.62, 14.05, 0.0707, 0.0681, 232, 120],
-    [4, 24.64, 13.94, 0.0708, 0.0682, 228, 121], [4, 49.38, 18.35, 0.0590, 0.0550, 291, 200],
-    [4, 49.78, 18.85, 0.0587, 0.0542, 297, 210], [4, 49.89, 19.42, 0.0587, 0.0539, 305, 209],
-    [4, 49.78, 19.10, 0.0587, 0.0542, 300, 208], [4, 75.14, 23.57, 0.0510, 0.0456, 369, 358],
-    [4, 75.41, 24.10, 0.0502, 0.0453, 383, 343], [4, 75.21, 24.50, 0.0485, 0.0438, 416, 368],
-    [4, 75.56, 24.97, 0.0469, 0.0423, 428, 434], [4, 75.36, 24.48, 0.0485, 0.0437, 407, 383],
-    [5, -44.61, 0.12, 0.0910, 0.0889, 124, 106], [5, -43.24, 0.16, 0.0865, 0.0842, 131, 119],
-    [5, -41.73, 0.20, 0.0847, 0.0822, 171, 99], [5, -40.81, 0.55, 0.0854, 0.0828, 178, 95],
-    [5, -36.97, 0.09, 0.0848, 0.0822, 174, 97], [5, -35.67, 0.30, 0.0859, 0.0834, 157, 101],
-    [5, -37.85, 0.18, 0.0848, 0.0823, 170, 99], [5, -37.73, 0.02, 0.0820, 0.0794, 176, 107],
-    [5, -38.94, 0.39, 0.0829, 0.0803, 175, 104], [5, -39.02, 0.57, 0.0816, 0.0790, 190, 103],
-    [5, -39.61, 0.21, 0.0843, 0.0817, 169, 102]])
+SPITLER_TABLE_3 = np.array(
+    [
+        [1, 67.26, 19.69, 0.0573, 0.0551, 258, 209],
+        [1, 66.55, 20.16, 0.0578, 0.0556, 251, 207],
+        [1, 67.46, 20.72, 0.0570, 0.0549, 252, 216],
+        [1, 66.66, 21.10, 0.0557, 0.0536, 268, 223],
+        [1, 67.76, 21.66, 0.0549, 0.0528, 232, 291],
+        [1, 67.15, 20.92, 0.0562, 0.0541, 214, 295],
+        [2, 68.43, 20.46, 0.0638, 0.0617, 236, 152],
+        [2, 69.35, 20.95, 0.0626, 0.0604, 243, 158],
+        [2, 69.23, 21.45, 0.0624, 0.0602, 259, 152],
+        [2, 68.99, 21.91, 0.0618, 0.0597, 269, 150],
+        [2, 69.25, 22.41, 0.0612, 0.0591, 285, 149],
+        [2, 68.96, 21.64, 0.0621, 0.0600, 262, 152],
+        [3, 24.93, 14.05, 0.0981, 0.0955, 141, 72],
+        [3, 24.86, 14.56, 0.0978, 0.0951, 150, 70],
+        [3, 24.85, 14.93, 0.0970, 0.0939, 176, 66],
+        [3, 24.88, 14.65, 0.0975, 0.0947, 159, 68],
+        [4, 24.77, 13.44, 0.0713, 0.0687, 212, 125],
+        [4, 24.62, 14.05, 0.0707, 0.0681, 232, 120],
+        [4, 24.64, 13.94, 0.0708, 0.0682, 228, 121],
+        [4, 49.38, 18.35, 0.0590, 0.0550, 291, 200],
+        [4, 49.78, 18.85, 0.0587, 0.0542, 297, 210],
+        [4, 49.89, 19.42, 0.0587, 0.0539, 305, 209],
+        [4, 49.78, 19.10, 0.0587, 0.0542, 300, 208],
+        [4, 75.14, 23.57, 0.0510, 0.0456, 369, 358],
+        [4, 75.41, 24.10, 0.0502, 0.0453, 383, 343],
+        [4, 75.21, 24.50, 0.0485, 0.0438, 416, 368],
+        [4, 75.56, 24.97, 0.0469, 0.0423, 428, 434],
+        [4, 75.36, 24.48, 0.0485, 0.0437, 407, 383],
+        [5, -44.61, 0.12, 0.0910, 0.0889, 124, 106],
+        [5, -43.24, 0.16, 0.0865, 0.0842, 131, 119],
+        [5, -41.73, 0.20, 0.0847, 0.0822, 171, 99],
+        [5, -40.81, 0.55, 0.0854, 0.0828, 178, 95],
+        [5, -36.97, 0.09, 0.0848, 0.0822, 174, 97],
+        [5, -35.67, 0.30, 0.0859, 0.0834, 157, 101],
+        [5, -37.85, 0.18, 0.0848, 0.0823, 170, 99],
+        [5, -37.73, 0.02, 0.0820, 0.0794, 176, 107],
+        [5, -38.94, 0.39, 0.0829, 0.0803, 175, 104],
+        [5, -39.02, 0.57, 0.0816, 0.0790, 190, 103],
+        [5, -39.61, 0.21, 0.0843, 0.0817, 169, 102],
+    ]
+)
 
 
 def _spitler_setup(test, q):
@@ -1137,8 +1375,9 @@ def test_groundwater_filled_network_spitler_table3():
     # Counting the lumped outer pipe resistance twice (i.e. halving it) gives deviations of -8 to -16 %.
     for test, q, T_f, Rb_star, Rb, h_po, h_bhw in SPITLER_TABLE_3:
         fluid, pipe, borehole, flow = _spitler_setup(int(test), q)
-        R_p = pipe.calculate_conductive_resistance() + pipe.calculate_convective_resistance(flow, fluid,
-                                                                                            temperature=T_f)
+        R_p = pipe.calculate_conductive_resistance() + pipe.calculate_convective_resistance(
+            flow, fluid, temperature=T_f
+        )
         R_b = pipe._groundwater_filled_resistances(R_p, h_po, h_bhw, borehole.r_b)[0]
         assert np.isclose(R_b, Rb, rtol=0.05)
 
@@ -1152,18 +1391,28 @@ def test_groundwater_filled_spitler_table3():
     for test, q, T_f, Rb_star, Rb, h_po, h_bhw in SPITLER_TABLE_3:
         fluid, pipe, borehole, flow = _spitler_setup(int(test), q)
         T_b = T_f - q * Rb_star  # eq. 5
-        result = pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, temperature=T_f,
-                                                         temperature_borehole_wall=T_b, power=q * 80 / 1000,
-                                                         nb_of_boreholes=1)
+        result = pipe.explicit_model_borehole_resistance(
+            fluid,
+            flow,
+            3,
+            borehole,
+            temperature=T_f,
+            temperature_borehole_wall=T_b,
+            power=q * 80 / 1000,
+            nb_of_boreholes=1,
+        )
         results.append(result)
         rel_error.append(result / Rb_star - 1)
     rel_error = np.array(rel_error)
     assert 0 < np.mean(rel_error) < 0.2
-    assert np.sqrt(np.mean(rel_error ** 2)) < 0.2
+    assert np.sqrt(np.mean(rel_error**2)) < 0.2
     assert np.all((rel_error > -0.25) & (rel_error < 0.35))
     # regression values (injection at 67 W/m, injection at 25 W/m and extraction at 45 W/m)
-    assert np.allclose([results[0], results[12], results[28]],
-                       [0.061752008961304936, 0.07945879280474817, 0.10453888666895976], rtol=1e-3)
+    assert np.allclose(
+        [results[0], results[12], results[28]],
+        [0.061752008961304936, 0.07945879280474817, 0.10453888666895976],
+        rtol=1e-3,
+    )
 
 
 def test_groundwater_filled_continuous_near_density_maximum():
@@ -1174,9 +1423,16 @@ def test_groundwater_filled_continuous_near_density_maximum():
     pipe = MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.075 / 2, number_of_pipes=1, groundwater_filled=True)
     borehole = gt.boreholes.Borehole(100, 0, 0.075, 0, 0)
     q = np.arange(-35, -25, 0.1)
-    rb = pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, temperature=np.zeros(q.shape),
-                                                 temperature_borehole_wall=np.full(q.shape, 5.),
-                                                 power=q * 100 / 1000, nb_of_boreholes=1)
+    rb = pipe.explicit_model_borehole_resistance(
+        fluid,
+        flow,
+        3,
+        borehole,
+        temperature=np.zeros(q.shape),
+        temperature_borehole_wall=np.full(q.shape, 5.0),
+        power=q * 100 / 1000,
+        nb_of_boreholes=1,
+    )
     assert np.max(np.abs(np.diff(rb))) < 1e-3
 
 
@@ -1208,8 +1464,9 @@ def test_convective_resistance_variable_flow_constant_fluid():
     for flow in flow_range[100:200]:
         const_flow = ConstantFlowRate(mfr=flow)
         control.append(conical.calculate_convective_resistance(const_flow, constant_fluid, borehole_length=200))
-    results_var = conical.calculate_convective_resistance(variable_flow, constant_fluid, simulation_period=1,
-                                                          borehole_length=200)[100:200]
+    results_var = conical.calculate_convective_resistance(
+        variable_flow, constant_fluid, simulation_period=1, borehole_length=200
+    )[100:200]
     assert np.allclose(control, results_var)
     control = []
     for flow in flow_range:
@@ -1242,37 +1499,45 @@ def test_convective_resistance_variable_flow_constant_var_fluid():
     for idx, flow in enumerate(flow_range):
         const_flow = ConstantFlowRate(mfr=flow)
         control.append(single.calculate_convective_resistance(const_flow, var_fluid, temperature=temperatures[idx]))
-    results_var = single.calculate_convective_resistance(variable_flow, var_fluid, simulation_period=1,
-                                                         temperature=temperatures)
+    results_var = single.calculate_convective_resistance(
+        variable_flow, var_fluid, simulation_period=1, temperature=temperatures
+    )
     assert np.allclose(control, results_var)
     control = []
     for idx, flow in enumerate(flow_range):
         const_flow = ConstantFlowRate(mfr=flow)
         control.append(coaxial.calculate_convective_resistance(const_flow, var_fluid, temperature=temperatures[idx]))
-    results_var = coaxial.calculate_convective_resistance(variable_flow, var_fluid, simulation_period=1,
-                                                          temperature=temperatures)
+    results_var = coaxial.calculate_convective_resistance(
+        variable_flow, var_fluid, simulation_period=1, temperature=temperatures
+    )
     assert np.allclose(np.transpose(control), results_var)
     control = []
     for idx, flow in enumerate(flow_range[:100]):
         const_flow = ConstantFlowRate(mfr=flow)
-        control.append(conical.calculate_convective_resistance(const_flow, var_fluid, borehole_length=200,
-                                                               temperature=temperatures[idx]))
-    results_var = conical.calculate_convective_resistance(variable_flow, var_fluid, simulation_period=1,
-                                                          borehole_length=200, temperature=temperatures)[:100]
+        control.append(
+            conical.calculate_convective_resistance(
+                const_flow, var_fluid, borehole_length=200, temperature=temperatures[idx]
+            )
+        )
+    results_var = conical.calculate_convective_resistance(
+        variable_flow, var_fluid, simulation_period=1, borehole_length=200, temperature=temperatures
+    )[:100]
     assert np.allclose(control, results_var)
     control = []
     for idx, flow in enumerate(flow_range):
         const_flow = ConstantFlowRate(mfr=flow)
         control.append(separatus.calculate_convective_resistance(const_flow, var_fluid, temperature=temperatures[idx]))
-    results_var = separatus.calculate_convective_resistance(variable_flow, var_fluid, simulation_period=1,
-                                                            temperature=temperatures)
+    results_var = separatus.calculate_convective_resistance(
+        variable_flow, var_fluid, simulation_period=1, temperature=temperatures
+    )
     assert np.allclose(control, results_var)
     control = []
     for idx, flow in enumerate(flow_range):
         const_flow = ConstantFlowRate(mfr=flow)
         control.append(turbo.calculate_convective_resistance(const_flow, var_fluid, temperature=temperatures[idx]))
-    results_var = turbo.calculate_convective_resistance(variable_flow, var_fluid, simulation_period=1,
-                                                        temperature=temperatures)
+    results_var = turbo.calculate_convective_resistance(
+        variable_flow, var_fluid, simulation_period=1, temperature=temperatures
+    )
     assert np.allclose(control, results_var)
 
 
@@ -1294,49 +1559,59 @@ def test_repr_():
     separatus = Separatus(2)
     turbo = Turbocollector(1.5, 0.013, 0.016, 0.05, 1)
     vario = ConicalPipe(1.5, 0.0135, 0.013, 80, 160, 0.016, 0.4, 0.035, 1)
-    assert {'diameter [mm]': 40,
-            'epsilon [mm]': 0.001,
-            'k_g [W/(m·K)]': 1,
-            'k_p [W/(m·K)]': 0.4,
-            'nb_of_tubes': 1,
-            'spacing [mm]': 50.0,
-            'thickness [mm]': 2.0,
-            'type': 'U'} == single.__export__()
-    assert {'diameter [mm]': 32,
-            'epsilon [mm]': 0.001,
-            'k_g [W/(m·K)]': 1,
-            'k_p [W/(m·K)]': 0.4,
-            'nb_of_tubes': 2,
-            'spacing [mm]': 50.0,
-            'thickness [mm]': 3.0,
-            'type': 'U'} == double.__export__()
-    assert {'epsilon [mm]': 1e-06,
-            'inner_diameter [mm]': 50.0,
-            'inner_thickness [mm]': 2.8999999999999986,
-            'k_g [W/(m·K)]': 1.0,
-            'k_p_in [W/(m·K)]': 0.4,
-            'k_p_out [W/(m·K)]': 0.4,
-            'outer_diameter [mm]': 110.0,
-            'outer_thickness [mm]': 6.299999999999997,
-            'type': 'Coaxial'} == coaxial.__export__()
+    assert {
+        'diameter [mm]': 40,
+        'epsilon [mm]': 0.001,
+        'k_g [W/(m·K)]': 1,
+        'k_p [W/(m·K)]': 0.4,
+        'nb_of_tubes': 1,
+        'spacing [mm]': 50.0,
+        'thickness [mm]': 2.0,
+        'type': 'U',
+    } == single.__export__()
+    assert {
+        'diameter [mm]': 32,
+        'epsilon [mm]': 0.001,
+        'k_g [W/(m·K)]': 1,
+        'k_p [W/(m·K)]': 0.4,
+        'nb_of_tubes': 2,
+        'spacing [mm]': 50.0,
+        'thickness [mm]': 3.0,
+        'type': 'U',
+    } == double.__export__()
+    assert {
+        'epsilon [mm]': 1e-06,
+        'inner_diameter [mm]': 50.0,
+        'inner_thickness [mm]': 2.8999999999999986,
+        'k_g [W/(m·K)]': 1.0,
+        'k_p_in [W/(m·K)]': 0.4,
+        'k_p_out [W/(m·K)]': 0.4,
+        'outer_diameter [mm]': 110.0,
+        'outer_thickness [mm]': 6.299999999999997,
+        'type': 'Coaxial',
+    } == coaxial.__export__()
     assert {'k_g [W/(m·K)]': 2, 'type': 'Separatus'} == separatus.__export__()
-    assert {'diameter [mm]': 32.0,
-            'k_g [W/(m·K)]': 1.5,
-            'nb_of_tubes': 1,
-            'spacing [mm]': 50.0,
-            'thickness [mm]': 3.0,
-            'type': 'Turbocollector'} == turbo.__export__()
-    assert {'begin conical [m]': 80,
-            'diameter [mm]': 32.0,
-            'end conical [m]': 160,
-            'end thickness [mm]': 3.0,
-            'epsilon [mm]': 0.001,
-            'k_g [W/(m·K)]': 1.5,
-            'k_p [W/(m·K)]': 0.4,
-            'nb_of_tubes': 1,
-            'spacing [mm]': 35.0,
-            'start thickness [mm]': 2.5,
-            'type': 'Conical'} == vario.__export__()
+    assert {
+        'diameter [mm]': 32.0,
+        'k_g [W/(m·K)]': 1.5,
+        'nb_of_tubes': 1,
+        'spacing [mm]': 50.0,
+        'thickness [mm]': 3.0,
+        'type': 'Turbocollector',
+    } == turbo.__export__()
+    assert {
+        'begin conical [m]': 80,
+        'diameter [mm]': 32.0,
+        'end conical [m]': 160,
+        'end thickness [mm]': 3.0,
+        'epsilon [mm]': 0.001,
+        'k_g [W/(m·K)]': 1.5,
+        'k_p [W/(m·K)]': 0.4,
+        'nb_of_tubes': 1,
+        'spacing [mm]': 35.0,
+        'start thickness [mm]': 2.5,
+        'type': 'Conical',
+    } == vario.__export__()
 
 
 def test_groundwater_filled_input_checks_and_mfr():
@@ -1344,7 +1619,7 @@ def test_groundwater_filled_input_checks_and_mfr():
     flow = ConstantFlowRate(vfr=0.3)
     pipe = MultipleUTube(1.5, 0.013, 0.016, 0.4, 0.04, number_of_pipes=1, groundwater_filled=True)
     borehole = gt.boreholes.Borehole(200, 0, 0.115 / 2, 0, 0)
-    kwargs = dict(temperature=3., temperature_borehole_wall=5., power=-8., nb_of_boreholes=1)
+    kwargs = dict(temperature=3.0, temperature_borehole_wall=5.0, power=-8.0, nb_of_boreholes=1)
     # each of power, nb_of_boreholes and temperature is required
     for missing in ('power', 'nb_of_boreholes'):
         incomplete = {key: value for key, value in kwargs.items() if key != missing}
@@ -1352,8 +1627,10 @@ def test_groundwater_filled_input_checks_and_mfr():
             pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, **incomplete)
     # a given mass flow rate per borehole is used instead of the flow rate data
     reference = pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, **kwargs)
-    mfr = flow.mfr_borehole(fluid_data=fluid, temperature=3.)
-    assert np.isclose(pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, mfr_borehole=mfr, **kwargs),
-                      reference)
-    assert not np.isclose(pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, mfr_borehole=mfr / 2,
-                                                                  **kwargs), reference)
+    mfr = flow.mfr_borehole(fluid_data=fluid, temperature=3.0)
+    assert np.isclose(
+        pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, mfr_borehole=mfr, **kwargs), reference
+    )
+    assert not np.isclose(
+        pipe.explicit_model_borehole_resistance(fluid, flow, 3, borehole, mfr_borehole=mfr / 2, **kwargs), reference
+    )

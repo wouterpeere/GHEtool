@@ -17,8 +17,15 @@ class Turbocollector(MultipleUTube):
     More information on this technology and its advantages can be found here: https://www.turbocollector.com/.
     """
 
-    def __init__(self, k_g: float = None, r_in: float = None, r_out: float = None,
-                 D_s: float = None, number_of_pipes: int = None, groundwater_filled: bool = False):
+    def __init__(
+        self,
+        k_g: float = None,
+        r_in: float = None,
+        r_out: float = None,
+        D_s: float = None,
+        number_of_pipes: int = None,
+        groundwater_filled: bool = False,
+    ):
         """
 
         Parameters
@@ -36,8 +43,15 @@ class Turbocollector(MultipleUTube):
         groundwater_filled : bool
             Filled with groundwater (overwrites the grout conductivity)
         """
-        super().__init__(k_g=k_g, r_in=r_in, r_out=r_out, k_p=0.4, D_s=D_s, number_of_pipes=number_of_pipes,
-                         groundwater_filled=groundwater_filled)
+        super().__init__(
+            k_g=k_g,
+            r_in=r_in,
+            r_out=r_out,
+            k_p=0.4,
+            D_s=D_s,
+            number_of_pipes=number_of_pipes,
+            groundwater_filled=groundwater_filled,
+        )
 
     def calculate_convective_resistance(self, flow_data: _FlowData, fluid_data: _FluidData, **kwargs):
         """
@@ -62,8 +76,7 @@ class Turbocollector(MultipleUTube):
         if 'mfr_borehole' in kwargs:
             m_dot = kwargs['mfr_borehole']
         else:
-            m_dot = np.atleast_1d(
-                np.asarray(flow_data.mfr_borehole(**kwargs, fluid_data=fluid_data), dtype=np.float64))
+            m_dot = np.atleast_1d(np.asarray(flow_data.mfr_borehole(**kwargs, fluid_data=fluid_data), dtype=np.float64))
 
         # Reynolds number
         re = 4.0 * m_dot / (fluid_data.mu(**kwargs) * np.pi * self.r_in * 2) / self.number_of_pipes
@@ -79,21 +92,20 @@ class Turbocollector(MultipleUTube):
         laminar = re <= 1700.0
         if np.any(laminar):
             pr_formula = pr[laminar] if len(pr) > 1 else pr[0]
-            nu[laminar] = np.sqrt(nu_sl ** 2 + ((5.5e-7) * re[laminar] ** 1.77 * pr_formula ** 0.5) ** 2)
+            nu[laminar] = np.sqrt(nu_sl**2 + ((5.5e-7) * re[laminar] ** 1.77 * pr_formula**0.5) ** 2)
 
         # Transitional turbo correlation (1700 < Re ≤ 4000)
         transitional = (re > 1700.0) & (re <= 4000.0)
         if np.any(transitional):
             pr_formula = pr[transitional] if len(pr) > 1 else pr[0]
-            nu[transitional] = np.sqrt(
-                nu_sl ** 2 + (0.86 * (re[transitional] - 1699.0) ** 0.39 * pr_formula ** 0.32) ** 2)
+            nu[transitional] = np.sqrt(nu_sl**2 + (0.86 * (re[transitional] - 1699.0) ** 0.39 * pr_formula**0.32) ** 2)
 
         # Turbulent region (Re > 4000)
         turbulent = re > 4000.0
         if np.any(turbulent):
             # constant enhancement relative to smooth pipe correlation
             pr_formula = pr[turbulent] if len(pr) > 1 else pr[0]
-            nu_4000 = np.sqrt(nu_sl ** 2 + (0.86 * (4000.0 - 1699.0) ** 0.39 * pr_formula ** 0.32) ** 2)
+            nu_4000 = np.sqrt(nu_sl**2 + (0.86 * (4000.0 - 1699.0) ** 0.39 * pr_formula**0.32) ** 2)
 
             if kwargs.get('haaland', False):
                 f = friction_factor_Haaland(4000.0, self.r_in, self.epsilon, **kwargs)
@@ -133,13 +145,13 @@ class Turbocollector(MultipleUTube):
         """
 
         # Pipe thermal resistance [m.K/W]
-        self.R_p = gt.pipes.conduction_thermal_resistance_circular_pipe(
-            self.r_in, self.r_out, self.k_p)
+        self.R_p = gt.pipes.conduction_thermal_resistance_circular_pipe(self.r_in, self.r_out, self.k_p)
 
         self.R_f = self.calculate_convective_resistance(flow_data=flow_rate_data, fluid_data=fluid_data, **kwargs)
 
-    def pressure_drop(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                      **kwargs) -> float:
+    def pressure_drop(
+        self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float, **kwargs
+    ) -> float:
         """
         Calculates the pressure drop across the entire borehole.
         The friction factor is taken from the work of (H. Niklas, 2025).
@@ -182,12 +194,12 @@ class Turbocollector(MultipleUTube):
         # Darcy fluid factor
         fd = f_turbo(self.Re(fluid_data, flow_rate_data, **kwargs))
 
-        A = math.pi * self.r_in ** 2
+        A = math.pi * self.r_in**2
         V = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / A / self.number_of_pipes
 
         # add 0.2 for the local losses
         # (source: https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html)
-        return ((fd * (borehole_length * 2) / (2 * self.r_in) + 0.2) * fluid_data.rho(**kwargs) * V ** 2 / 2) / 1000
+        return ((fd * (borehole_length * 2) / (2 * self.r_in) + 0.2) * fluid_data.rho(**kwargs) * V**2 / 2) / 1000
 
     def __export__(self):
         return {

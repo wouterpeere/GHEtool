@@ -6,7 +6,6 @@ from GHEtool.VariableClasses.BaseClass import BaseClass
 
 
 class TestClass(BaseClass):
-
     def __init__(self):
         self.test_string = "test"
         self.test_int = 12
@@ -37,8 +36,20 @@ class TestClass(BaseClass):
 
 
 class TestClassesWithSlots(BaseClass):
-    __slots__ = 'test_string', 'test_int', 'test_float', 'test_tuple', 'test_list', 'test_numpy', "test_none", \
-        'test_set', 'test_dictionary', 'test_variable_class', 'test_pygfunction', 'test_bool'
+    __slots__ = (
+        'test_string',
+        'test_int',
+        'test_float',
+        'test_tuple',
+        'test_list',
+        'test_numpy',
+        "test_none",
+        'test_set',
+        'test_dictionary',
+        'test_variable_class',
+        'test_pygfunction',
+        'test_bool',
+    )
 
     def __init__(self):
         self.test_string = "test"

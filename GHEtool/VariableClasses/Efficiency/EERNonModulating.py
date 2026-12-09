@@ -51,11 +51,18 @@ class EERNonModulating:
     The condenser is connected to the borefield (primary side), so its temperatures are always average temperatures.
     """
 
-    def __init__(self, temp_cond: np.ndarray, temp_eva: np.ndarray, power: np.ndarray, efficiency: np.ndarray,
-                 min_temperature_lift: float = 20, min_condenser_temperature: float = 20,
-                 max_condenser_temperature: float = 60,
-                 default_evaporator_temperature: Union[float, np.ndarray] = 33.5,
-                 delta_t_secondary: float = 0.) -> None:
+    def __init__(
+        self,
+        temp_cond: np.ndarray,
+        temp_eva: np.ndarray,
+        power: np.ndarray,
+        efficiency: np.ndarray,
+        min_temperature_lift: float = 20,
+        min_condenser_temperature: float = 20,
+        max_condenser_temperature: float = 60,
+        default_evaporator_temperature: Union[float, np.ndarray] = 33.5,
+        delta_t_secondary: float = 0.0,
+    ) -> None:
         """
         Create an efficiency correlation based on the temperature lift.
 
@@ -127,7 +134,8 @@ class EERNonModulating:
 
         self.model = np.poly1d(np.polyfit(temperature_lift, relative_difference, deg=2))
         self._r_squared = 1 - np.sum((relative_difference - self.model(temperature_lift)) ** 2) / np.sum(
-            (relative_difference - np.mean(relative_difference)) ** 2)
+            (relative_difference - np.mean(relative_difference)) ** 2
+        )
 
         self._power_points = np.column_stack((temp_eva, temp_cond))
         try:
@@ -145,8 +153,7 @@ class EERNonModulating:
         # the default secondary temperature is kept as given (outlet temperature when delta_t_secondary > 0)
         self._secondary_temp = default_evaporator_temperature
 
-    def _secondary_to_average(self, secondary_temperature: Union[float, list, np.ndarray]) \
-            -> Union[float, np.ndarray]:
+    def _secondary_to_average(self, secondary_temperature: Union[float, list, np.ndarray]) -> Union[float, np.ndarray]:
         """
         This function converts a given secondary (evaporator) temperature to the average evaporator temperature.
         When delta_t_secondary is 0, the given temperature is already an average one.
@@ -181,9 +188,9 @@ class EERNonModulating:
         plt.legend()
         plt.show()
 
-    def _get_default_secondary_temperature(self, primary_temperature: Union[float, np.ndarray],
-                                           power: Union[float, np.ndarray] = None,
-                                           **kwargs) -> Union[float, np.ndarray]:
+    def _get_default_secondary_temperature(
+        self, primary_temperature: Union[float, np.ndarray], power: Union[float, np.ndarray] = None, **kwargs
+    ) -> Union[float, np.ndarray]:
         """
         This function returns the default secondary temperature. When this is time-dependent, only the values for
         the requested hours (keyword argument 'indices') are returned.
@@ -227,10 +234,13 @@ class EERNonModulating:
 
         return primary_temperature
 
-    def _get_efficiency(self,
-                        primary_temperature: Union[float, np.ndarray],
-                        secondary_temperature: Union[float, np.ndarray] = None,
-                        power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def _get_efficiency(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        power: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function calculates the efficiency, with the help of the correlations it created.
 
@@ -252,8 +262,7 @@ class EERNonModulating:
         _secondary_temperature = copy.copy(secondary_temperature)
         primary_temperature = copy.copy(primary_temperature)
         if secondary_temperature is None:
-            _secondary_temperature = self._get_default_secondary_temperature(primary_temperature, power,
-                                                                             **kwargs)
+            _secondary_temperature = self._get_default_secondary_temperature(primary_temperature, power, **kwargs)
         _secondary_temperature = self._secondary_to_average(_secondary_temperature)
 
         # Ensure a minimum temperature lift
@@ -267,9 +276,12 @@ class EERNonModulating:
 
         return eer_carnot * self.model(primary_temperature - _secondary_temperature)
 
-    def _get_max_power(self,
-                       primary_temperature: Union[float, np.ndarray],
-                       secondary_temperature: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def _get_max_power(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function returns the maximum available power for a certain primary and secondary temperature,
         using Delaunay-based linear interpolation over the raw (evaporator, condenser) scatter, with
@@ -299,8 +311,7 @@ class EERNonModulating:
         primary_temperature = self._fit_within_range(copy.copy(primary_temperature))
 
         primary_arr, secondary_arr = np.broadcast_arrays(
-            np.asarray(primary_temperature, dtype=float),
-            np.asarray(secondary_temperature, dtype=float)
+            np.asarray(primary_temperature, dtype=float), np.asarray(secondary_temperature, dtype=float)
         )
         scalar_input = primary_arr.ndim == 0
 
@@ -318,10 +329,13 @@ class EERNonModulating:
         result = result.reshape(primary_arr.shape)
         return result.item() if scalar_input else result
 
-    def get_EER(self,
-                primary_temperature: Union[float, np.ndarray],
-                secondary_temperature: Union[float, np.ndarray] = None,
-                power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def get_EER(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        power: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function calculates the EER using the quadratic model and the Carnot efficiency.
 
@@ -347,8 +361,9 @@ class EERNonModulating:
         """
         return self._get_efficiency(primary_temperature, secondary_temperature, power, **kwargs)
 
-    def get_SEER(self, power: np.ndarray, primary_temperature: np.ndarray,
-                 secondary_temperature: np.ndarray = None, **kwargs) -> float:
+    def get_SEER(
+        self, power: np.ndarray, primary_temperature: np.ndarray, secondary_temperature: np.ndarray = None, **kwargs
+    ) -> float:
         """
         This function calculates and returns the SEER.
 
@@ -374,7 +389,8 @@ class EERNonModulating:
         """
 
         if len(primary_temperature) != len(power) and (
-                secondary_temperature is None or len(secondary_temperature) == len(power)):
+            secondary_temperature is None or len(secondary_temperature) == len(power)
+        ):
             raise ValueError('The hourly arrays should have equal length!')
 
         eer_array = self.get_EER(primary_temperature, secondary_temperature, power)
@@ -384,8 +400,9 @@ class EERNonModulating:
 
         return np.sum(power) / np.sum(w_array)
 
-    def convert_to_cop_non_modulating(self, default_condenser_temperature: Union[float, np.ndarray] = 12,
-                                      delta_t_secondary: float = 0.):
+    def convert_to_cop_non_modulating(
+        self, default_condenser_temperature: Union[float, np.ndarray] = 12, delta_t_secondary: float = 0.0
+    ):
         """
         This function converts the current class to its equivalent COP class.
         During heating, the evaporator is connected to the borefield (primary side) and hence its temperatures are
@@ -415,12 +432,13 @@ class EERNonModulating:
             max_condenser_temperature=self._max_temperature + delta_t_secondary / 2,
             min_condenser_temperature=self._min_temperature + delta_t_secondary / 2,
             default_condenser_temperature=default_condenser_temperature,
-            delta_t_secondary=delta_t_secondary
+            delta_t_secondary=delta_t_secondary,
         )
         return cop
 
-    def convert_to_regular_EER(self, min_evaporator_temperature: float, max_evaporator_temperature: float,
-                               nb_of_elements: int = 10, **kwargs) -> EER:
+    def convert_to_regular_EER(
+        self, min_evaporator_temperature: float, max_evaporator_temperature: float, nb_of_elements: int = 10, **kwargs
+    ) -> EER:
         """
         This function converts the current class to an equivalent EER class by creating an interpolation grid.
 
@@ -452,8 +470,7 @@ class EERNonModulating:
                 data.append([cond_temp, eva_temp, self._get_max_power(cond_temp, eva_temp)])
                 eff.append(self._get_efficiency(cond_temp, eva_temp))
 
-        return EER(np.array(eff), np.array(data), True, True,
-                   default_secondary_temperature=self._secondary_temp)
+        return EER(np.array(eff), np.array(data), True, True, default_secondary_temperature=self._secondary_temp)
 
     def __export__(self):
         return {'type': 'Non-modulating EER'}

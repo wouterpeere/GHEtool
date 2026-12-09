@@ -5,9 +5,15 @@ from GHEtool.VariableClasses.FlowData.VariableHourlyFlowRate import VariableHour
 
 
 class VariableHourlyMultiyearFlowRate(VariableHourlyFlowRate):
-
-    def __init__(self, *, mfr: np.ndarray = None, vfr: np.ndarray = None, flow_per_borehole: bool = True,
-                 series_factor: int = 1, **kwargs) -> None:
+    def __init__(
+        self,
+        *,
+        mfr: np.ndarray = None,
+        vfr: np.ndarray = None,
+        flow_per_borehole: bool = True,
+        series_factor: int = 1,
+        **kwargs,
+    ) -> None:
         """
 
         Parameters
@@ -31,12 +37,13 @@ class VariableHourlyMultiyearFlowRate(VariableHourlyFlowRate):
             raise ValueError('You cannot set both the mass flow rate and volume flow rate')
 
         if self._mfr is not None and len(self._mfr) % 8760 != 0:
-            raise ValueError(f'VariableHourlyMultiyearFlowRate requires a multiple of 8760 hourly flow rate values.')
+            raise ValueError('VariableHourlyMultiyearFlowRate requires a multiple of 8760 hourly flow rate values.')
         if self._vfr is not None and len(self._vfr) % 8760 != 0:
-            raise ValueError(f'VariableHourlyMultiyearFlowRate requires a multiple of 8760 hourly flow rate values.')
+            raise ValueError('VariableHourlyMultiyearFlowRate requires a multiple of 8760 hourly flow rate values.')
 
-    def vfr_borehole(self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None,
-                     **kwargs) -> np.ndarray:
+    def vfr_borehole(
+        self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None, **kwargs
+    ) -> np.ndarray:
         """
         This function returns the volume flow rate for a single borefield for the entire simulation period.
         Either based on a given mass flow rate, or calculated based on a volume flow rate.
@@ -63,8 +70,9 @@ class VariableHourlyMultiyearFlowRate(VariableHourlyFlowRate):
         kwargs.pop('simulation_period', None)
         return super().vfr_borehole(fluid_data, nb_of_boreholes, series_factor, 1, **kwargs)
 
-    def mfr_borehole(self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None,
-                     **kwargs) -> np.ndarray:
+    def mfr_borehole(
+        self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None, **kwargs
+    ) -> np.ndarray:
         """
         This function returns the mass flow rate for a single borehole. Either based on a given mass flow rate,
         or calculated based on a volume flow rate.
@@ -91,8 +99,9 @@ class VariableHourlyMultiyearFlowRate(VariableHourlyFlowRate):
         kwargs.pop('simulation_period', None)
         return super().mfr_borehole(fluid_data, nb_of_boreholes, series_factor, 1, **kwargs)
 
-    def vfr_borefield(self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None,
-                      **kwargs) -> np.ndarray:
+    def vfr_borefield(
+        self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None, **kwargs
+    ) -> np.ndarray:
         """
         This function returns the volume flow rate for a single borefield. Either based on a given mass flow rate,
         or calculated based on a volume flow rate.
@@ -119,8 +128,9 @@ class VariableHourlyMultiyearFlowRate(VariableHourlyFlowRate):
         kwargs.pop('simulation_period', None)
         return super().vfr_borefield(fluid_data, nb_of_boreholes, series_factor, 1, **kwargs)
 
-    def mfr_borefield(self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None,
-                      **kwargs) -> np.ndarray:
+    def mfr_borefield(
+        self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None, **kwargs
+    ) -> np.ndarray:
         """
         This function returns the mass flow rate for the entire borefield. Either based on a given mass flow rate,
         or calculated based on a volume flow rate.
@@ -151,12 +161,14 @@ class VariableHourlyMultiyearFlowRate(VariableHourlyFlowRate):
     def __eq__(self, other):
         if not isinstance(other, VariableHourlyMultiyearFlowRate):
             return False
-        if ((self._vfr is None and other._vfr is not None or self._vfr is not None and other._vfr is None) or
-                (self._mfr is None and other._mfr is not None or self._mfr is not None and other._mfr is None) or
-                (self._mfr is not None and not np.allclose(self._mfr, other._mfr)) or
-                (self._vfr is not None and not np.allclose(self._vfr, other._vfr))
-                or self._series_factor != other._series_factor or
-                self._flow_per_borehole != other._flow_per_borehole):
+        if (
+            (self._vfr is None and other._vfr is not None or self._vfr is not None and other._vfr is None)
+            or (self._mfr is None and other._mfr is not None or self._mfr is not None and other._mfr is None)
+            or (self._mfr is not None and not np.allclose(self._mfr, other._mfr))
+            or (self._vfr is not None and not np.allclose(self._vfr, other._vfr))
+            or self._series_factor != other._series_factor
+            or self._flow_per_borehole != other._flow_per_borehole
+        ):
             return False
         return True
 

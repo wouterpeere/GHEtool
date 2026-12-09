@@ -1,6 +1,7 @@
 """
 This document contains the TestMethodClass used for testing the GHEtool methods.
 """
+
 from GHEtool import Borefield
 from typing import List
 import copy
@@ -9,9 +10,18 @@ import numpy as np
 
 
 class SizingObject:
-
-    def __init__(self, borefield, L2_output=None, L3_output=None, L4_output=None,
-                 quadrant: int = None, error_L2=None, error_L3=None, error_L4=None, name: str = ""):
+    def __init__(
+        self,
+        borefield,
+        L2_output=None,
+        L3_output=None,
+        L4_output=None,
+        quadrant: int = None,
+        error_L2=None,
+        error_L3=None,
+        error_L4=None,
+        name: str = "",
+    ):
         self.borefield: Borefield = copy.deepcopy(borefield)
         self.L2_output = L2_output
         self.L3_output = L3_output
@@ -24,15 +34,25 @@ class SizingObject:
 
 
 class OptimiseLoadProfileObject:
-
-    def __init__(self, borefield: Borefield, load, depth: float, percentage_heating: float,
-                 percentage_cooling: float, peak_heating_geo: float, peak_cooling_geo: float,
-                 peak_heating_ext: float,
-                 peak_cooling_ext: float, name: str = "", power: int = 1, hourly: bool = True,
-                 max_peak_heating: float = None,
-                 max_peak_cooling: float = None,
-                 max_peak_dhw: float = None,
-                 dhw_preferential: bool = True):
+    def __init__(
+        self,
+        borefield: Borefield,
+        load,
+        depth: float,
+        percentage_heating: float,
+        percentage_cooling: float,
+        peak_heating_geo: float,
+        peak_cooling_geo: float,
+        peak_heating_ext: float,
+        peak_cooling_ext: float,
+        name: str = "",
+        power: int = 1,
+        hourly: bool = True,
+        max_peak_heating: float = None,
+        max_peak_cooling: float = None,
+        max_peak_dhw: float = None,
+        dhw_preferential: bool = True,
+    ):
         self.borefield = copy.deepcopy(borefield)
         self.load = copy.deepcopy(load)
         self.depth = depth
@@ -60,8 +80,7 @@ class OptimiseLoadProfileObject:
         assert np.isclose(self.borefield._external_load.max_peak_cooling, self.peak_cooling_ext)
 
 
-class TestMethodClass():
-
+class TestMethodClass:
     def __init__(self):
         self.list_of_test_objects: List[SizingObject | OptimiseLoadProfileObject] = []
 
@@ -190,8 +209,19 @@ class TestMethodClass():
         for _, i in enumerate(self.list_of_test_objects):
             if isinstance(i, SizingObject):
                 continue
-            temp.append((copy.deepcopy(i.borefield), copy.deepcopy(i.load), i.depth, i.power, i.hourly,
-                         i.max_peak_heating, i.max_peak_cooling, i.dhw_preferential, i.max_peak_dhw))
+            temp.append(
+                (
+                    copy.deepcopy(i.borefield),
+                    copy.deepcopy(i.load),
+                    i.depth,
+                    i.power,
+                    i.hourly,
+                    i.max_peak_heating,
+                    i.max_peak_cooling,
+                    i.dhw_preferential,
+                    i.max_peak_dhw,
+                )
+            )
             temp[-1][0].name = i.name
         return temp
 
@@ -201,6 +231,14 @@ class TestMethodClass():
         for _, i in enumerate(self.list_of_test_objects):
             if isinstance(i, SizingObject):
                 continue
-            temp.append((i.percentage_heating, i.percentage_cooling, i.peak_heating_geo, i.peak_cooling_geo,
-                         i.peak_heating_ext, i.peak_cooling_ext))
+            temp.append(
+                (
+                    i.percentage_heating,
+                    i.percentage_cooling,
+                    i.peak_heating_geo,
+                    i.peak_cooling_geo,
+                    i.peak_heating_ext,
+                    i.peak_cooling_ext,
+                )
+            )
         return temp

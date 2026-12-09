@@ -7,9 +7,7 @@ Note that this is a temporary solution, until issue #44 of pygfunction is solved
 import pygfunction as gt
 import numpy as np
 
-from pygfunction.boreholes import Borehole, _EquivalentBorehole, find_duplicates
-from pygfunction.heat_transfer import finite_line_source, finite_line_source_vectorized, \
-    finite_line_source_equivalent_boreholes_vectorized
+from pygfunction.heat_transfer import finite_line_source_vectorized, finite_line_source_equivalent_boreholes_vectorized
 from pygfunction.networks import network_thermal_resistance
 
 from scipy.integrate import quad_vec
@@ -20,8 +18,7 @@ from time import perf_counter
 
 
 # update pygfunction
-def cylindrical_heat_source(
-        time, alpha, r, r_b):
+def cylindrical_heat_source(time, alpha, r, r_b):
     """
     Evaluate the Cylindrical Heat Source (CHS) solution.
     This function uses a numerical quadrature to evaluate the CHS solution, as
@@ -29,7 +26,7 @@ def cylindrical_heat_source(
     is given by:
         .. math::
             G(r,t) =
-            \\frac{1}{\pi^2}
+            \\frac{1}{\\pi^2}
             \\int_{0}^{\\infty}
             \\frac{1}{s^2}
             \\frac{e^{-Fo s^2} - 1}{J_1^2(s) + Y_1^2(s)}
@@ -65,15 +62,20 @@ def cylindrical_heat_source(
     #     CHS_integrand = ( 1. / (u**2 * np.pi**2) * (np.exp(-u**2 * Fo) - 1.0)
     #         / (j1(u)**2 + y1(u)**2) * (j0(p * u) * y1(u) - j1(u) * y0(p * u)) )
     #     return CHS_integrand
-    CHS_integrand = lambda u: (1. / (u ** 2 * np.pi ** 2) * (np.exp(-u ** 2 * Fo) - 1.0)
-                               / (j1(u) ** 2 + y1(u) ** 2) * (j0(p * u) * y1(u) - j1(u) * y0(p * u)))
+    CHS_integrand = lambda u: (
+        1.0
+        / (u**2 * np.pi**2)
+        * (np.exp(-(u**2) * Fo) - 1.0)
+        / (j1(u) ** 2 + y1(u) ** 2)
+        * (j0(p * u) * y1(u) - j1(u) * y0(p * u))
+    )
 
     # Fourier number
-    Fo = alpha * time / r_b ** 2
+    Fo = alpha * time / r_b**2
     # Normalized distance from borehole axis
     p = r / r_b
     # Lower bound of integration
-    a = 0.
+    a = 0.0
     # Upper bound of integration
     b = np.inf
     # Evaluate integral using Gauss-Kronrod
@@ -81,8 +83,7 @@ def cylindrical_heat_source(
     return G
 
 
-def infinite_line_source(
-        time, alpha, r):
+def infinite_line_source(time, alpha, r):
     """
     Evaluate the Infinit Line Source (ILS) solution.
     This function uses the exponential integral to evaluate the ILS solution.
@@ -111,7 +112,7 @@ def infinite_line_source(
     >>> G = gt.heat_transfer.infinite_line_source(4*168*3600., 1.0e-6, 0.1, b)
     I =
     """
-    I = gt.utilities.exp1(r ** 2 / (4 * alpha * time))
+    I = gt.utilities.exp1(r**2 / (4 * alpha * time))
 
     return I
 
@@ -148,8 +149,7 @@ def thermal_response_factors(self, time, alpha, kind='linear'):
 
     """
     if self.disp:
-        print('Calculating segment to segment response factors ...',
-              end='')
+        print('Calculating segment to segment response factors ...', end='')
     # Number of time values
     nt = len(np.atleast_1d(time))
     # Initialize chrono
@@ -167,25 +167,23 @@ def thermal_response_factors(self, time, alpha, kind='linear'):
         i, j = pairs[0]
         # Prepare inputs to the FLS function
         dis, wDis = self._find_unique_distances(self.dis, pairs)
-        H1, D1, H2, D2, i_pair, j_pair, k_pair = \
-            self._map_axial_segment_pairs(i, j)
+        H1, D1, H2, D2, i_pair, j_pair, k_pair = self._map_axial_segment_pairs(i, j)
         H1 = H1.reshape(1, -1)
         H2 = H2.reshape(1, -1)
         D1 = D1.reshape(1, -1)
         D2 = D2.reshape(1, -1)
-        N2 = np.array(
-            [[self.boreholes[j].nBoreholes for (i, j) in pairs]]).T
+        N2 = np.array([[self.boreholes[j].nBoreholes for (i, j) in pairs]]).T
         # Evaluate FLS at all time steps
-        h = finite_line_source_equivalent_boreholes_vectorized(
-            time, alpha, dis, wDis, H1, D1, H2, D2, N2)
+        h = finite_line_source_equivalent_boreholes_vectorized(time, alpha, dis, wDis, H1, D1, H2, D2, N2)
         # Broadcast values to h_ij matrix
         for k, (i, j) in enumerate(pairs):
             i_segment = self._i0Segments[i] + i_pair
             j_segment = self._i0Segments[j] + j_pair
             h_ij[j_segment, i_segment, 1:] = h[k, k_pair, :]
             if not i == j:
-                h_ij[i_segment, j_segment, 1:] = (h[k, k_pair, :].T \
-                                                  * segment_lengths[j_segment] / segment_lengths[i_segment]).T
+                h_ij[i_segment, j_segment, 1:] = (
+                    h[k, k_pair, :].T * segment_lengths[j_segment] / segment_lengths[i_segment]
+                ).T
 
     # ---------------------------------------------------------------------
     # Segment-to-segment thermal response factors for same-borehole thermal
@@ -196,8 +194,7 @@ def thermal_response_factors(self, time, alpha, kind='linear'):
         # Index of first borehole in group
         i = group[0]
         # Find segment-to-segment similarities
-        H1, D1, H2, D2, i_pair, j_pair, k_pair = \
-            self._map_axial_segment_pairs(i, i)
+        H1, D1, H2, D2, i_pair, j_pair, k_pair = self._map_axial_segment_pairs(i, i)
         # Evaluate FLS at all time steps
         H1 = H1.reshape(1, -1)
         H2 = H2.reshape(1, -1)
@@ -208,32 +205,30 @@ def thermal_response_factors(self, time, alpha, kind='linear'):
         else:
             dis = self.boreholes[i].r_b
         h = finite_line_source_vectorized(
-            time, alpha, dis, H1, D1, H2, D2,
-            approximation=self.approximate_FLS, N=self.nFLS)
+            time, alpha, dis, H1, D1, H2, D2, approximation=self.approximate_FLS, N=self.nFLS
+        )
         # Broadcast values to h_ij matrix
         for i in group:
             i_segment = self._i0Segments[i] + i_pair
             j_segment = self._i0Segments[i] + j_pair
-            h_ij[j_segment, i_segment, 1:] = \
-                h_ij[j_segment, i_segment, 1:] + h[0, k_pair, :]
+            h_ij[j_segment, i_segment, 1:] = h_ij[j_segment, i_segment, 1:] + h[0, k_pair, :]
 
             if self.cylindrical_correction:
                 r_b = self.boreholes[i].r_b
                 ii_segment = j_segment[j_segment == i_segment]
                 h_ils = infinite_line_source(time, alpha, dis)
                 h_chs = cylindrical_heat_source(time, alpha, r_b, r_b)
-                h_ij[ii_segment, ii_segment, 1:] = (
-                        h_ij[ii_segment, ii_segment, 1:] + 2 * np.pi * h_chs - 0.5 * h_ils)
+                h_ij[ii_segment, ii_segment, 1:] = h_ij[ii_segment, ii_segment, 1:] + 2 * np.pi * h_chs - 0.5 * h_ils
 
     # Return 2d array if time is a scalar
     if np.isscalar(time):
         h_ij = h_ij[:, :, 1]
 
     # Interp1d object for thermal response factors
-    h_ij = interp1d(np.hstack((0., time)), h_ij,
-                    kind=kind, copy=True, axis=2)
+    h_ij = interp1d(np.hstack((0.0, time)), h_ij, kind=kind, copy=True, axis=2)
     toc = perf_counter()
-    if self.disp: print(f' {toc - tic:.3f} sec')
+    if self.disp:
+        print(f' {toc - tic:.3f} sec')
 
     return h_ij
 
@@ -259,9 +254,9 @@ def solve(self, time, alpha):
     # Evaluate threshold time for g-function linearization
     if self.linear_threshold is None:
         if self.cylindrical_correction:
-            time_threshold = 0.
+            time_threshold = 0.0
         else:
-            time_threshold = self.r_b_max ** 2 / (25 * alpha)
+            time_threshold = self.r_b_max**2 / (25 * alpha)
     else:
         time_threshold = self.linear_threshold
     # Find the number of g-function values to be linearized
@@ -289,8 +284,8 @@ def solve(self, time, alpha):
     if self.boundary_condition == 'MIFT':
         Hb_individual = np.array([b.H for b in self.boreSegments], dtype=self.dtype)
     H_tot = np.sum(H_b)
-    if self.disp: print('Building and solving the system of equations ...',
-                        end='')
+    if self.disp:
+        print('Building and solving the system of equations ...', end='')
     # Initialize chrono
     tic = perf_counter()
     # Build and solve the system of equations at all times
@@ -316,12 +311,10 @@ def solve(self, time, alpha):
             # Thermal response factors evaluated at t=dt
             h_dt = h_ij(dt)
             # Reconstructed load history
-            Q_reconstructed = self.load_history_reconstruction(
-                time_long[0:p + 1], Q_b[:, p0:p + p0 + 1])
+            Q_reconstructed = self.load_history_reconstruction(time_long[0 : p + 1], Q_b[:, p0 : p + p0 + 1])
             # Borehole wall temperature for zero heat extraction at
             # current step
-            T_b0 = self.temporal_superposition(
-                h_ij.y[:, :, 1:], Q_reconstructed)
+            T_b0 = self.temporal_superposition(h_ij.y[:, :, 1:], Q_reconstructed)
             if self.boundary_condition == 'UBWT':
                 # Evaluate the g-function with uniform borehole wall
                 # temperature
@@ -336,14 +329,12 @@ def solve(self, time, alpha):
                 # Spatial superposition: [T_b] = [T_b0] + [h_ij_dt]*[Q_b]
                 # Energy conservation: sum([Q_b*Hb]) = sum([Hb])
                 # ---------------------------------------------------------
-                A = np.block([[h_dt, -np.ones((self.nSources, 1),
-                                              dtype=self.dtype)],
-                              [H_b, 0.]])
+                A = np.block([[h_dt, -np.ones((self.nSources, 1), dtype=self.dtype)], [H_b, 0.0]])
                 B = np.hstack((-T_b0, H_tot))
                 # Solve the system of equations
                 X = np.linalg.solve(A, B)
                 # Store calculated heat extraction rates
-                Q_b[:, p + p0] = X[0:self.nSources]
+                Q_b[:, p + p0] = X[0 : self.nSources]
                 # The borehole wall temperatures are equal for all segments
                 T_b[p + p0] = X[-1]
                 gFunc[p + p0] = T_b[p + p0]
@@ -367,37 +358,41 @@ def solve(self, time, alpha):
                     self.network.m_flow_network,
                     self.network.cp_f,
                     self.nBoreSegments,
-                    segment_ratios=self.segment_ratios)
+                    segment_ratios=self.segment_ratios,
+                )
                 k_s = self.network.p[0].k_s
                 A = np.block(
-                    [[h_dt,
-                      -np.eye(self.nSources, dtype=self.dtype),
-                      np.zeros((self.nSources, 1), dtype=self.dtype)],
-                     [np.eye(self.nSources, dtype=self.dtype),
-                      a_b / (2.0 * np.pi * k_s * np.atleast_2d(Hb_individual).T),
-                      a_in / (2.0 * np.pi * k_s * np.atleast_2d(Hb_individual).T)],
-                     [H_b, np.zeros(self.nSources + 1, dtype=self.dtype)]])
-                B = np.hstack(
-                    (-T_b0,
-                     np.zeros(self.nSources, dtype=self.dtype),
-                     H_tot))
+                    [
+                        [
+                            h_dt,
+                            -np.eye(self.nSources, dtype=self.dtype),
+                            np.zeros((self.nSources, 1), dtype=self.dtype),
+                        ],
+                        [
+                            np.eye(self.nSources, dtype=self.dtype),
+                            a_b / (2.0 * np.pi * k_s * np.atleast_2d(Hb_individual).T),
+                            a_in / (2.0 * np.pi * k_s * np.atleast_2d(Hb_individual).T),
+                        ],
+                        [H_b, np.zeros(self.nSources + 1, dtype=self.dtype)],
+                    ]
+                )
+                B = np.hstack((-T_b0, np.zeros(self.nSources, dtype=self.dtype), H_tot))
                 # Solve the system of equations
                 X = np.linalg.solve(A, B)
                 # Store calculated heat extraction rates
-                Q_b[:, p + p0] = X[0:self.nSources]
-                T_b[:, p + p0] = X[self.nSources:2 * self.nSources]
+                Q_b[:, p + p0] = X[0 : self.nSources]
+                T_b[:, p + p0] = X[self.nSources : 2 * self.nSources]
                 T_f_in = X[-1]
                 # The gFunction is equal to the effective borehole wall
                 # temperature
                 # Outlet fluid temperature
                 T_f_out = T_f_in - 2 * np.pi * self.network.p[0].k_s * H_tot / (
-                    np.sum(self.network.m_flow_network * self.network.cp_f))
+                    np.sum(self.network.m_flow_network * self.network.cp_f)
+                )
                 # Average fluid temperature
                 T_f = 0.5 * (T_f_in + T_f_out)
                 # Borefield thermal resistance
-                R_field = network_thermal_resistance(
-                    self.network, self.network.m_flow_network,
-                    self.network.cp_f)
+                R_field = network_thermal_resistance(self.network, self.network.m_flow_network, self.network.cp_f)
                 # Effective borehole wall temperature
                 T_b_eff = T_f - 2 * np.pi * self.network.p[0].k_s * R_field
                 gFunc[p + p0] = T_b_eff
@@ -405,26 +400,43 @@ def solve(self, time, alpha):
     if p_long > 0:
         gFunc[:p_long] = gFunc[p_long - 1] * self.time[:p_long] / time_threshold
         if not self.boundary_condition == 'UHTR':
-            Q_b[:, :p_long] = 1 + (Q_b[:, p_long - 1:p_long] - 1) * self.time[:p_long] / time_threshold
+            Q_b[:, :p_long] = 1 + (Q_b[:, p_long - 1 : p_long] - 1) * self.time[:p_long] / time_threshold
         if self.boundary_condition == 'UBWT':
             T_b[:p_long] = T_b[p_long - 1] * self.time[:p_long] / time_threshold
         else:
-            T_b[:, :p_long] = T_b[:, p_long - 1:p_long] * self.time[:p_long] / time_threshold
+            T_b[:, :p_long] = T_b[:, p_long - 1 : p_long] * self.time[:p_long] / time_threshold
     # Store temperature and heat extraction rate profiles
     if self.profiles:
         self.Q_b = Q_b
         self.T_b = T_b
     toc = perf_counter()
-    if self.disp: print(f' {toc - tic:.3f} sec')
+    if self.disp:
+        print(f' {toc - tic:.3f} sec')
     return gFunc
 
 
-def __init__(self, boreholes, network, time, boundary_condition,
-             m_flow_borehole=None, m_flow_network=None, cp_f=None,
-             nSegments=8, segment_ratios=gt.utilities.segment_ratios,
-             approximate_FLS=False, mQuad=11, nFLS=10,
-             linear_threshold=None, disp=False, profiles=False,
-             kind='linear', dtype=np.double, cylindrical_correction=False, **other_options):
+def __init__(
+    self,
+    boreholes,
+    network,
+    time,
+    boundary_condition,
+    m_flow_borehole=None,
+    m_flow_network=None,
+    cp_f=None,
+    nSegments=8,
+    segment_ratios=gt.utilities.segment_ratios,
+    approximate_FLS=False,
+    mQuad=11,
+    nFLS=10,
+    linear_threshold=None,
+    disp=False,
+    profiles=False,
+    kind='linear',
+    dtype=np.double,
+    cylindrical_correction=False,
+    **other_options,
+):
     self.boreholes = boreholes
     self.network = network
     # Convert time to a 1d array
@@ -442,25 +454,21 @@ def __init__(self, boreholes, network, time, boundary_condition,
     if isinstance(segment_ratios, np.ndarray):
         segment_ratios = [segment_ratios] * nBoreholes
     elif segment_ratios is None:
-        segment_ratios = [np.full(n, 1. / n) for n in self.nBoreSegments]
+        segment_ratios = [np.full(n, 1.0 / n) for n in self.nBoreSegments]
     elif callable(segment_ratios):
         segment_ratios = [segment_ratios(n) for n in self.nBoreSegments]
     self.segment_ratios = segment_ratios
     # Shortcut for segment_ratios comparisons
-    self._equal_segment_ratios = \
-        (np.all(np.array(self.nBoreSegments, dtype=np.uint) == self.nBoreSegments[0])
-         and np.all([np.allclose(segment_ratios, self.segment_ratios[0]) for segment_ratios in self.segment_ratios]))
+    self._equal_segment_ratios = np.all(
+        np.array(self.nBoreSegments, dtype=np.uint) == self.nBoreSegments[0]
+    ) and np.all([np.allclose(segment_ratios, self.segment_ratios[0]) for segment_ratios in self.segment_ratios])
     # Boreholes with a uniform discretization
     self._uniform_segment_ratios = [
-        np.allclose(segment_ratios,
-                    segment_ratios[0:1],
-                    rtol=1e-6)
-        for segment_ratios in self.segment_ratios]
+        np.allclose(segment_ratios, segment_ratios[0:1], rtol=1e-6) for segment_ratios in self.segment_ratios
+    ]
     # Find indices of first and last segments along boreholes
-    self._i0Segments = [sum(self.nBoreSegments[0:i])
-                        for i in range(nBoreholes)]
-    self._i1Segments = [sum(self.nBoreSegments[0:(i + 1)])
-                        for i in range(nBoreholes)]
+    self._i0Segments = [sum(self.nBoreSegments[0:i]) for i in range(nBoreholes)]
+    self._i1Segments = [sum(self.nBoreSegments[0 : (i + 1)]) for i in range(nBoreholes)]
     self.nMassFlow = 0
     self.m_flow_borehole = m_flow_borehole
     if self.m_flow_borehole is not None:

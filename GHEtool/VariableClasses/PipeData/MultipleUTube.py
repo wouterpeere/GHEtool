@@ -1,4 +1,3 @@
-import copy
 import math
 
 import numpy as np
@@ -22,15 +21,18 @@ class MultipleUTube(_PipeData):
 
     __slots__ = _PipeData.__slots__ + ('r_in', 'r_out', 'D_s', 'number_of_pipes', 'pos', 'R_p', 'R_f')
 
-    def __init__(self, k_g: float = None,
-                 r_in: float = None,
-                 r_out: float = None,
-                 k_p: float = None,
-                 D_s: float = None,
-                 number_of_pipes: int = 1,
-                 epsilon: float = 1e-6,
-                 config: str = 'diagonal',
-                 groundwater_filled: bool = False):
+    def __init__(
+        self,
+        k_g: float = None,
+        r_in: float = None,
+        r_out: float = None,
+        k_p: float = None,
+        D_s: float = None,
+        number_of_pipes: int = 1,
+        epsilon: float = 1e-6,
+        config: str = 'diagonal',
+        groundwater_filled: bool = False,
+    ):
         """
 
         Parameters
@@ -70,7 +72,7 @@ class MultipleUTube(_PipeData):
         if self.check_values():
             self.pos = self._axis_symmetrical_pipe  # position of the pipes
             # define for groundwater filled borehole
-            self.area_outer = np.pi * self.r_out ** 2
+            self.area_outer = np.pi * self.r_out**2
             self.perimeter_outer = np.pi * self.r_out * 2
 
     @property
@@ -84,18 +86,19 @@ class MultipleUTube(_PipeData):
             List of coordinates tuples of the pipes in the borehole
         """
         dt: float = pi / float(self.number_of_pipes)
-        pos: list = [(0., 0.)] * 2 * self.number_of_pipes
+        pos: list = [(0.0, 0.0)] * 2 * self.number_of_pipes
         if self.config == 'diagonal':
             for i in range(self.number_of_pipes):
                 pos[i] = (self.D_s * np.cos(2.0 * i * dt + pi), self.D_s * np.sin(2.0 * i * dt + pi))
                 pos[i + self.number_of_pipes] = (
-                    self.D_s * np.cos(2.0 * i * dt + pi + dt), self.D_s * np.sin(2.0 * i * dt + pi + dt))
+                    self.D_s * np.cos(2.0 * i * dt + pi + dt),
+                    self.D_s * np.sin(2.0 * i * dt + pi + dt),
+                )
             return pos
 
         for i in range(self.number_of_pipes):
             pos[2 * i] = (self.D_s * np.cos(2.0 * i * dt + pi), self.D_s * np.sin(2.0 * i * dt + pi))
-            pos[2 * i + 1] = (
-                self.D_s * np.cos(2.0 * i * dt + pi + dt), self.D_s * np.sin(2.0 * i * dt + pi + dt))
+            pos[2 * i + 1] = (self.D_s * np.cos(2.0 * i * dt + pi + dt), self.D_s * np.sin(2.0 * i * dt + pi + dt))
         return pos
 
     def calculate_resistances(self, fluid_data: _FluidData, flow_rate_data: _FlowData, **kwargs) -> None:
@@ -135,10 +138,13 @@ class MultipleUTube(_PipeData):
         BasePipe
         """
         if self.groundwater_filled:
-            raise ValueError('You cannot use the pipe model when the borehole is filled with groundwater. '
-                             'Please use the explicit models (use_explicit_multipole=True).')
-        return gt.pipes.MultipleUTube(self.pos, self.r_in, self.r_out, borehole, k_s, self.k_g,
-                                      self.R_p + self.R_f, self.number_of_pipes, J=2)
+            raise ValueError(
+                'You cannot use the pipe model when the borehole is filled with groundwater. '
+                'Please use the explicit models (use_explicit_multipole=True).'
+            )
+        return gt.pipes.MultipleUTube(
+            self.pos, self.r_in, self.r_out, borehole, k_s, self.k_g, self.R_p + self.R_f, self.number_of_pipes, J=2
+        )
 
     def Re(self, fluid_data: _FluidData, flow_rate_data: _FlowData, **kwargs) -> float:
         """
@@ -155,12 +161,22 @@ class MultipleUTube(_PipeData):
         -------
         Reynolds number : float
         """
-        u = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / self.number_of_pipes / \
-            (pi * self.r_in ** 2) / 1000
+        u = (
+            flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs)
+            / self.number_of_pipes
+            / (pi * self.r_in**2)
+            / 1000
+        )
         return fluid_data.rho(**kwargs) * u * self.r_in * 2 / fluid_data.mu(**kwargs)
 
-    def pressure_drop(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                      include_bend: bool = True, **kwargs) -> float:
+    def pressure_drop(
+        self,
+        fluid_data: _FluidData,
+        flow_rate_data: _FlowData,
+        borehole_length: float,
+        include_bend: bool = True,
+        **kwargs,
+    ) -> float:
         """
         Calculates the pressure drop across the entire borehole.
         It assumed that the U-tubes are all connected in parallel.
@@ -184,13 +200,15 @@ class MultipleUTube(_PipeData):
 
         # Darcy fluid factor
         if kwargs.get('haaland', False):
-            fd = friction_factor_Haaland(self.Re(fluid_data, flow_rate_data, **kwargs), self.r_in, self.epsilon,
-                                         **kwargs)
+            fd = friction_factor_Haaland(
+                self.Re(fluid_data, flow_rate_data, **kwargs), self.r_in, self.epsilon, **kwargs
+            )
         else:
-            fd = friction_factor_darcy_weisbach(self.Re(fluid_data, flow_rate_data, **kwargs), self.r_in, self.epsilon,
-                                                **kwargs)
+            fd = friction_factor_darcy_weisbach(
+                self.Re(fluid_data, flow_rate_data, **kwargs), self.r_in, self.epsilon, **kwargs
+            )
 
-        A = pi * self.r_in ** 2
+        A = pi * self.r_in**2
         V = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / A / self.number_of_pipes
 
         bend = 0
@@ -198,7 +216,7 @@ class MultipleUTube(_PipeData):
             # add 0.2 for the local losses
             # (source: https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html)
             bend = 0.2
-        return ((fd * (borehole_length * 2) / (2 * self.r_in) + bend) * fluid_data.rho(**kwargs) * V ** 2 / 2) / 1000
+        return ((fd * (borehole_length * 2) / (2 * self.r_in) + bend) * fluid_data.rho(**kwargs) * V**2 / 2) / 1000
 
     def draw_borehole_internal(self, r_b: float) -> None:
         """
@@ -254,7 +272,8 @@ class MultipleUTube(_PipeData):
             https://doi.org/10.1016/j.ijheatmasstransfer.2013.04.015
         """
         return calculate_convective_resistance(
-            flow_data, fluid_data, r_in=self.r_in, nb_of_pipes=self.number_of_pipes, epsilon=self.epsilon, **kwargs)
+            flow_data, fluid_data, r_in=self.r_in, nb_of_pipes=self.number_of_pipes, epsilon=self.epsilon, **kwargs
+        )
 
     def calculate_conductive_resistance(self, **kwargs) -> float:
         """
@@ -275,6 +294,7 @@ class MultipleUTube(_PipeData):
         global _WATER
         if _WATER is None:
             from GHEtool import TemperatureDependentFluidData
+
             _WATER = TemperatureDependentFluidData('Water', 100)
         return _WATER
 
@@ -315,9 +335,16 @@ class MultipleUTube(_PipeData):
         R_a = 4 * R_b * R12 / (4 * R_b + R12)
         return R_b, R_a, R_bhw
 
-    def explicit_model_borehole_resistance(self, fluid_data: _FluidData, flow_rate_data: _FlowData, k_s: float,
-                                           borehole: gt.boreholes.Borehole, order: int = 1, R_p: float = None,
-                                           **kwargs) -> float:
+    def explicit_model_borehole_resistance(
+        self,
+        fluid_data: _FluidData,
+        flow_rate_data: _FlowData,
+        k_s: float,
+        borehole: gt.boreholes.Borehole,
+        order: int = 1,
+        R_p: float = None,
+        **kwargs,
+    ) -> float:
         """
         This function calculates the conductive and convective resistances, which are constant.
         For the single U case, the formulas from Claesson & Javed (2018) are taken [#CJ2018]_.
@@ -367,10 +394,13 @@ class MultipleUTube(_PipeData):
             if 'temperature_borehole_wall' not in kwargs:
                 raise ValueError(
                     'You cannot simulate a groundwater-filled borehole without specifying the borehole wall temperature.'
-                    'Please provide the "temperature_borehole_wall" parameter.')
+                    'Please provide the "temperature_borehole_wall" parameter.'
+                )
             if 'power' not in kwargs or 'nb_of_boreholes' not in kwargs or 'temperature' not in kwargs:
-                raise ValueError('You cannot simulate a groundwater-filled borehole without specifying the "power", '
-                                 '"nb_of_boreholes" and "temperature" parameters.')
+                raise ValueError(
+                    'You cannot simulate a groundwater-filled borehole without specifying the "power", '
+                    '"nb_of_boreholes" and "temperature" parameters.'
+                )
 
             water = self._get_water()
             g = 9.81  # m/s²
@@ -382,7 +412,7 @@ class MultipleUTube(_PipeData):
             n_p = 2 * self.number_of_pipes
 
             # hydraulic diameter of the water-filled annulus (Spitler et al., 2016, eq. 19)
-            D_H = 4 * (np.pi * r_b ** 2 - n_p * A_po) / (2 * np.pi * r_b + n_p * P_po)  # m
+            D_H = 4 * (np.pi * r_b**2 - n_p * A_po) / (2 * np.pi * r_b + n_p * P_po)  # m
 
             T_f = np.asarray(kwargs['temperature'], dtype=np.float64)
             T_bhw = np.asarray(kwargs['temperature_borehole_wall'], dtype=np.float64)
@@ -401,11 +431,16 @@ class MultipleUTube(_PipeData):
                 """Natural convection coefficient h = k Nu / D_H with Nu = C Ra*^0.25 (Spitler et al., 2016)."""
                 beta = np.interp(T_film, water._spacing, water._thermal_expansion)  # 1/K
                 k_w = water.k_f(temperature=T_film)
-                Ra = np.abs(g * beta * heat_flux * D_H ** 4 / (
-                        k_w * water.nu(temperature=T_film) * water.alpha(temperature=T_film)))
+                Ra = np.abs(
+                    g
+                    * beta
+                    * heat_flux
+                    * D_H**4
+                    / (k_w * water.nu(temperature=T_film) * water.alpha(temperature=T_film))
+                )
                 # clip at the lower validity limit of the correlation (eq. 27 and 28)
                 Ra = np.maximum(Ra_min, Ra)
-                return k_w * C * Ra ** 0.25 / D_H
+                return k_w * C * Ra**0.25 / D_H
 
             # thermal capacity rate per U-tube, used for the short-circuit correction
             if 'mfr_borehole' in kwargs:
@@ -443,10 +478,13 @@ class MultipleUTube(_PipeData):
             # use solution from (Claesson & Javed, 2018)
             # calculate zeroth order
             R_plus = R_p + 1 / (2 * np.pi * self.k_g) * (
-                    np.log(borehole.r_b ** 2 / (2 * self.r_out * self.D_s)) + sigma * np.log(
-                borehole.r_b ** 4 / (borehole.r_b ** 4 - self.D_s ** 4)))
-            R_min = R_p + 1 / (2 * np.pi * self.k_g) * (np.log(2 * self.D_s / (self.r_out)) + sigma * np.log(
-                (borehole.r_b ** 2 + self.D_s ** 2) / (borehole.r_b ** 2 - self.D_s ** 2)))
+                np.log(borehole.r_b**2 / (2 * self.r_out * self.D_s))
+                + sigma * np.log(borehole.r_b**4 / (borehole.r_b**4 - self.D_s**4))
+            )
+            R_min = R_p + 1 / (2 * np.pi * self.k_g) * (
+                np.log(2 * self.D_s / (self.r_out))
+                + sigma * np.log((borehole.r_b**2 + self.D_s**2) / (borehole.r_b**2 - self.D_s**2))
+            )
             if order == 0:
                 # calculate internal resistance and local borehole resistance
                 R_a = 2 * R_min
@@ -454,14 +492,26 @@ class MultipleUTube(_PipeData):
             elif order == 1:
                 beta = R_p * 2 * np.pi * self.k_g
                 p0 = self.r_out / (2 * self.D_s)
-                p1 = self.r_out * self.D_s / (borehole.r_b ** 2 - self.D_s ** 2)
-                p2 = self.r_out * self.D_s / (borehole.r_b ** 2 + self.D_s ** 2)
+                p1 = self.r_out * self.D_s / (borehole.r_b**2 - self.D_s**2)
+                p2 = self.r_out * self.D_s / (borehole.r_b**2 + self.D_s**2)
                 b1 = (1 - beta) / (1 + beta)
 
-                B1_plus = 1 / (2 * np.pi * self.k_g) * ((b1 * (-p0 + sigma * p1 - sigma * p2) ** 2) / (
-                        1 + b1 * (p0 ** 2 + sigma * (p1 * (p1 + 2 * p0) + p2 * (p2 - 2 * p0)))))
-                B1_min = 1 / (2 * np.pi * self.k_g) * ((b1 * (p0 + sigma * p1 + sigma * p2) ** 2) / (
-                        1 + b1 * ((-1) * p0 ** 2 + sigma * (p1 * (p1 + 2 * p0) + p2 * (p2 - 2 * p0) * (-1)))))
+                B1_plus = (
+                    1
+                    / (2 * np.pi * self.k_g)
+                    * (
+                        (b1 * (-p0 + sigma * p1 - sigma * p2) ** 2)
+                        / (1 + b1 * (p0**2 + sigma * (p1 * (p1 + 2 * p0) + p2 * (p2 - 2 * p0))))
+                    )
+                )
+                B1_min = (
+                    1
+                    / (2 * np.pi * self.k_g)
+                    * (
+                        (b1 * (p0 + sigma * p1 + sigma * p2) ** 2)
+                        / (1 + b1 * ((-1) * p0**2 + sigma * (p1 * (p1 + 2 * p0) + p2 * (p2 - 2 * p0) * (-1))))
+                    )
+                )
 
                 # calculate internal resistance and local borehole resistance
                 R_a = 2 * R_min - 2 * B1_min
@@ -469,55 +519,74 @@ class MultipleUTube(_PipeData):
             elif order == 2:
                 beta = R_p * 2 * np.pi * self.k_g
                 p0 = self.r_out / (2 * self.D_s)
-                p1 = self.r_out * self.D_s / (borehole.r_b ** 2 - self.D_s ** 2)
-                p2 = self.r_out * self.D_s / (borehole.r_b ** 2 + self.D_s ** 2)
+                p1 = self.r_out * self.D_s / (borehole.r_b**2 - self.D_s**2)
+                p2 = self.r_out * self.D_s / (borehole.r_b**2 + self.D_s**2)
                 b1 = (1 - beta) / (1 + beta)
                 b2 = (1 - 2 * beta) / (1 + 2 * beta)
 
-                A12_plus = -2 * p0 ** 3 + 2 * sigma * (p1 ** 2 * (p1 + 2 * p0) - p2 ** 2 * (p2 - 2 * p0))
-                A12_min = +2 * p0 ** 3 + 2 * sigma * (p1 ** 2 * (p1 + 2 * p0) - p2 ** 2 * (p2 - 2 * p0) * (-1))
-                A22_plus = 6 * p0 ** 4 + 2 * sigma * (p1 ** 2 * (3 * p1 ** 3 + 8 * p1 * p0 + 4 * p0 ** 2) + p2 ** 2 * (
-                        3 * p2 ** 2 - 8 * p2 * p0 + 4 * p0 ** 2))
-                A22_min = (-1) * 6 * p0 ** 4 + 2 * sigma * (
-                        p1 ** 2 * (3 * p1 ** 3 + 8 * p1 * p0 + 4 * p0 ** 2) + p2 ** 2 * (
-                        3 * p2 ** 2 - 8 * p2 * p0 + 4 * p0 ** 2) * (-1))
+                A12_plus = -2 * p0**3 + 2 * sigma * (p1**2 * (p1 + 2 * p0) - p2**2 * (p2 - 2 * p0))
+                A12_min = +2 * p0**3 + 2 * sigma * (p1**2 * (p1 + 2 * p0) - p2**2 * (p2 - 2 * p0) * (-1))
+                A22_plus = 6 * p0**4 + 2 * sigma * (
+                    p1**2 * (3 * p1**3 + 8 * p1 * p0 + 4 * p0**2) + p2**2 * (3 * p2**2 - 8 * p2 * p0 + 4 * p0**2)
+                )
+                A22_min = (-1) * 6 * p0**4 + 2 * sigma * (
+                    p1**2 * (3 * p1**3 + 8 * p1 * p0 + 4 * p0**2) + p2**2 * (3 * p2**2 - 8 * p2 * p0 + 4 * p0**2) * (-1)
+                )
                 V1_plus = -p0 + sigma * p1 - sigma * p2
                 V1_min = p0 + sigma * p1 + sigma * p2
-                A11_plus = p0 ** 2 + sigma * (p1 * (p1 + 2 * p0) + p2 * (p2 - 2 * p0))
-                A11_min = -p0 ** 2 - sigma * (p1 * (p1 + 2 * p0) - p2 * (p2 - 2 * p0))
-                V2_plus = p0 ** 2 + sigma * p1 ** 2 + sigma * p2 ** 2
-                V2_min = (-1) * p0 ** 2 + sigma * p1 ** 2 + sigma * p2 ** 2 * (-1)
+                A11_plus = p0**2 + sigma * (p1 * (p1 + 2 * p0) + p2 * (p2 - 2 * p0))
+                A11_min = -(p0**2) - sigma * (p1 * (p1 + 2 * p0) - p2 * (p2 - 2 * p0))
+                V2_plus = p0**2 + sigma * p1**2 + sigma * p2**2
+                V2_min = (-1) * p0**2 + sigma * p1**2 + sigma * p2**2 * (-1)
 
-                B2_plus = 1 / (2 * np.pi * self.k_g) * ((b1 * V1_plus ** 2) * (
-                        2 + b2 * A22_plus) - 2 * b1 * b2 * V1_plus * V2_plus * A12_plus + b2 * V2_plus ** 2 * (
-                                                                1 + b1 * A11_plus)) / (
-                                  (1 + b1 * A11_plus) * (2 + b2 * A22_plus) - b1 * b2 * A12_plus ** 2)
+                B2_plus = (
+                    1
+                    / (2 * np.pi * self.k_g)
+                    * (
+                        (b1 * V1_plus**2) * (2 + b2 * A22_plus)
+                        - 2 * b1 * b2 * V1_plus * V2_plus * A12_plus
+                        + b2 * V2_plus**2 * (1 + b1 * A11_plus)
+                    )
+                    / ((1 + b1 * A11_plus) * (2 + b2 * A22_plus) - b1 * b2 * A12_plus**2)
+                )
 
-                B2_min = 1 / (2 * np.pi * self.k_g) * ((b1 * V1_min ** 2) * (
-                        2 + b2 * A22_min) - 2 * b1 * b2 * V1_min * V2_min * A12_min + b2 * V2_min ** 2 * (
-                                                               1 + b1 * A11_min)) / (
-                                 (1 + b1 * A11_min) * (2 + b2 * A22_min) - b1 * b2 * A12_min ** 2)
+                B2_min = (
+                    1
+                    / (2 * np.pi * self.k_g)
+                    * (
+                        (b1 * V1_min**2) * (2 + b2 * A22_min)
+                        - 2 * b1 * b2 * V1_min * V2_min * A12_min
+                        + b2 * V2_min**2 * (1 + b1 * A11_min)
+                    )
+                    / ((1 + b1 * A11_min) * (2 + b2 * A22_min) - b1 * b2 * A12_min**2)
+                )
 
                 # calculate internal resistance and local borehole resistance
                 R_a = 2 * R_min - 2 * B2_min
                 R_b = R_plus / 2 - B2_plus / 2
             else:
                 raise NotImplementedError(
-                    'Explicit models are only implemented for single U probes are only implemented for orders 0 to 2.')
+                    'Explicit models are only implemented for single U probes are only implemented for orders 0 to 2.'
+                )
         else:
             # use solution from (Claesson & Javed, 2019)
             R_plus = R_p / 2 + 1 / (4 * np.pi * self.k_g) * (
-                    np.log(borehole.r_b ** 4 / (4 * self.r_out * self.D_s ** 3)) + sigma * np.log(
-                borehole.r_b ** 8 / (borehole.r_b ** 8 - self.D_s ** 8)))
+                np.log(borehole.r_b**4 / (4 * self.r_out * self.D_s**3))
+                + sigma * np.log(borehole.r_b**8 / (borehole.r_b**8 - self.D_s**8))
+            )
 
             if self.config == 'diagonal':
                 # FOR DIAGONAL
-                R_min = R_p + 1 / (2 * np.pi * self.k_g) * (np.log(self.D_s / (self.r_out)) + sigma * np.log(
-                    (borehole.r_b ** 4 + self.D_s ** 4) / (borehole.r_b ** 4 - self.D_s ** 4)))
+                R_min = R_p + 1 / (2 * np.pi * self.k_g) * (
+                    np.log(self.D_s / (self.r_out))
+                    + sigma * np.log((borehole.r_b**4 + self.D_s**4) / (borehole.r_b**4 - self.D_s**4))
+                )
             else:
                 # FOR ADJACENT
-                R_min = R_p + 1 / (2 * np.pi * self.k_g) * (np.log(2 * self.D_s / (self.r_out)) + sigma * np.log(
-                    (borehole.r_b ** 2 + self.D_s ** 2) / (borehole.r_b ** 2 - self.D_s ** 2)))
+                R_min = R_p + 1 / (2 * np.pi * self.k_g) * (
+                    np.log(2 * self.D_s / (self.r_out))
+                    + sigma * np.log((borehole.r_b**2 + self.D_s**2) / (borehole.r_b**2 - self.D_s**2))
+                )
 
             if order == 0:
                 # calculate internal resistance and local borehole resistance
@@ -525,35 +594,51 @@ class MultipleUTube(_PipeData):
                 R_b = R_plus / 2
             elif order == 1:
                 beta = R_p * 2 * np.pi * self.k_g
-                ppc = self.r_out ** 2 / (4 * self.D_s ** 2)
-                pc = self.D_s ** 2 / ((borehole.r_b ** 8 - self.D_s ** 8) ** (1 / 4))
-                pb = borehole.r_b ** 2 / ((borehole.r_b ** 8 - self.D_s ** 8) ** (1 / 4))
+                ppc = self.r_out**2 / (4 * self.D_s**2)
+                pc = self.D_s**2 / ((borehole.r_b**8 - self.D_s**8) ** (1 / 4))
+                pb = borehole.r_b**2 / ((borehole.r_b**8 - self.D_s**8) ** (1 / 4))
                 b1 = (1 - beta) / (1 + beta)
 
-                B1_plus = 1 / (4 * np.pi * self.k_g) * (b1 * ppc * (3 - 8 * sigma * pc ** 4) ** 2) / (
-                        1 + b1 * ppc * (5 + 64 * sigma * pc ** 4 * pb ** 4))
+                B1_plus = (
+                    1
+                    / (4 * np.pi * self.k_g)
+                    * (b1 * ppc * (3 - 8 * sigma * pc**4) ** 2)
+                    / (1 + b1 * ppc * (5 + 64 * sigma * pc**4 * pb**4))
+                )
 
                 if self.config == 'diagonal':
                     # FOR DIAGONAL
-                    B1_min = 1 / (2 * np.pi * self.k_g) * (b1 * ppc * (1 + 8 * sigma * pc ** 2 * pb ** 2) ** 2) / (
-                            1 - b1 * ppc * (3 - 32 * sigma * (pc ** 2 * pb ** 6 + pc ** 6 * pb ** 2)))
+                    B1_min = (
+                        1
+                        / (2 * np.pi * self.k_g)
+                        * (b1 * ppc * (1 + 8 * sigma * pc**2 * pb**2) ** 2)
+                        / (1 - b1 * ppc * (3 - 32 * sigma * (pc**2 * pb**6 + pc**6 * pb**2)))
+                    )
                 else:
                     # FOR ADJACENT
                     # calculate internal resistance and local borehole resistance
-                    M11 = 1 + 16 * b1 * sigma * ppc * (3 * pc ** 3 * pb ** 5 + pc ** 7 * pb)
+                    M11 = 1 + 16 * b1 * sigma * ppc * (3 * pc**3 * pb**5 + pc**7 * pb)
                     M21 = b1 * ppc
-                    M12 = -M21
-                    V1 = 1 - 8 * sigma * pc ** 3 * pb
-                    M22 = -1 - 16 * b1 * sigma * ppc * (pc * pb ** 7 + 3 * pc ** 5 * pb ** 3)
-                    V2 = 3 + 8 * sigma * pc * pb ** 3
-                    B1_min = -1 / (2 * pi * self.k_g) * b1 * ppc / 2 * (
-                            V2 ** 2 * M11 - 2 * V1 * V2 * M21 - V1 ** 2 * M22) / (M11 * M22 + M21 ** 2)
+                    M12 = -M21  # noqa: F841
+                    V1 = 1 - 8 * sigma * pc**3 * pb
+                    M22 = -1 - 16 * b1 * sigma * ppc * (pc * pb**7 + 3 * pc**5 * pb**3)
+                    V2 = 3 + 8 * sigma * pc * pb**3
+                    B1_min = (
+                        -1
+                        / (2 * pi * self.k_g)
+                        * b1
+                        * ppc
+                        / 2
+                        * (V2**2 * M11 - 2 * V1 * V2 * M21 - V1**2 * M22)
+                        / (M11 * M22 + M21**2)
+                    )
 
                 R_a = 2 * R_min - 2 * B1_min  # See paper
                 R_b = R_plus / 2 - B1_plus / 2
             else:
                 raise NotImplementedError(
-                    'Explicit models are only implemented for double U probes are only implemented for orders 0 an 1.')
+                    'Explicit models are only implemented for double U probes are only implemented for orders 0 an 1.'
+                )
         if 'mfr_borehole' in kwargs:
             m_dot = kwargs['mfr_borehole']
         else:
@@ -565,12 +650,13 @@ class MultipleUTube(_PipeData):
         return R_b * n * np.cosh(n) / np.sinh(n)
 
     def __export__(self):
-        return {'type': 'U',
-                'nb_of_tubes': self.number_of_pipes,
-                'thickness [mm]': (self.r_out * 1000 - self.r_in * 1000),
-                'diameter [mm]': self.r_out * 2 * 1000,
-                'spacing [mm]': math.sqrt(self.pos[0][0] ** 2 + self.pos[0][1] ** 2) * 1000,
-                'k_g [W/(m·K)]': self.k_g,
-                'k_p [W/(m·K)]': self.k_p,
-                'epsilon [mm]': self.epsilon * 1000
-                }
+        return {
+            'type': 'U',
+            'nb_of_tubes': self.number_of_pipes,
+            'thickness [mm]': (self.r_out * 1000 - self.r_in * 1000),
+            'diameter [mm]': self.r_out * 2 * 1000,
+            'spacing [mm]': math.sqrt(self.pos[0][0] ** 2 + self.pos[0][1] ** 2) * 1000,
+            'k_g [W/(m·K)]': self.k_g,
+            'k_p [W/(m·K)]': self.k_p,
+            'epsilon [mm]': self.epsilon * 1000,
+        }

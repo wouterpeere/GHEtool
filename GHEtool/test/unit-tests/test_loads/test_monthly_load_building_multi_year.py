@@ -10,20 +10,22 @@ baseload_cooling = np.array([500] * 12)  # 500 kWh/month for each month
 peak_heating = np.array([50] * 12)  # 50 kW/month for each month
 peak_cooling = np.array([30] * 12)  # 30 kW/month for each month
 
-results_monthly = ResultsMonthly(np.linspace(0, 120 - 1, 120),
-                                 np.linspace(0, 120 - 1, 120) * 2,
-                                 np.linspace(0, 120 - 1, 120) * 3,
-                                 np.linspace(0, 120 - 1, 120) * 4,
-                                 np.linspace(0, 120 - 1, 120) * 5)
-results_hourly = ResultsHourly(np.linspace(0, 87600 - 1, 87600),
-                               np.linspace(0, 87600 - 1, 87600) * 2)
+results_monthly = ResultsMonthly(
+    np.linspace(0, 120 - 1, 120),
+    np.linspace(0, 120 - 1, 120) * 2,
+    np.linspace(0, 120 - 1, 120) * 3,
+    np.linspace(0, 120 - 1, 120) * 4,
+    np.linspace(0, 120 - 1, 120) * 5,
+)
+results_hourly = ResultsHourly(np.linspace(0, 87600 - 1, 87600), np.linspace(0, 87600 - 1, 87600) * 2)
 
 # Initialize the MonthlyBuildingLoadMultiYear object with test data
 load_data = MonthlyBuildingLoadMultiYear(
     baseload_heating=baseload_heating,
     baseload_cooling=baseload_cooling,
     peak_heating=peak_heating,
-    peak_cooling=peak_cooling)
+    peak_cooling=peak_cooling,
+)
 
 
 def test_checks_multiyear_monthly():
@@ -50,8 +52,9 @@ def test_baseload_heating():
     assert np.allclose(load.baseload_heating, np.linspace(1, 12, 12))
     assert np.allclose(load.baseload_heating / 730, load.monthly_baseload_heating_power)
     assert np.allclose(load.monthly_baseload_heating_power, load.peak_heating)
-    assert np.allclose(load.monthly_baseload_extraction_power_simulation_period,
-                       load.monthly_peak_extraction_simulation_period)
+    assert np.allclose(
+        load.monthly_baseload_extraction_power_simulation_period, load.monthly_peak_extraction_simulation_period
+    )
     with pytest.raises(ValueError):
         load.baseload_heating = np.ones(11)
     assert np.array_equal(load_data.baseload_heating, baseload_heating)
@@ -66,8 +69,9 @@ def test_baseload_cooling():
     assert np.allclose(load.baseload_cooling, np.linspace(1, 12, 12))
     assert np.allclose(load.baseload_cooling / 730, load.monthly_baseload_cooling_power)
     assert np.allclose(load.monthly_baseload_cooling_power, load.peak_cooling)
-    assert np.allclose(load.monthly_baseload_injection_power_simulation_period,
-                       load.monthly_peak_injection_simulation_period)
+    assert np.allclose(
+        load.monthly_baseload_injection_power_simulation_period, load.monthly_peak_injection_simulation_period
+    )
     with pytest.raises(ValueError):
         load.baseload_cooling = np.ones(11)
     assert np.array_equal(load_data.baseload_cooling, baseload_cooling)
@@ -150,7 +154,7 @@ def test_yearly_loads():
         baseload_heating=baseload_heating,
         baseload_cooling=baseload_cooling,
         peak_heating=peak_heating,
-        peak_cooling=peak_cooling
+        peak_cooling=peak_cooling,
     )
 
     assert np.array_equal(load_data.yearly_cooling_load_simulation_period, [6000])
@@ -164,12 +168,14 @@ def test_set_results():
         baseload_heating=np.tile(baseload_heating, 10),
         baseload_cooling=np.tile(baseload_cooling, 10),
         peak_heating=np.tile(peak_heating, 10),
-        peak_cooling=np.tile(peak_cooling, 10))
+        peak_cooling=np.tile(peak_cooling, 10),
+    )
     load9 = MonthlyBuildingLoadMultiYear(
         baseload_heating=np.tile(baseload_heating, 9),
         baseload_cooling=np.tile(baseload_cooling, 9),
         peak_heating=np.tile(peak_heating, 9),
-        peak_cooling=np.tile(peak_cooling, 9))
+        peak_cooling=np.tile(peak_cooling, 9),
+    )
 
     assert load10.results == (0, 17)
     assert load9.results == (0, 17)
@@ -189,13 +195,15 @@ def test_dhw():
         baseload_cooling=np.tile(baseload_cooling, 10),
         peak_heating=np.tile(peak_heating, 10),
         peak_cooling=np.tile(peak_cooling, 10),
-        dhw=np.ones(120))
+        dhw=np.ones(120),
+    )
 
     load = MonthlyBuildingLoadMultiYear(
         baseload_heating=np.tile(baseload_heating, 10),
         baseload_cooling=np.tile(baseload_cooling, 10),
         peak_heating=np.tile(peak_heating, 10),
-        peak_cooling=np.tile(peak_cooling, 10))
+        peak_cooling=np.tile(peak_cooling, 10),
+    )
     load.peak_heating = np.zeros(120)
     load.baseload_heating = np.zeros(120)
 
@@ -242,8 +250,9 @@ def test_dhw():
     assert np.allclose(load.monthly_baseload_dhw_simulation_period, np.tile(np.linspace(1, 12, 12) * 730, 10))
     assert np.allclose(load.monthly_baseload_dhw_power_simulation_period, np.tile(np.linspace(1, 12, 12), 10))
     assert np.allclose(load.monthly_peak_dhw_simulation_period, np.tile(np.linspace(1, 12, 12), 10))
-    assert np.allclose(load.monthly_baseload_extraction_power_simulation_period,
-                       np.tile(np.linspace(1, 12, 12), 10) * 3 / 4)
+    assert np.allclose(
+        load.monthly_baseload_extraction_power_simulation_period, np.tile(np.linspace(1, 12, 12), 10) * 3 / 4
+    )
     assert np.allclose(load.monthly_peak_extraction_simulation_period, np.tile(np.linspace(1, 12, 12), 10) * 3 / 4)
     assert np.allclose(load.yearly_dhw_load_simulation_period, np.full(10, np.sum(np.linspace(1, 12, 12) * 730)))
     assert np.isclose(load.yearly_average_dhw_load, np.sum(np.linspace(1, 12, 12) * 730))
@@ -259,8 +268,9 @@ def test_dhw():
     assert np.allclose(load.monthly_baseload_dhw_simulation_period, np.tile(np.linspace(1, 12, 12) * 730, 10))
     assert np.allclose(load.monthly_baseload_dhw_power_simulation_period, np.tile(np.linspace(1, 12, 12), 10))
     assert np.allclose(load.monthly_peak_dhw_simulation_period, np.tile(np.linspace(1, 12, 12), 10))
-    assert np.allclose(load.monthly_baseload_extraction_power_simulation_period,
-                       np.tile(np.linspace(1, 12, 12), 10) * 3 / 4)
+    assert np.allclose(
+        load.monthly_baseload_extraction_power_simulation_period, np.tile(np.linspace(1, 12, 12), 10) * 3 / 4
+    )
     assert np.allclose(load.monthly_peak_extraction_simulation_period, np.tile(np.linspace(1, 12, 12), 10) * 3 / 4)
     assert np.allclose(load.yearly_dhw_load_simulation_period, np.full(10, np.sum(np.linspace(1, 12, 12) * 730)))
     assert np.isclose(load.yearly_average_dhw_load, np.sum(np.linspace(1, 12, 12) * 730))
@@ -275,7 +285,8 @@ def test_time_array():
         baseload_heating=np.tile(baseload_heating, 10),
         baseload_cooling=np.tile(baseload_cooling, 10),
         peak_heating=np.tile(peak_heating, 10),
-        peak_cooling=np.tile(peak_cooling, 10))
+        peak_cooling=np.tile(peak_cooling, 10),
+    )
     assert np.allclose(load.month_indices, np.tile(np.arange(1, 13), 10))
 
 
@@ -284,10 +295,13 @@ def test_repr_():
         baseload_heating=np.tile(baseload_heating, 10),
         baseload_cooling=np.tile(baseload_cooling, 10),
         peak_heating=np.tile(peak_heating, 10),
-        peak_cooling=np.tile(peak_cooling, 10))
+        peak_cooling=np.tile(peak_cooling, 10),
+    )
 
-    assert {'Efficiency cooling': {'SEER [-]': 20},
-            'Efficiency heating': {'SCOP [-]': 5},
-            'Peak cooling duration [hour]': 6.0,
-            'Peak heating duration [hour]': 6.0,
-            'type': 'Multiyear monthly building load'} == load.__export__()
+    assert {
+        'Efficiency cooling': {'SEER [-]': 20},
+        'Efficiency heating': {'SCOP [-]': 5},
+        'Peak cooling duration [hour]': 6.0,
+        'Peak heating duration [hour]': 6.0,
+        'type': 'Multiyear monthly building load',
+    } == load.__export__()

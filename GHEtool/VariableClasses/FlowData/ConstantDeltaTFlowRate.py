@@ -7,9 +7,15 @@ from typing import Union
 
 
 class ConstantDeltaTFlowRate(_FlowData, BaseClass):
-
-    def __init__(self, *, delta_temp_extraction: float = 4, delta_temp_injection: float = 4, series_factor: int = 1,
-                 min_flow_percentage: float = 10, **kwargs):
+    def __init__(
+        self,
+        *,
+        delta_temp_extraction: float = 4,
+        delta_temp_injection: float = 4,
+        series_factor: int = 1,
+        min_flow_percentage: float = 10,
+        **kwargs,
+    ):
         """
 
         Parameters
@@ -35,8 +41,14 @@ class ConstantDeltaTFlowRate(_FlowData, BaseClass):
         if delta_temp_extraction <= 0 or delta_temp_injection <= 0:
             raise ValueError('The temperature difference should be always greater than 0.')
 
-    def vfr_borehole(self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None,
-                     power: Union[float, np.ndarray] = None, **kwargs) -> Union[float, np.ndarray]:
+    def vfr_borehole(
+        self,
+        fluid_data: _FluidData = None,
+        nb_of_boreholes: int = None,
+        series_factor: int = None,
+        power: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> Union[float, np.ndarray]:
         """
         This function returns the volume flow rate for a single borefield for the entire simulation period.
         Either based on a given mass flow rate, or calculated based on a volume flow rate.
@@ -64,11 +76,20 @@ class ConstantDeltaTFlowRate(_FlowData, BaseClass):
         """
         if nb_of_boreholes is None:
             raise ValueError('The flow rate is given for the entire borefield but no number of boreholes is specified.')
-        return self.vfr_borefield(fluid_data=fluid_data, power=power, **kwargs) / nb_of_boreholes * (
-            series_factor if series_factor is not None else self._series_factor)
+        return (
+            self.vfr_borefield(fluid_data=fluid_data, power=power, **kwargs)
+            / nb_of_boreholes
+            * (series_factor if series_factor is not None else self._series_factor)
+        )
 
-    def mfr_borehole(self, fluid_data: _FluidData = None, nb_of_boreholes: int = None, series_factor: int = None,
-                     power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def mfr_borehole(
+        self,
+        fluid_data: _FluidData = None,
+        nb_of_boreholes: int = None,
+        series_factor: int = None,
+        power: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function returns the mass flow rate for a single borehole. Either based on a given mass flow rate,
         or calculated based on a volume flow rate.
@@ -96,11 +117,15 @@ class ConstantDeltaTFlowRate(_FlowData, BaseClass):
         """
         if nb_of_boreholes is None:
             raise ValueError('The flow rate is given for the entire borefield but no number of boreholes is specified.')
-        return self.mfr_borefield(fluid_data=fluid_data, power=power, **kwargs) / nb_of_boreholes * (
-            series_factor if series_factor is not None else self._series_factor)
+        return (
+            self.mfr_borefield(fluid_data=fluid_data, power=power, **kwargs)
+            / nb_of_boreholes
+            * (series_factor if series_factor is not None else self._series_factor)
+        )
 
-    def vfr_borefield(self, fluid_data: _FluidData = None, power: Union[float, np.ndarray] = None,
-                      **kwargs) -> np.ndarray:
+    def vfr_borefield(
+        self, fluid_data: _FluidData = None, power: Union[float, np.ndarray] = None, **kwargs
+    ) -> np.ndarray:
         """
         This function returns the volume flow rate for a single borefield. Either based on a given mass flow rate,
         or calculated based on a volume flow rate.
@@ -124,8 +149,13 @@ class ConstantDeltaTFlowRate(_FlowData, BaseClass):
         """
         return self.mfr_borefield(fluid_data=fluid_data, power=power, **kwargs) / fluid_data.rho(**kwargs) * 1000
 
-    def mfr_borefield(self, fluid_data: _FluidData = None, power: Union[float, np.ndarray] = None,
-                      min_flow_percentage: float = None, **kwargs) -> np.ndarray:
+    def mfr_borefield(
+        self,
+        fluid_data: _FluidData = None,
+        power: Union[float, np.ndarray] = None,
+        min_flow_percentage: float = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function returns the mass flow rate for the entire borefield. Either based on a given mass flow rate,
         or calculated based on a volume flow rate.
@@ -169,15 +199,18 @@ class ConstantDeltaTFlowRate(_FlowData, BaseClass):
         if not isinstance(other, ConstantDeltaTFlowRate):
             return False
         if (
-                self._delta_temp_cooling != other._delta_temp_cooling or self._delta_temp_heating != other._delta_temp_heating
-                or self._series_factor != other._series_factor):
+            self._delta_temp_cooling != other._delta_temp_cooling
+            or self._delta_temp_heating != other._delta_temp_heating
+            or self._series_factor != other._series_factor
+        ):
             return False
         return True
 
     def __export__(self):
-        return {'type': 'Constant delta T flow rate',
-                'delta T in heating [°C]': self._delta_temp_heating,
-                'delta T in cooling [°C]': self._delta_temp_cooling,
-                'series factor [-]': self._series_factor,
-                'minimum flow percentage [%]': self._min_flow_percentage
-                }
+        return {
+            'type': 'Constant delta T flow rate',
+            'delta T in heating [°C]': self._delta_temp_heating,
+            'delta T in cooling [°C]': self._delta_temp_cooling,
+            'series factor [-]': self._series_factor,
+            'minimum flow percentage [%]': self._min_flow_percentage,
+        }

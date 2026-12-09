@@ -11,6 +11,7 @@ References:
     - Ahmadfard, M., and M. Bernier. 2019. A review of vertical ground heat exchanger sizing tools including an inter-model
 comparison [in eng]. Renewable sustainable energy reviews (OXFORD) 110:247–265.
 """
+
 import os
 import time
 
@@ -39,9 +40,14 @@ def test_1b():
 
     # load the hourly profile
     load = HourlyGeothermalLoad(simulation_period=10)
-    load.load_hourly_profile(os.path.join(os.path.dirname(__file__), 'test1b.csv'), header=True, separator=";",
-                             decimal_seperator=",", col_extraction=1,
-                             col_injection=0)
+    load.load_hourly_profile(
+        os.path.join(os.path.dirname(__file__), 'test1b.csv'),
+        header=True,
+        separator=";",
+        decimal_seperator=",",
+        col_extraction=1,
+        col_injection=0,
+    )
     borefield.load = load
 
     delta_t = max(load.max_peak_extraction, load.max_peak_injection) * 1000 / (fluid_data.cp() * flow_data.mfr())
@@ -104,11 +110,14 @@ def test_1b():
     L4s_stop = time.time()
 
     print(
-        f"The sizing according to L2 has a depth of {depth_L2:.2f}m (using dynamic Rb* of {Rb_L2:.3f}) and {depth_L2s:.2f}m (using constant Rb*)")
+        f"The sizing according to L2 has a depth of {depth_L2:.2f}m (using dynamic Rb* of {Rb_L2:.3f}) and {depth_L2s:.2f}m (using constant Rb*)"
+    )
     print(
-        f"The sizing according to L3 has a depth of {depth_L3:.2f}m (using dynamic Rb* of {Rb_L3:.3f}) and {depth_L3s:.2f}m (using constant Rb*)")
+        f"The sizing according to L3 has a depth of {depth_L3:.2f}m (using dynamic Rb* of {Rb_L3:.3f}) and {depth_L3s:.2f}m (using constant Rb*)"
+    )
     print(
-        f"The sizing according to L4 has a depth of {depth_L4:.2f}m (using dynamic Rb* of {Rb_L4:.3f}) and {depth_L4s:.2f}m (using constant Rb*)")
+        f"The sizing according to L4 has a depth of {depth_L4:.2f}m (using dynamic Rb* of {Rb_L4:.3f}) and {depth_L4s:.2f}m (using constant Rb*)"
+    )
     assert np.isclose(depth_L2, 75.66849470883837)
     assert np.isclose(depth_L3, 75.62114309723825)
     assert np.isclose(depth_L4, 71.49249476759017)

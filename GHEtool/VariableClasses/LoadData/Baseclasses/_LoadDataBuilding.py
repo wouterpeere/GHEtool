@@ -14,11 +14,13 @@ class _LoadDataBuilding(_LoadData, ABC):
     This class contains all the general functionalities for the load classes for the building loads.
     """
 
-    def __init__(self,
-                 efficiency_heating: Union[int, float, COP, SCOP],
-                 efficiency_cooling: Union[int, float, EER, SEER, EERCombined],
-                 efficiency_dhw: Union[int, float, COP, SCOP] = 4,
-                 multiyear: bool = False):
+    def __init__(
+        self,
+        efficiency_heating: Union[int, float, COP, SCOP],
+        efficiency_cooling: Union[int, float, EER, SEER, EERCombined],
+        efficiency_dhw: Union[int, float, COP, SCOP] = 4,
+        multiyear: bool = False,
+    ):
         """
 
         Parameters
@@ -552,12 +554,15 @@ class _LoadDataBuilding(_LoadData, ABC):
             temperature = self.results[1]
         else:
             temperature = self.results.peak_injection
-        return np.minimum(self.monthly_peak_cooling_simulation_period,
-                          self.eer._get_max_power(temperature, month_indices=self.month_indices))
+        return np.minimum(
+            self.monthly_peak_cooling_simulation_period,
+            self.eer._get_max_power(temperature, month_indices=self.month_indices),
+        )
 
     @staticmethod
-    def conversion_factor_secondary_to_primary_heating(cop_value: Union[int, float, np.ndarray]) -> Union[
-        float, np.ndarray]:
+    def conversion_factor_secondary_to_primary_heating(
+        cop_value: Union[int, float, np.ndarray],
+    ) -> Union[float, np.ndarray]:
         """
         This function returns the correction factor to convert a secondary heating load to the primary load
         using the definition of the COP = Qh/W.
@@ -603,7 +608,8 @@ class _LoadDataBuilding(_LoadData, ABC):
         part_load = np.tile(self.monthly_baseload_cooling_power, self.simulation_period)
         return np.multiply(
             self.monthly_baseload_cooling_simulation_period,
-            self.conversion_factor_secondary_to_primary_cooling(self._get_monthly_eer(False, part_load)))
+            self.conversion_factor_secondary_to_primary_cooling(self._get_monthly_eer(False, part_load)),
+        )
 
     @property
     def monthly_baseload_extraction_simulation_period(self) -> np.ndarray:
@@ -618,7 +624,10 @@ class _LoadDataBuilding(_LoadData, ABC):
         """
         if not np.any(self.monthly_baseload_dhw):
             return self._monthly_baseload_extraction_heating_simulation_period
-        return self._monthly_baseload_extraction_heating_simulation_period + self._monthly_baseload_extraction_dhw_simulation_period
+        return (
+            self._monthly_baseload_extraction_heating_simulation_period
+            + self._monthly_baseload_extraction_dhw_simulation_period
+        )
 
     @property
     def _monthly_baseload_extraction_heating_simulation_period(self) -> np.ndarray:
@@ -633,7 +642,8 @@ class _LoadDataBuilding(_LoadData, ABC):
         part_load = np.tile(self.monthly_baseload_heating_power, self.simulation_period)
         return np.multiply(
             self.monthly_baseload_heating_simulation_period,
-            self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop(False, part_load)))
+            self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop(False, part_load)),
+        )
 
     @property
     def _monthly_baseload_extraction_dhw_simulation_period(self) -> np.ndarray:
@@ -648,7 +658,8 @@ class _LoadDataBuilding(_LoadData, ABC):
         part_load_dhw = self.monthly_baseload_dhw_power_simulation_period
         return np.multiply(
             self.monthly_baseload_dhw_simulation_period,
-            self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop_dhw(False, part_load_dhw)))
+            self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop_dhw(False, part_load_dhw)),
+        )
 
     @property
     def monthly_peak_injection_simulation_period(self) -> np.ndarray:
@@ -664,10 +675,12 @@ class _LoadDataBuilding(_LoadData, ABC):
         if self._limit_to_max_heat_pump_power:
             return np.multiply(
                 self._get_max_power_cooling_monthly(),
-                self.conversion_factor_secondary_to_primary_cooling(self._get_monthly_eer(True, part_load)))
+                self.conversion_factor_secondary_to_primary_cooling(self._get_monthly_eer(True, part_load)),
+            )
         return np.multiply(
             self.monthly_peak_cooling_simulation_period,
-            self.conversion_factor_secondary_to_primary_cooling(self._get_monthly_eer(True, part_load)))
+            self.conversion_factor_secondary_to_primary_cooling(self._get_monthly_eer(True, part_load)),
+        )
 
     @property
     def monthly_peak_extraction_simulation_period(self) -> np.ndarray:
@@ -683,7 +696,10 @@ class _LoadDataBuilding(_LoadData, ABC):
         """
         if self.exclude_DHW_from_peak:
             return self._monthly_peak_extraction_heating_simulation_period
-        return self._monthly_peak_extraction_heating_simulation_period + self._monthly_peak_extraction_dhw_simulation_period
+        return (
+            self._monthly_peak_extraction_heating_simulation_period
+            + self._monthly_peak_extraction_dhw_simulation_period
+        )
 
     @property
     def _monthly_peak_extraction_heating_simulation_period(self) -> np.ndarray:
@@ -699,10 +715,12 @@ class _LoadDataBuilding(_LoadData, ABC):
         if self._limit_to_max_heat_pump_power:
             return np.multiply(
                 self._get_max_power_heating_monthly(),
-                self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop(True, part_load)))
+                self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop(True, part_load)),
+            )
         return np.multiply(
             self.monthly_peak_heating_simulation_period,
-            self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop(True, part_load)))
+            self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop(True, part_load)),
+        )
 
     @property
     def _monthly_peak_extraction_dhw_simulation_period(self) -> np.ndarray:
@@ -718,10 +736,12 @@ class _LoadDataBuilding(_LoadData, ABC):
         if self._limit_to_max_heat_pump_power:
             return np.multiply(
                 self._get_max_power_dhw_monthly(),
-                self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop_dhw(True, part_load_dhw)))
+                self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop_dhw(True, part_load_dhw)),
+            )
         return np.multiply(
             self.monthly_peak_dhw_simulation_period,
-            self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop_dhw(True, part_load_dhw)))
+            self.conversion_factor_secondary_to_primary_heating(self._get_monthly_cop_dhw(True, part_load_dhw)),
+        )
 
     @property
     def max_peak_cooling(self) -> float:
@@ -790,8 +810,7 @@ class _LoadDataBuilding(_LoadData, ABC):
         yearly heating : np.ndarray
             yearly heating for the whole simulation period
         """
-        return np.sum(np.reshape(self.monthly_baseload_heating_simulation_period, (self.simulation_period, 12)),
-                      axis=1)
+        return np.sum(np.reshape(self.monthly_baseload_heating_simulation_period, (self.simulation_period, 12)), axis=1)
 
     @property
     def yearly_cooling_load_simulation_period(self) -> np.array:
@@ -803,8 +822,7 @@ class _LoadDataBuilding(_LoadData, ABC):
         yearly cooling : np.ndarray
             yearly cooling for the whole simulation period
         """
-        return np.sum(np.reshape(self.monthly_baseload_cooling_simulation_period, (self.simulation_period, 12)),
-                      axis=1)
+        return np.sum(np.reshape(self.monthly_baseload_cooling_simulation_period, (self.simulation_period, 12)), axis=1)
 
     @property
     def _yearly_heating_load_simulation_period_with_limit(self) -> np.array:
@@ -821,7 +839,8 @@ class _LoadDataBuilding(_LoadData, ABC):
             return self.yearly_heating_load_simulation_period
         return np.sum(
             np.reshape(self._monthly_baseload_heating_simulation_period_with_limit, (self.simulation_period, 12)),
-            axis=1)
+            axis=1,
+        )
 
     @property
     def _yearly_cooling_load_simulation_period_with_limit(self) -> np.array:
@@ -838,7 +857,8 @@ class _LoadDataBuilding(_LoadData, ABC):
             return self.yearly_cooling_load_simulation_period
         return np.sum(
             np.reshape(self._monthly_baseload_cooling_simulation_period_with_limit, (self.simulation_period, 12)),
-            axis=1)
+            axis=1,
+        )
 
     @property
     def yearly_heating_peak_simulation_period(self) -> np.array:
@@ -910,7 +930,7 @@ class _LoadDataBuilding(_LoadData, ABC):
         if isinstance(dhw, (float, int)):
             if not dhw >= 0:
                 raise ValueError(f'Please fill in a positive value for the domestic hot water instead of {dhw}.')
-            self.baseload_dhw = dhw * self.UPM / 8760.
+            self.baseload_dhw = dhw * self.UPM / 8760.0
             return
         self.baseload_dhw = dhw
 
@@ -1032,8 +1052,9 @@ class _LoadDataBuilding(_LoadData, ABC):
         """
         if not self._limit_to_max_heat_pump_power:
             return self.yearly_dhw_load_simulation_period
-        return np.sum(np.reshape(self._monthly_baseload_dhw_simulation_period_with_limit, (self.simulation_period, 12)),
-                      axis=1)
+        return np.sum(
+            np.reshape(self._monthly_baseload_dhw_simulation_period_with_limit, (self.simulation_period, 12)), axis=1
+        )
 
     @property
     def yearly_electricity_consumption(self) -> np.ndarray:
@@ -1045,8 +1066,11 @@ class _LoadDataBuilding(_LoadData, ABC):
         -------
         Yearly electricity consumption : np.ndarray
         """
-        return self.yearly_electricity_consumption_cooling + self.yearly_electricity_consumption_heating + \
-            self.yearly_electricity_consumption_dhw
+        return (
+            self.yearly_electricity_consumption_cooling
+            + self.yearly_electricity_consumption_heating
+            + self.yearly_electricity_consumption_dhw
+        )
 
     @property
     def yearly_electricity_consumption_cooling(self) -> np.ndarray:
@@ -1068,10 +1092,14 @@ class _LoadDataBuilding(_LoadData, ABC):
         -------
         Yearly heating electricity consumption : np.ndarray
         """
-        heating = np.sum(np.reshape(self._monthly_baseload_heating_simulation_period_with_limit,
-                                    (self.simulation_period, 12)), axis=1)
-        extraction = np.sum(np.reshape(self._monthly_baseload_extraction_heating_simulation_period,
-                                       (self.simulation_period, 12)), axis=1)
+        heating = np.sum(
+            np.reshape(self._monthly_baseload_heating_simulation_period_with_limit, (self.simulation_period, 12)),
+            axis=1,
+        )
+        extraction = np.sum(
+            np.reshape(self._monthly_baseload_extraction_heating_simulation_period, (self.simulation_period, 12)),
+            axis=1,
+        )
         return heating - extraction
 
     @property
@@ -1083,10 +1111,12 @@ class _LoadDataBuilding(_LoadData, ABC):
         -------
         Yearly DHW electricity consumption : np.ndarray
         """
-        dhw = np.sum(np.reshape(self._monthly_baseload_dhw_simulation_period_with_limit,
-                                (self.simulation_period, 12)), axis=1)
-        extraction = np.sum(np.reshape(self._monthly_baseload_extraction_dhw_simulation_period,
-                                       (self.simulation_period, 12)), axis=1)
+        dhw = np.sum(
+            np.reshape(self._monthly_baseload_dhw_simulation_period_with_limit, (self.simulation_period, 12)), axis=1
+        )
+        extraction = np.sum(
+            np.reshape(self._monthly_baseload_extraction_dhw_simulation_period, (self.simulation_period, 12)), axis=1
+        )
         return dhw - extraction
 
     @property
@@ -1100,7 +1130,8 @@ class _LoadDataBuilding(_LoadData, ABC):
         """
         # negative sign to get a positive value
         return np.mean(self._yearly_cooling_load_simulation_period_with_limit) / np.mean(
-            self.yearly_electricity_consumption_cooling)
+            self.yearly_electricity_consumption_cooling
+        )
 
     @property
     def SCOP_total(self) -> float:
@@ -1111,9 +1142,10 @@ class _LoadDataBuilding(_LoadData, ABC):
         -------
         SCOP : float
         """
-        return (np.mean(self._yearly_heating_load_simulation_period_with_limit) + np.mean(
-            self._yearly_dhw_load_simulation_period_with_limit)) / \
-            np.mean(self.yearly_electricity_consumption_heating + self.yearly_electricity_consumption_dhw)
+        return (
+            np.mean(self._yearly_heating_load_simulation_period_with_limit)
+            + np.mean(self._yearly_dhw_load_simulation_period_with_limit)
+        ) / np.mean(self.yearly_electricity_consumption_heating + self.yearly_electricity_consumption_dhw)
 
     @property
     def SCOP_heating(self) -> float:
@@ -1125,7 +1157,8 @@ class _LoadDataBuilding(_LoadData, ABC):
         SCOP : float
         """
         return np.mean(self._yearly_heating_load_simulation_period_with_limit) / np.mean(
-            self.yearly_electricity_consumption_heating)
+            self.yearly_electricity_consumption_heating
+        )
 
     @property
     def SCOP_DHW(self) -> float:
@@ -1137,7 +1170,8 @@ class _LoadDataBuilding(_LoadData, ABC):
         SCOP : float
         """
         return np.mean(self._yearly_dhw_load_simulation_period_with_limit) / np.mean(
-            self.yearly_electricity_consumption_dhw)
+            self.yearly_electricity_consumption_dhw
+        )
 
     @property
     def yearly_SEER(self) -> np.ndarray:
@@ -1161,8 +1195,8 @@ class _LoadDataBuilding(_LoadData, ABC):
         SCOP : np.ndarray
         """
         return (
-                self._yearly_heating_load_simulation_period_with_limit + self._yearly_dhw_load_simulation_period_with_limit) / (
-                self.yearly_electricity_consumption_heating + self.yearly_electricity_consumption_dhw)
+            self._yearly_heating_load_simulation_period_with_limit + self._yearly_dhw_load_simulation_period_with_limit
+        ) / (self.yearly_electricity_consumption_heating + self.yearly_electricity_consumption_dhw)
 
     @property
     def yearly_SCOP_heating(self) -> np.ndarray:

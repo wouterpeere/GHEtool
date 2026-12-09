@@ -1,5 +1,4 @@
 import pygfunction as gt
-from math import pi
 
 from GHEtool.utils.calculate_friction_factor import *
 from GHEtool.VariableClasses.PipeData.SingleUTube import SingleUTube
@@ -31,15 +30,18 @@ class Separatus(SingleUTube):
         k_g : float
             Grout thermal conductivity [W/mK]
         """
-        super().__init__(k_g=k_g,
-                         r_in=(35.74 / 2 - 3) * 0.001,
-                         r_out=(35.74 / 2) * 0.001,
-                         k_p=0.44,
-                         D_s=36 / 2 * 0.001)
+        super().__init__(k_g=k_g, r_in=(35.74 / 2 - 3) * 0.001, r_out=(35.74 / 2) * 0.001, k_p=0.44, D_s=36 / 2 * 0.001)
 
-    def explicit_model_borehole_resistance(self, fluid_data: _FluidData, flow_rate_data: _FlowData, k_s: float,
-                                           borehole: gt.boreholes.Borehole, order: int = 1, R_p: float = None,
-                                           **kwargs) -> float:
+    def explicit_model_borehole_resistance(
+        self,
+        fluid_data: _FluidData,
+        flow_rate_data: _FlowData,
+        k_s: float,
+        borehole: gt.boreholes.Borehole,
+        order: int = 1,
+        R_p: float = None,
+        **kwargs,
+    ) -> float:
         """
         This function returns the effective borehole thermal resistance for the Separatus probe based on an explicit
         model (always second order).
@@ -64,8 +66,7 @@ class Separatus(SingleUTube):
 
             R_p = R_p_cond + R_p_conv + 0.03
 
-        return super().explicit_model_borehole_resistance(fluid_data, flow_rate_data, k_s, borehole, 2, R_p,
-                                                          **kwargs)
+        return super().explicit_model_borehole_resistance(fluid_data, flow_rate_data, k_s, borehole, 2, R_p, **kwargs)
 
     def pipe_model(self, k_s: float, borehole: gt.boreholes.Borehole) -> gt.pipes._BasePipe:
         """
@@ -112,8 +113,9 @@ class Separatus(SingleUTube):
         u = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / (705.27 * 1e-6) / 1000
         return fluid_data.rho(**kwargs) * u * 0.02551 / fluid_data.mu(**kwargs)
 
-    def pressure_drop(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                      **kwargs) -> float:
+    def pressure_drop(
+        self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float, **kwargs
+    ) -> float:
         """
         Calculates the pressure drop across the entire borehole.
         This model uses the hydraulic diameter of 25.51 mm.
@@ -135,7 +137,7 @@ class Separatus(SingleUTube):
 
         # Darcy fluid factor
 
-        v = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / (np.pi * 0.02551 ** 2 / 4) / 1000
+        v = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / (np.pi * 0.02551**2 / 4) / 1000
         Re = fluid_data.rho(**kwargs) * v * 0.02551 / fluid_data.mu(**kwargs)
         # Darcy fluid factor
         if kwargs.get('haaland', False):
@@ -148,8 +150,7 @@ class Separatus(SingleUTube):
 
         # add 0.2 for the local losses
         # (source: https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html)
-        return ((fd * (borehole_length * 2) / 0.02551 + 0.2) * fluid_data.rho(**kwargs) * V ** 2 / 2) / 1000
+        return ((fd * (borehole_length * 2) / 0.02551 + 0.2) * fluid_data.rho(**kwargs) * V**2 / 2) / 1000
 
     def __export__(self):
-        return {'type': 'Separatus',
-                'k_g [W/(m·K)]': self.k_g}
+        return {'type': 'Separatus', 'k_g [W/(m·K)]': self.k_g}

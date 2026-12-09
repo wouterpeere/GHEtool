@@ -1,12 +1,12 @@
 import numpy as np
 from GHEtool.VariableClasses.FluidData._FluidData import _FluidData
 from GHEtool.VariableClasses.FlowData._FlowData import _FlowData
-from GHEtool.VariableClasses.PipeData._PipeData import _PipeData
 from typing import Union
 
 
-def friction_factor_Haaland(Re: Union[float, np.ndarray], r_in: float, epsilon: float, **kwargs) -> Union[
-    float, np.ndarray]:
+def friction_factor_Haaland(
+    Re: Union[float, np.ndarray], r_in: float, epsilon: float, **kwargs
+) -> Union[float, np.ndarray]:
     """
     Compute Darcy friction factor for an array of Reynolds numbers.
 
@@ -47,7 +47,7 @@ def friction_factor_Haaland(Re: Union[float, np.ndarray], r_in: float, epsilon: 
     # Relative roughness
     E = epsilon / (r_in * 2)
 
-    f[turbulent] = (1.0 / (-1.8 * np.log10((E / 3.7) ** 1.11 + 6.9 / Re[turbulent])) ** 2)
+    f[turbulent] = 1.0 / (-1.8 * np.log10((E / 3.7) ** 1.11 + 6.9 / Re[turbulent])) ** 2
 
     # Transitional interpolation
     transitional = (~laminar) & (~turbulent)
@@ -57,13 +57,14 @@ def friction_factor_Haaland(Re: Union[float, np.ndarray], r_in: float, epsilon: 
         f_4000 = 1.0 / (-1.8 * np.log10(6.9 / 4000.0)) ** 2
 
         Re_t = Re[transitional]
-        f[transitional] = (f_2300 + (Re_t - 2300.0) * (f_4000 - f_2300) / (4000.0 - 2300.0))
+        f[transitional] = f_2300 + (Re_t - 2300.0) * (f_4000 - f_2300) / (4000.0 - 2300.0)
 
     return f
 
 
-def friction_factor_darcy_weisbach(Re: Union[float, np.ndarray], r_in: float, epsilon: float, tol=1.0e-6, max_iter=100,
-                                   **kwargs) -> Union[float, np.ndarray]:
+def friction_factor_darcy_weisbach(
+    Re: Union[float, np.ndarray], r_in: float, epsilon: float, tol=1.0e-6, max_iter=100, **kwargs
+) -> Union[float, np.ndarray]:
     """
     Vectorized Darcy-Weisbach friction factor for circular pipes.
 
@@ -105,10 +106,8 @@ def friction_factor_darcy_weisbach(Re: Union[float, np.ndarray], r_in: float, ep
         Re_t = Re[turbulent]
 
         for _ in range(max_iter):
-            one_over_sqrt_f = -2.0 * np.log10(
-                E / 3.7 + 2.51 / (Re_t * np.sqrt(f))
-            )
-            f_new = 1.0 / one_over_sqrt_f ** 2
+            one_over_sqrt_f = -2.0 * np.log10(E / 3.7 + 2.51 / (Re_t * np.sqrt(f)))
+            f_new = 1.0 / one_over_sqrt_f**2
 
             if np.all(np.abs((f_new - f) / f) < tol):
                 break
@@ -119,8 +118,9 @@ def friction_factor_darcy_weisbach(Re: Union[float, np.ndarray], r_in: float, ep
     return fDarcy
 
 
-def turbulent_nusselt(fluid: _FluidData, Re: Union[float, np.ndarray], f: Union[float, np.ndarray], **kwargs) -> Union[
-    float, np.ndarray]:
+def turbulent_nusselt(
+    fluid: _FluidData, Re: Union[float, np.ndarray], f: Union[float, np.ndarray], **kwargs
+) -> Union[float, np.ndarray]:
     """
     Turbulent Nusselt number for smooth pipes based on (Gnielinski, 1976) [#Gnielinski]_.
 
@@ -151,8 +151,9 @@ def turbulent_nusselt(fluid: _FluidData, Re: Union[float, np.ndarray], f: Union[
     return np.asarray((f / 8) * (Re - 1000) * pr / (1 + 12.7 * (f / 8) ** 0.5 * (pr ** (2 / 3) - 1)))
 
 
-def calculate_convective_resistance(flow_data: _FlowData, fluid_data: _FluidData, r_in: float, nb_of_pipes: int,
-                                    epsilon: float, **kwargs):
+def calculate_convective_resistance(
+    flow_data: _FlowData, fluid_data: _FluidData, r_in: float, nb_of_pipes: int, epsilon: float, **kwargs
+):
     """
     This function calculates the convective resistance.
     For the laminar flow, a fixed Nusselt number of 3.66 is used, for the turbulent flow, the Gnielinski
@@ -189,8 +190,7 @@ def calculate_convective_resistance(flow_data: _FlowData, fluid_data: _FluidData
     if 'mfr_borehole' in kwargs:
         m_dot = kwargs['mfr_borehole']
     else:
-        m_dot = np.atleast_1d(
-            np.asarray(flow_data.mfr_borehole(**kwargs, fluid_data=fluid_data), dtype=np.float64))
+        m_dot = np.atleast_1d(np.asarray(flow_data.mfr_borehole(**kwargs, fluid_data=fluid_data), dtype=np.float64))
 
     # Reynolds number
     re = 4.0 * m_dot / (fluid_data.mu(**kwargs) * np.pi * r_in * 2) / nb_of_pipes
@@ -224,7 +224,7 @@ def calculate_convective_resistance(flow_data: _FlowData, fluid_data: _FluidData
         nu_high = turbulent_nusselt(fluid_data, high_re, f, array=transitional, **kwargs)
 
         re_t = re[transitional]
-        nu[transitional] = (nu_low + (re_t - low_re) * (nu_high - nu_low) / (high_re - low_re))
+        nu[transitional] = nu_low + (re_t - low_re) * (nu_high - nu_low) / (high_re - low_re)
 
     # Convective resistance
     R_conv = 1.0 / (nu * np.pi * fluid_data.k_f(**kwargs))

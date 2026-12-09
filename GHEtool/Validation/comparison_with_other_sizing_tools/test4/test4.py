@@ -11,6 +11,7 @@ References:
     - Ahmadfard, M., and M. Bernier. 2019. A review of vertical ground heat exchanger sizing tools including an inter-model
 comparison [in eng]. Renewable sustainable energy reviews (OXFORD) 110:247–265.
 """
+
 import os
 import time
 
@@ -39,8 +40,13 @@ def test_4():
 
     # load the hourly profile
     load = HourlyGeothermalLoad(simulation_period=20)
-    load.load_hourly_profile(os.path.join(os.path.dirname(__file__), 'test4.csv'), header=True, separator=",",
-                             col_extraction=1, col_injection=0)
+    load.load_hourly_profile(
+        os.path.join(os.path.dirname(__file__), 'test4.csv'),
+        header=True,
+        separator=",",
+        col_extraction=1,
+        col_injection=0,
+    )
     borefield.load = load
 
     # convert inlet fluid temperature to heap pump constraints to constraints on average fluid temperature
@@ -105,11 +111,14 @@ def test_4():
     L4s_stop = time.time()
 
     print(
-        f"The sizing according to L2 has a depth of {depth_L2:.2f}m (using dynamic Rb* of {Rb_L2:.3f}) and {depth_L2s:.2f}m (using constant Rb*)")
+        f"The sizing according to L2 has a depth of {depth_L2:.2f}m (using dynamic Rb* of {Rb_L2:.3f}) and {depth_L2s:.2f}m (using constant Rb*)"
+    )
     print(
-        f"The sizing according to L3 has a depth of {depth_L3:.2f}m (using dynamic Rb* of {Rb_L3:.3f}) and {depth_L3s:.2f}m (using constant Rb*)")
+        f"The sizing according to L3 has a depth of {depth_L3:.2f}m (using dynamic Rb* of {Rb_L3:.3f}) and {depth_L3s:.2f}m (using constant Rb*)"
+    )
     print(
-        f"The sizing according to L4 has a depth of {depth_L4:.2f}m (using dynamic Rb* of {Rb_L4:.3f}) and {depth_L4s:.2f}m (using constant Rb*)")
+        f"The sizing according to L4 has a depth of {depth_L4:.2f}m (using dynamic Rb* of {Rb_L4:.3f}) and {depth_L4s:.2f}m (using constant Rb*)"
+    )
     print(depth_L2, depth_L3, depth_L4, depth_L2s, depth_L3s, depth_L4s, Rb_L2, Rb_L3, Rb_L4)
 
     assert np.isclose(depth_L2, 124.02709841034792)

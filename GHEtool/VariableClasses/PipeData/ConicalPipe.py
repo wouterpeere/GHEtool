@@ -4,7 +4,6 @@ import math
 
 from math import pi
 
-import scipy
 
 from GHEtool.utils.calculate_friction_factor import *
 from GHEtool.VariableClasses.PipeData.SingleUTube import MultipleUTube
@@ -29,9 +28,19 @@ class ConicalPipe(MultipleUTube):
     More information on this technology and its advantages can be found here: https://www.hakagerodur.ch/de/gerotherm-vario/.
     """
 
-    def __init__(self, k_g: float = None, r_in_start: float = None, r_in_stop: float = None,
-                 begin_conical: float = None, end_conical: float = None, r_out: float = None,
-                 k_p: float = None, D_s: float = None, number_of_pipes: int = None, epsilon: float = 1e-6):
+    def __init__(
+        self,
+        k_g: float = None,
+        r_in_start: float = None,
+        r_in_stop: float = None,
+        begin_conical: float = None,
+        end_conical: float = None,
+        r_out: float = None,
+        k_p: float = None,
+        D_s: float = None,
+        number_of_pipes: int = None,
+        epsilon: float = 1e-6,
+    ):
         """
 
         Parameters
@@ -57,8 +66,9 @@ class ConicalPipe(MultipleUTube):
         epsilon : float
             Pipe roughness [m]
         """
-        super().__init__(k_g=k_g, r_in=r_in_start, r_out=r_out, k_p=k_p, D_s=D_s, number_of_pipes=number_of_pipes,
-                         epsilon=epsilon)
+        super().__init__(
+            k_g=k_g, r_in=r_in_start, r_out=r_out, k_p=k_p, D_s=D_s, number_of_pipes=number_of_pipes, epsilon=epsilon
+        )
 
         self.r_in_start = r_in_start
         self.r_in_stop = r_in_stop
@@ -92,9 +102,11 @@ class ConicalPipe(MultipleUTube):
         """
         if y < self.begin_conical or y > self.end_conical:
             raise ValueError(
-                f'The value of {y} is not within the conical range of {self.begin_conical}m and {self.end_conical}m.')
+                f'The value of {y} is not within the conical range of {self.begin_conical}m and {self.end_conical}m.'
+            )
         r_end = (self.r_in_stop - self.r_in_start) / (self.end_conical - self.begin_conical) * (
-                y - self.begin_conical) + self.r_in_start
+            y - self.begin_conical
+        ) + self.r_in_start
         r_avg = (r_end + self.r_in_start) / 2
         return r_avg, r_end
 
@@ -118,11 +130,13 @@ class ConicalPipe(MultipleUTube):
             When y is not in the conical range.
         """
         r_avg, r_end = self._get_pipe_radius(y)
-        return MultipleUTube(self.k_g, r_avg, self.r_out, self.k_p, self.D_s, self.number_of_pipes, self.epsilon), \
-            MultipleUTube(self.k_g, r_end, self.r_out, self.k_p, self.D_s, self.number_of_pipes, self.epsilon)
+        return MultipleUTube(
+            self.k_g, r_avg, self.r_out, self.k_p, self.D_s, self.number_of_pipes, self.epsilon
+        ), MultipleUTube(self.k_g, r_end, self.r_out, self.k_p, self.D_s, self.number_of_pipes, self.epsilon)
 
-    def calculate_convective_resistance(self, flow_data: _FlowData, fluid_data: _FluidData, borehole_length: float,
-                                        **kwargs):
+    def calculate_convective_resistance(
+        self, flow_data: _FlowData, fluid_data: _FluidData, borehole_length: float, **kwargs
+    ):
         """
         This function calculates the convective resistance for a conical pipe based on the work of (Peere et al., 2025)
         [#Peere2025]_.
@@ -167,9 +181,15 @@ class ConicalPipe(MultipleUTube):
 
             def r_f_func(length, haaland=False):
                 # Film thermal resistance [m.K/W]
-                return calculate_convective_resistance(flow_data, fluid_data, r_in=calc_r_in(length),
-                                                       epsilon=self.epsilon, nb_of_pipes=self.number_of_pipes,
-                                                       haaland=haaland, **kwargs)
+                return calculate_convective_resistance(
+                    flow_data,
+                    fluid_data,
+                    r_in=calc_r_in(length),
+                    epsilon=self.epsilon,
+                    nb_of_pipes=self.number_of_pipes,
+                    haaland=haaland,
+                    **kwargs,
+                )
 
             # Lengths of the three regions
             L1 = max(0.0, min(self.begin_conical, borehole_length))
@@ -200,8 +220,14 @@ class ConicalPipe(MultipleUTube):
             result = (R1 + R2 + R3) / borehole_length
             return result
 
-        R_f_top = calculate_convective_resistance(flow_data, fluid_data, r_in=self.r_in_start, epsilon=self.epsilon,
-                                                  nb_of_pipes=self.number_of_pipes, **kwargs)
+        R_f_top = calculate_convective_resistance(
+            flow_data,
+            fluid_data,
+            r_in=self.r_in_start,
+            epsilon=self.epsilon,
+            nb_of_pipes=self.number_of_pipes,
+            **kwargs,
+        )
 
         if borehole_length <= self.begin_conical:
             return R_f_top
@@ -211,8 +237,13 @@ class ConicalPipe(MultipleUTube):
         if borehole_length <= self.end_conical:
             # work with the cross-section at the borehole length
             R_f_conical_end = calculate_convective_resistance(
-                flow_data, fluid_data, r_in=self._get_pipe_radius(borehole_length)[1], epsilon=self.epsilon,
-                nb_of_pipes=self.number_of_pipes, **kwargs)
+                flow_data,
+                fluid_data,
+                r_in=self._get_pipe_radius(borehole_length)[1],
+                epsilon=self.epsilon,
+                nb_of_pipes=self.number_of_pipes,
+                **kwargs,
+            )
             # average the R_f values for the conical part
             conical_R_f_avg = (R_f_conical_end + R_f_top) / 2
 
@@ -223,20 +254,27 @@ class ConicalPipe(MultipleUTube):
 
         # work with the cross-section at the borehole length
         R_f_conical_end = calculate_convective_resistance(
-            flow_data, fluid_data, r_in=self._get_pipe_radius(self.end_conical)[1], epsilon=self.epsilon,
-            nb_of_pipes=self.number_of_pipes, **kwargs)
+            flow_data,
+            fluid_data,
+            r_in=self._get_pipe_radius(self.end_conical)[1],
+            epsilon=self.epsilon,
+            nb_of_pipes=self.number_of_pipes,
+            **kwargs,
+        )
         # average the R_f values for the conical part
         conical_R_f_avg = (R_f_conical_end + R_f_top) / 2
 
         # calculate R_f for the final pipe
         R_f_end = calculate_convective_resistance(
-            flow_data, fluid_data, r_in=self.r_in_stop, epsilon=self.epsilon,
-            nb_of_pipes=self.number_of_pipes, **kwargs)
+            flow_data, fluid_data, r_in=self.r_in_stop, epsilon=self.epsilon, nb_of_pipes=self.number_of_pipes, **kwargs
+        )
 
         # weigh the R_f for both the first, conical and last part based on the ratio of their lengths
-        return R_f_top * first_fraction + \
-            conical_R_f_avg * conical_fraction + \
-            R_f_end * (1 - first_fraction - conical_fraction)
+        return (
+            R_f_top * first_fraction
+            + conical_R_f_avg * conical_fraction
+            + R_f_end * (1 - first_fraction - conical_fraction)
+        )
 
     def calculate_conductive_resistance(self, borehole_length: float, **kwargs) -> float:
         """
@@ -278,7 +316,8 @@ class ConicalPipe(MultipleUTube):
         if borehole_length <= self.end_conical:
             # work with the cross-section at the borehole length
             conical_part_R_p_end = gt.pipes.conduction_thermal_resistance_circular_pipe(
-                self._get_pipe_radius(borehole_length)[1], self.r_out, self.k_p)
+                self._get_pipe_radius(borehole_length)[1], self.r_out, self.k_p
+            )
 
             # average the R_p values for the conical part
             conical_R_p_avg = (conical_part_R_p_end + R_p_top) / 2
@@ -290,7 +329,8 @@ class ConicalPipe(MultipleUTube):
 
         # work with the cross-section at the borehole length
         conical_part_R_p_end = gt.pipes.conduction_thermal_resistance_circular_pipe(
-            self._get_pipe_radius(self.end_conical)[1], self.r_out, self.k_p)
+            self._get_pipe_radius(self.end_conical)[1], self.r_out, self.k_p
+        )
 
         # average the R_p values for the conical part
         conical_R_p_avg = (conical_part_R_p_end + R_p_top) / 2
@@ -299,12 +339,15 @@ class ConicalPipe(MultipleUTube):
         R_p_end = gt.pipes.conduction_thermal_resistance_circular_pipe(self.r_in_stop, self.r_out, self.k_p)
 
         # weigh the R_f and R_f for both the first, conical and last part based on the ratio of their lengths
-        return R_p_top * first_fraction + \
-            conical_R_p_avg * conical_fraction + \
-            R_p_end * (1 - first_fraction - conical_fraction)
+        return (
+            R_p_top * first_fraction
+            + conical_R_p_avg * conical_fraction
+            + R_p_end * (1 - first_fraction - conical_fraction)
+        )
 
-    def calculate_resistances(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                              **kwargs) -> None:
+    def calculate_resistances(
+        self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float, **kwargs
+    ) -> None:
         """
         This function calculates the resistances for a conical pipe based on the work of (Peere et al., 2025)
         [#Peere2025]_.
@@ -352,19 +395,37 @@ class ConicalPipe(MultipleUTube):
 
         # rate increase in wall thickness of conical part
         a = (self.r_in_start - self.r_in_stop) / (self.end_conical - self.begin_conical)
-        scaling = 1 / borehole_length * 4 * flow_rate_data.mfr_borehole(fluid_data=fluid_data,
-                                                                        **kwargs) / self.number_of_pipes / (
-                          pi * fluid_data.mu(**kwargs))
+        scaling = (
+            1
+            / borehole_length
+            * 4
+            * flow_rate_data.mfr_borehole(fluid_data=fluid_data, **kwargs)
+            / self.number_of_pipes
+            / (pi * fluid_data.mu(**kwargs))
+        )
         if borehole_length <= self.begin_conical:
             return self._top_pipe.Re(fluid_data, flow_rate_data, **kwargs)
         elif self.begin_conical < borehole_length <= self.end_conical:
-            return scaling * (self.begin_conical / (2 * self.r_in_start) - 1 / (2 * a) * (
-                    math.log(self.r_in_start * 2 - 2 * a * (borehole_length - self.begin_conical)) -
-                    math.log(2 * self.r_in_start)))
+            return scaling * (
+                self.begin_conical / (2 * self.r_in_start)
+                - 1
+                / (2 * a)
+                * (
+                    math.log(self.r_in_start * 2 - 2 * a * (borehole_length - self.begin_conical))
+                    - math.log(2 * self.r_in_start)
+                )
+            )
         else:
-            return scaling * (self.begin_conical / (2 * self.r_in_start) - 1 / (2 * a) * (
-                    math.log(self.r_in_start * 2 - 2 * a * (self.end_conical - self.begin_conical)) -
-                    math.log(2 * self.r_in_start)) + (borehole_length - self.end_conical) / (2 * self.r_in_stop))
+            return scaling * (
+                self.begin_conical / (2 * self.r_in_start)
+                - 1
+                / (2 * a)
+                * (
+                    math.log(self.r_in_start * 2 - 2 * a * (self.end_conical - self.begin_conical))
+                    - math.log(2 * self.r_in_start)
+                )
+                + (borehole_length - self.end_conical) / (2 * self.r_in_stop)
+            )
 
     def _pressure_conical(self, fluid_data: _FluidData, flow_rate_data: _FlowData, end, **kwargs) -> float:
         """
@@ -386,37 +447,41 @@ class ConicalPipe(MultipleUTube):
         Pressure drop : float
             Pressure drop [kPa]
         """
-        A = pi * self.r_in_start ** 2
+        A = pi * self.r_in_start**2
         v_begin = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / A / self.number_of_pipes
         f_begin = gt.pipes.fluid_friction_factor_circular_pipe(
             flow_rate_data.mfr_borehole(fluid_data=fluid_data, **kwargs) / self.number_of_pipes,
             self.r_in_start,
             fluid_data.mu(**kwargs),
             fluid_data.rho(**kwargs),
-            self.epsilon)
+            self.epsilon,
+        )
 
         # work with diameter at the borehole length
         _, pipe_end = self._get_pipe_model(end)
-        A = pi * pipe_end.r_in ** 2
+        A = pi * pipe_end.r_in**2
         v_end = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / A / self.number_of_pipes
         f_end = gt.pipes.fluid_friction_factor_circular_pipe(
             flow_rate_data.mfr_borehole(fluid_data=fluid_data, **kwargs) / self.number_of_pipes,
             pipe_end.r_in,
             fluid_data.mu(**kwargs),
             fluid_data.rho(**kwargs),
-            self.epsilon)
+            self.epsilon,
+        )
 
         # take the average of the squares of the velocities
-        v_avg_quadratic = (v_begin ** 2 + v_end ** 2) / 2
+        v_avg_quadratic = (v_begin**2 + v_end**2) / 2
         # take the regular average for the inner radius and friction factor
         f_avg = (f_begin + f_end) / 2
         r_in_avg = (self.r_in_start + pipe_end.r_in) / 2
 
-        return ((f_avg * (end - self.begin_conical) * 2 / (2 * r_in_avg)) * fluid_data.rho(
-            **kwargs) * v_avg_quadratic / 2) / 1000
+        return (
+            (f_avg * (end - self.begin_conical) * 2 / (2 * r_in_avg)) * fluid_data.rho(**kwargs) * v_avg_quadratic / 2
+        ) / 1000
 
-    def pressure_drop(self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float,
-                      **kwargs) -> float:
+    def pressure_drop(
+        self, fluid_data: _FluidData, flow_rate_data: _FlowData, borehole_length: float, **kwargs
+    ) -> float:
         """
         Calculates the pressure drop across the entire borehole.
 
@@ -454,14 +519,14 @@ class ConicalPipe(MultipleUTube):
             haaland = kwargs.get('haaland', False)
 
             def calc_pressure(r_in):
-                A = pi * r_in ** 2
+                A = pi * r_in**2
                 V = vfr / A
                 Re = rho * V * r_in * 2 / mu
                 if haaland:
                     fd = friction_factor_Haaland(Re, r_in, self.epsilon, **kwargs)
                 else:
                     fd = friction_factor_darcy_weisbach(Re, r_in, self.epsilon, **kwargs)
-                return ((fd / (r_in * 2)) * rho * V ** 2 / 2) / 1000
+                return ((fd / (r_in * 2)) * rho * V**2 / 2) / 1000
 
             # same L1 / L2 / L3 split as calculate_convective_resistance
             L1 = max(0.0, min(self.begin_conical, borehole_length))
@@ -478,8 +543,9 @@ class ConicalPipe(MultipleUTube):
             if L2 > 0:
                 z = np.linspace(self.begin_conical, min(self.end_conical, borehole_length), 3)
                 r_in_z = self.r_in_start - a * (z - self.begin_conical)
-                p_z = [calc_pressure(i) for i in
-                       r_in_z]  # only works if calc_pressure's body broadcasts over r_in as an array
+                p_z = [
+                    calc_pressure(i) for i in r_in_z
+                ]  # only works if calc_pressure's body broadcasts over r_in as an array
 
                 result += _simpson_weights(z) @ p_z
 
@@ -490,14 +556,15 @@ class ConicalPipe(MultipleUTube):
             A = pi * calc_r_in(borehole_length) ** 2
             V = vfr / A
             bend = 0.2
-            return result * 2 + bend * V ** 2 * rho / 2 / 1000
+            return result * 2 + bend * V**2 * rho / 2 / 1000
 
         if borehole_length <= self.begin_conical:
             # only the first part
             return self._top_pipe.pressure_drop(fluid_data, flow_rate_data, borehole_length, **kwargs)
 
-        first_part = self._top_pipe.pressure_drop(fluid_data, flow_rate_data, self.begin_conical, include_bend=False,
-                                                  **kwargs)
+        first_part = self._top_pipe.pressure_drop(
+            fluid_data, flow_rate_data, self.begin_conical, include_bend=False, **kwargs
+        )
 
         if self.begin_conical < borehole_length < self.end_conical:
             _, pipe_end = self._get_pipe_model(borehole_length)
@@ -508,20 +575,22 @@ class ConicalPipe(MultipleUTube):
         _, pipe_end = self._get_pipe_model(self.end_conical)
         conical_part = self._pressure_conical(fluid_data, flow_rate_data, self.end_conical, **kwargs)
 
-        last_part = self._end_pipe.pressure_drop(fluid_data, flow_rate_data, borehole_length - self.end_conical,
-                                                 **kwargs)
+        last_part = self._end_pipe.pressure_drop(
+            fluid_data, flow_rate_data, borehole_length - self.end_conical, **kwargs
+        )
         return first_part + conical_part + last_part
 
     def __export__(self):
-        return {'type': 'Conical',
-                'nb_of_tubes': self.number_of_pipes,
-                'start thickness [mm]': (self.r_out * 1000 - self.r_in_start * 1000),
-                'end thickness [mm]': (self.r_out * 1000 - self.r_in_stop * 1000),
-                'begin conical [m]': self.begin_conical,
-                'end conical [m]': self.end_conical,
-                'diameter [mm]': self.r_out * 2 * 1000,
-                'spacing [mm]': math.sqrt(self.pos[0][0] ** 2 + self.pos[0][1] ** 2) * 1000,
-                'k_g [W/(m·K)]': self.k_g,
-                'k_p [W/(m·K)]': self.k_p,
-                'epsilon [mm]': self.epsilon * 1000
-                }
+        return {
+            'type': 'Conical',
+            'nb_of_tubes': self.number_of_pipes,
+            'start thickness [mm]': (self.r_out * 1000 - self.r_in_start * 1000),
+            'end thickness [mm]': (self.r_out * 1000 - self.r_in_stop * 1000),
+            'begin conical [m]': self.begin_conical,
+            'end conical [m]': self.end_conical,
+            'diameter [mm]': self.r_out * 2 * 1000,
+            'spacing [mm]': math.sqrt(self.pos[0][0] ** 2 + self.pos[0][1] ** 2) * 1000,
+            'k_g [W/(m·K)]': self.k_g,
+            'k_p [W/(m·K)]': self.k_p,
+            'epsilon [mm]': self.epsilon * 1000,
+        }

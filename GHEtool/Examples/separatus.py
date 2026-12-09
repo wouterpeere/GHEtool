@@ -10,7 +10,6 @@ performance. These results have to be placed next to an economic evaluation of t
 """
 
 import numpy as np
-import pygfunction as gt
 
 from GHEtool import *
 
@@ -29,7 +28,7 @@ load = MonthlyBuildingLoadAbsolute(
     dhw=2800,
     efficiency_heating=5.03,
     efficiency_cooling=20,
-    efficiency_dhw=3.93
+    efficiency_dhw=3.93,
 )
 
 
@@ -43,8 +42,9 @@ def design_with_single_U():
     """
     pipe_data = SingleUTube(2, 0.013, 0.016, 0.42, 0.035)
 
-    borefield = Borefield(load=load, ground_data=ground_data, fluid_data=fluid_data, flow_data=flow_data,
-                          pipe_data=pipe_data)
+    borefield = Borefield(
+        load=load, ground_data=ground_data, fluid_data=fluid_data, flow_data=flow_data, pipe_data=pipe_data
+    )
     borefield.set_min_fluid_temperature(6)
     borefield.set_max_fluid_temperature(17)
 
@@ -62,8 +62,9 @@ def design_with_double_U():
     """
     pipe_data = DoubleUTube(2, 0.013, 0.016, 0.42, 0.035)
 
-    borefield = Borefield(load=load, ground_data=ground_data, fluid_data=fluid_data, flow_data=flow_data,
-                          pipe_data=pipe_data)
+    borefield = Borefield(
+        load=load, ground_data=ground_data, fluid_data=fluid_data, flow_data=flow_data, pipe_data=pipe_data
+    )
 
     borefield.set_min_fluid_temperature(6)
     borefield.set_max_fluid_temperature(17)
@@ -82,8 +83,9 @@ def design_with_separatus():
     """
     pipe_data = Separatus(2)
 
-    borefield = Borefield(load=load, ground_data=ground_data, fluid_data=fluid_data, flow_data=flow_data,
-                          pipe_data=pipe_data)
+    borefield = Borefield(
+        load=load, ground_data=ground_data, fluid_data=fluid_data, flow_data=flow_data, pipe_data=pipe_data
+    )
 
     borefield.set_min_fluid_temperature(6)
     borefield.set_max_fluid_temperature(17)

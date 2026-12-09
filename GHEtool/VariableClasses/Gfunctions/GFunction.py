@@ -110,24 +110,24 @@ class GFunction:
         self.fifo_list: FIFO = FIFO(8)
 
         # initiate ANN
-        self.normalize_vec = np.array((1 / 20, 1 / 20, 1 / 9, 1 / 9, 1 / 1000, 1 / 100, 1 / 0.4, 1 / (10 ** -6)))
+        self.normalize_vec = np.array((1 / 20, 1 / 20, 1 / 9, 1 / 9, 1 / 1000, 1 / 100, 1 / 0.4, 1 / (10**-6)))
         from GHEtool import FOLDER
+
         self.model_weights: dict[int, list[NDArray[np.float64]]] = {
             i: [
                 pd.read_csv(
-                    FOLDER.joinpath(f"VariableClasses/Gfunctions/ANN_layers/ai_model_shape_{i}_weight_{j}.csv"),
-                    sep=","
+                    FOLDER.joinpath(f"VariableClasses/Gfunctions/ANN_layers/ai_model_shape_{i}_weight_{j}.csv"), sep=","
                 ).to_numpy()
                 for j in range(6)
             ]
             for i in range(5)
         }
         # load short term corrections
-        self._g_store = np.load(FOLDER.joinpath(f"VariableClasses/Gfunctions/short_term_ANN_corrections/g_store.npy"))
-        self._depth = np.load(FOLDER.joinpath(f"VariableClasses/Gfunctions/short_term_ANN_corrections/depth.npy"))
-        self._burials = np.load(FOLDER.joinpath(f"VariableClasses/Gfunctions/short_term_ANN_corrections/burials.npy"))
-        self._alpha = np.load(FOLDER.joinpath(f"VariableClasses/Gfunctions/short_term_ANN_corrections/alpha.npy"))
-        self._radii = np.load(FOLDER.joinpath(f"VariableClasses/Gfunctions/short_term_ANN_corrections/radii.npy"))
+        self._g_store = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/g_store.npy"))
+        self._depth = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/depth.npy"))
+        self._burials = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/burials.npy"))
+        self._alpha = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/alpha.npy"))
+        self._radii = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/radii.npy"))
 
     @property
     def store_previous_values(self) -> bool:
@@ -158,8 +158,15 @@ class GFunction:
         self._store_previous_values = store
         self._store_previous_values_backup = store
 
-    def calculate(self, time_value: Union[list, float, np.ndarray], borefield: gt.borefield.Borefield,
-                  alpha: float, interpolate: bool = None, use_neural_network: bool = False, **kwargs):
+    def calculate(
+        self,
+        time_value: Union[list, float, np.ndarray],
+        borefield: gt.borefield.Borefield,
+        alpha: float,
+        interpolate: bool = None,
+        use_neural_network: bool = False,
+        **kwargs,
+    ):
         """
         This function returns the gvalues either by interpolation or by calculating them.
         It does so by calling the function gvalues which does this calculation.
@@ -186,8 +193,9 @@ class GFunction:
             1D array with all the requested gvalues
         """
 
-        def calculate_with_neural_network(alpha: float, borefield: gt.borefield.Borefield,
-                                          borefield_description: dict) -> np.ndarray:
+        def calculate_with_neural_network(
+            alpha: float, borefield: gt.borefield.Borefield, borefield_description: dict
+        ) -> np.ndarray:
             """
             This function calculates the gfunctions using a trained ANN.
             The first 24 hours are based on interpolation on the training data set, since these values were overshooted
@@ -244,16 +252,17 @@ class GFunction:
             if not (0 <= borefield_description["type"] <= 5):
                 raise ValueError("type outside ANN limits!")
             input_data = np.array([n_x, n_y, b_x, b_y, H, D, r_b, alpha])
-            res = calc_network_using_numpy(input_data, self.model_weights[borefield_description["type"]],
-                                           self.normalize_vec)
+            res = calc_network_using_numpy(
+                input_data, self.model_weights[borefield_description["type"]], self.normalize_vec
+            )
 
             # correct the first 24 hours with general interpolation, since the ANN model overestimates this
             # for the parameter set of the ANN, there is no interference between neighbouring boreholes in the
             # borefield at this short timescale.
             try:
                 short_term_ann_correction = sc.interpolate.interpn(
-                    (self._depth, self._burials, self._alpha, self._radii),
-                    self._g_store, [[H, D, alpha, r_b]])
+                    (self._depth, self._burials, self._alpha, self._radii), self._g_store, [[H, D, alpha, r_b]]
+                )
 
                 res[:12] = short_term_ann_correction[0]
             except:
@@ -261,13 +270,13 @@ class GFunction:
             return res
 
         def gvalues(
-                time_values: np.ndarray,
-                borefield: gt.borefield.Borefield,
-                alpha: float,
-                borehole_length: float,
-                interpolate: bool = None,
-                use_neural_network: bool = False,
-                **kwargs,
+            time_values: np.ndarray,
+            borefield: gt.borefield.Borefield,
+            alpha: float,
+            borehole_length: float,
+            interpolate: bool = None,
+            use_neural_network: bool = False,
+            **kwargs,
         ) -> np.ndarray:
             """
             This function returns the gvalues either by interpolation or by calculating them.
@@ -296,13 +305,14 @@ class GFunction:
 
             # use neural network
             if use_neural_network or self.use_neural_network:
-                if not "borefield_description" in kwargs:
+                if "borefield_description" not in kwargs:
                     raise ValueError(
                         "You can only use the ANN when you have a regular configuration. Please use the "
                         "create_rectangle_borefield or similar methods in the Borefield class."
                     )
-                return np.interp(time_values, GFunction.DEFAULT_TIMESTEPS,
-                                 calculate_with_neural_network(alpha, borefield, **kwargs))
+                return np.interp(
+                    time_values, GFunction.DEFAULT_TIMESTEPS, calculate_with_neural_network(alpha, borefield, **kwargs)
+                )
 
             # check if the value is in the fifo_list
             # if the value is in self.borehole_length_array, there is no problem, since the interpolation will be exact anyway
@@ -310,8 +320,9 @@ class GFunction:
                 # chances are we are stuck in a loop, so calculate the gfunction and do not iterate
 
                 # calculate the g-values for uniform borehole wall temperature
-                gfunc_calculated = gt.gfunction.gFunction(borefield, alpha, time_values, options=self.options,
-                                                          method=self.options["method"]).gFunc
+                gfunc_calculated = gt.gfunction.gFunction(
+                    borefield, alpha, time_values, options=self.options, method=self.options["method"]
+                ).gFunc
 
                 # store the calculated g-values
                 self.set_new_calculated_data(time_values, borehole_length, gfunc_calculated, borefield, alpha)
@@ -331,16 +342,20 @@ class GFunction:
                 self.previous_borehole_length = borehole_length
             # do interpolation
             interpolate = interpolate if interpolate is not None else self.store_previous_values
-            gfunc_interpolated = self.interpolate_gfunctions(time_values, borehole_length, alpha,
-                                                             borefield) if interpolate else np.array([])
+            gfunc_interpolated = (
+                self.interpolate_gfunctions(time_values, borehole_length, alpha, borefield)
+                if interpolate
+                else np.array([])
+            )
 
             # if there are g-values calculated, return them
             if np.any(gfunc_interpolated):
                 return gfunc_interpolated
 
             # calculate the g-values for uniform borehole wall temperature
-            gfunc_calculated = gt.gfunction.gFunction(borefield, alpha, time_values, options=self.options,
-                                                      method=self.options["method"]).gFunc
+            gfunc_calculated = gt.gfunction.gFunction(
+                borefield, alpha, time_values, options=self.options, method=self.options["method"]
+            ).gFunc
             if np.any(gfunc_calculated < 0):
                 warnings.warn("There are negative g-values. This can be caused by a large borehole radius.")
                 if self.use_cyl_correction_when_negative:
@@ -354,8 +369,9 @@ class GFunction:
                     backup = self.options.get("Cylindrical_correction")
 
                     self.options["cylindrical_correction"] = True
-                    gfunc_calculated = gt.gfunction.gFunction(borefield, alpha, time_values, options=self.options,
-                                                              method=self.options["method"]).gFunc
+                    gfunc_calculated = gt.gfunction.gFunction(
+                        borefield, alpha, time_values, options=self.options, method=self.options["method"]
+                    ).gFunc
                     self.options["cylindrical_correction"] = backup
 
             # store the calculated g-values
@@ -379,8 +395,9 @@ class GFunction:
             time_value_new = _time_values(t_max=time_value[-1])
 
             # calculate g-function values
-            gfunc_uniform_T = gvalues(time_value_new, borefield, alpha, borehole_length, interpolate,
-                                      use_neural_network, **kwargs)
+            gfunc_uniform_T = gvalues(
+                time_value_new, borefield, alpha, borehole_length, interpolate, use_neural_network, **kwargs
+            )
 
             # return interpolated values
             return np.interp(time_value, time_value_new, gfunc_uniform_T)
@@ -388,19 +405,26 @@ class GFunction:
         # check if there are double values
         if not isinstance(time_value, (float, int)) and time_value_np.size != np.unique(np.asarray(time_value)).size:
             # calculate g-function values
-            gfunc_uniform_T = gvalues(np.unique(time_value_np), borefield, alpha, borehole_length, interpolate,
-                                      use_neural_network, **kwargs)
+            gfunc_uniform_T = gvalues(
+                np.unique(time_value_np), borefield, alpha, borehole_length, interpolate, use_neural_network, **kwargs
+            )
 
             return np.interp(time_value, np.unique(time_value_np), gfunc_uniform_T)
 
         # calculate g-function values
-        gfunc_uniform_T = gvalues(time_value_np, borefield, alpha, borehole_length, interpolate, use_neural_network,
-                                  **kwargs)
+        gfunc_uniform_T = gvalues(
+            time_value_np, borefield, alpha, borehole_length, interpolate, use_neural_network, **kwargs
+        )
 
         return gfunc_uniform_T
 
-    def interpolate_gfunctions(self, time_value: Union[list, float, np.ndarray], borehole_length: float,
-                               alpha: float, borefield: List[gt.boreholes.Borehole]) -> np.ndarray:
+    def interpolate_gfunctions(
+        self,
+        time_value: Union[list, float, np.ndarray],
+        borehole_length: float,
+        alpha: float,
+        borefield: List[gt.boreholes.Borehole],
+    ) -> np.ndarray:
         """
         This function returns the gvalues by interpolation them. If interpolation is not possible, an emtpy
         array is returned.
@@ -445,8 +469,9 @@ class GFunction:
                 gvalues = interpolate.interpn([self.time_array], self.previous_gfunctions, time_value)
             else:
                 gvalues = interpolate.interpn(
-                    (self.borehole_length_array, self.time_array), self.previous_gfunctions,
-                    np.array([[borehole_length, t] for t in time_value])
+                    (self.borehole_length_array, self.time_array),
+                    self.previous_gfunctions,
+                    np.array([[borehole_length, t] for t in time_value]),
                 )
 
             return gvalues
@@ -517,24 +542,33 @@ class GFunction:
             # the nearest index is the first in the array and the borehole length is smaller than the smallest value in the array
             # but the difference is smaller than the threshold for interpolation
             if (
-                    idx_borehole_length == self.borehole_length_array.size - 1
-                    and borehole_length - val_borehole_length < self.threshold_borehole_length_interpolation * borehole_length
+                idx_borehole_length == self.borehole_length_array.size - 1
+                and borehole_length - val_borehole_length
+                < self.threshold_borehole_length_interpolation * borehole_length
             ):
                 return idx_borehole_length, None
             elif idx_borehole_length != self.borehole_length_array.size - 1:
                 idx_next = idx_borehole_length + 1
-                if self.borehole_length_array[
-                    idx_next] - val_borehole_length < self.threshold_borehole_length_interpolation * borehole_length:
+                if (
+                    self.borehole_length_array[idx_next] - val_borehole_length
+                    < self.threshold_borehole_length_interpolation * borehole_length
+                ):
                     return idx_borehole_length, idx_next
         else:
             # the nearest index is the last in the array and the borehole length is larger than the highest value in the array
             # but the difference is smaller than the threshold for interpolation
-            if idx_borehole_length == 0 and val_borehole_length - borehole_length < self.threshold_borehole_length_interpolation * borehole_length:
+            if (
+                idx_borehole_length == 0
+                and val_borehole_length - borehole_length
+                < self.threshold_borehole_length_interpolation * borehole_length
+            ):
                 return None, idx_borehole_length
             elif idx_borehole_length != 0:
                 idx_prev = idx_borehole_length - 1
-                if val_borehole_length - self.borehole_length_array[
-                    idx_prev] < self.threshold_borehole_length_interpolation * borehole_length:
+                if (
+                    val_borehole_length - self.borehole_length_array[idx_prev]
+                    < self.threshold_borehole_length_interpolation * borehole_length
+                ):
                     return idx_prev, idx_borehole_length
 
         # no correct interpolation indices are found
@@ -613,8 +647,9 @@ class GFunction:
         self.borefield = []
         self.fifo_list.clear()
 
-    def set_new_calculated_data(self, time_values: np.ndarray, borehole_length: float, gvalues: np.ndarray, borefield,
-                                alpha) -> bool:
+    def set_new_calculated_data(
+        self, time_values: np.ndarray, borehole_length: float, gvalues: np.ndarray, borefield, alpha
+    ) -> bool:
         """
         This function stores the newly calculated gvalues if this is needed.
 
@@ -772,8 +807,9 @@ class GFunction:
         return True
 
 
-def calc_network_using_numpy(input_data: NDArray[np.float64], model_weights: list[NDArray[np.float64]],
-                             normalize_vec: NDArray[np.float64]) -> NDArray[np.float64]:
+def calc_network_using_numpy(
+    input_data: NDArray[np.float64], model_weights: list[NDArray[np.float64]], normalize_vec: NDArray[np.float64]
+) -> NDArray[np.float64]:
     input_data = (input_data * normalize_vec).reshape(8, 1)
     res = np.maximum(0, model_weights[0].T.dot(input_data) + model_weights[1])
     res = np.maximum(0, model_weights[2].T.dot(res) + model_weights[3])

@@ -2,15 +2,10 @@
 This document contains the information for the BaseClass.
 This class is used as a super class for different variable classes.
 """
+
 from __future__ import annotations
 
-import warnings
 from typing import List
-
-import numpy as np
-from numpy import ndarray
-from pygfunction.boreholes import Borehole
-from importlib import import_module
 
 
 class BaseClass:
@@ -35,8 +30,9 @@ class BaseClass:
         if hasattr(self, "__slots__"):
             variables: List[str] = list(self.__slots__)
         else:
-            variables: List[str] = [attr for attr in dir(self) if
-                                    not callable(getattr(self, attr)) and not attr.startswith("__")]
+            variables: List[str] = [
+                attr for attr in dir(self) if not callable(getattr(self, attr)) and not attr.startswith("__")
+            ]
 
         temp = [getattr(self, var) is not None for var in variables if var not in self.__class__.__allow_none__]
         if all(temp):
@@ -77,5 +73,7 @@ class UnsolvableOptimalFieldError(Exception):
     """
 
     def __init__(self):
-        super().__init__("No solution can be found with the current restrictions and iterations. Please try "
-                         "increasing the field size, allowed depths and/or the number of try's.")
+        super().__init__(
+            "No solution can be found with the current restrictions and iterations. Please try "
+            "increasing the field size, allowed depths and/or the number of try's."
+        )

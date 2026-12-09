@@ -4,10 +4,9 @@ from GHEtool.VariableClasses.GroundData._GroundData import _GroundData
 class GroundTemperatureGradient(_GroundData):
     __slots__ = _GroundData.__slots__ + ('gradient',)
 
-    def __init__(self, k_s: float = None,
-                 T_g: float = None,
-                 volumetric_heat_capacity: float = 2.4 * 10 ** 6,
-                 gradient: float = 3.0):
+    def __init__(
+        self, k_s: float = None, T_g: float = None, volumetric_heat_capacity: float = 2.4 * 10**6, gradient: float = 3.0
+    ):
         """
 
         Parameters
@@ -50,7 +49,8 @@ class GroundTemperatureGradient(_GroundData):
         if depth == 0:
             return temperature_at_bottom_borehole
         return (temperature_at_bottom_borehole * depth - temperature_at_start_borehole * start_depth) / (
-                depth - start_depth)
+            depth - start_depth
+        )
 
     def calculate_delta_H(self, temperature_diff: float) -> float:
         """
@@ -72,7 +72,7 @@ class GroundTemperatureGradient(_GroundData):
         temp = {
             'type': 'Ground gradient temperature',
             'Ground surface temperature [°C]': self.Tg,
-            'Gradient [K/100m]': self.gradient
+            'Gradient [K/100m]': self.gradient,
         }
         temp.update(super().__export__())
         return temp

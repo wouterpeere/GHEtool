@@ -10,28 +10,41 @@ This file contains all the main functionalities of GHEtool being:
 import numpy as np
 
 # import all the relevant functions
-from GHEtool import Borefield, ConstantFlowRate, ConstantFluidData, DoubleUTube, GroundConstantTemperature, \
-    MonthlyGeothermalLoadAbsolute
+from GHEtool import (
+    Borefield,
+    ConstantFlowRate,
+    ConstantFluidData,
+    DoubleUTube,
+    GroundConstantTemperature,
+    MonthlyGeothermalLoadAbsolute,
+)
 
 
 def main_functionalities():
     # relevant borefield data for the calculations
-    data = GroundConstantTemperature(3,  # conductivity of the soil (W/mK)
-                                     10,  # Ground temperature at infinity (degrees C)
-                                     2.4 * 10 ** 6)  # ground volumetric heat capacity (J/m3K)
+    data = GroundConstantTemperature(
+        3,  # conductivity of the soil (W/mK)
+        10,  # Ground temperature at infinity (degrees C)
+        2.4 * 10**6,
+    )  # ground volumetric heat capacity (J/m3K)
 
     # monthly loading values
-    peak_cooling = np.array([0., 0, 34., 69., 133., 187., 213., 240., 160., 37., 0., 0.])  # Peak cooling in kW
-    peak_heating = np.array([160., 142, 102., 55., 0., 0., 0., 0., 40.4, 85., 119., 136.])  # Peak heating in kW
+    peak_cooling = np.array(
+        [0.0, 0, 34.0, 69.0, 133.0, 187.0, 213.0, 240.0, 160.0, 37.0, 0.0, 0.0]
+    )  # Peak cooling in kW
+    peak_heating = np.array(
+        [160.0, 142, 102.0, 55.0, 0.0, 0.0, 0.0, 0.0, 40.4, 85.0, 119.0, 136.0]
+    )  # Peak heating in kW
 
     # annual heating and cooling load
-    annual_heating_load = 300 * 10 ** 3  # kWh
-    annual_cooling_load = 160 * 10 ** 3  # kWh
+    annual_heating_load = 300 * 10**3  # kWh
+    annual_cooling_load = 160 * 10**3  # kWh
 
     # percentage of annual load per month (15.5% for January ...)
     monthly_load_heating_percentage = np.array(
-        [0.155, 0.148, 0.125, .099, .064, 0., 0., 0., 0.061, 0.087, 0.117, 0.144])
-    monthly_load_cooling_percentage = np.array([0.025, 0.05, 0.05, .05, .075, .1, .2, .2, .1, .075, .05, .025])
+        [0.155, 0.148, 0.125, 0.099, 0.064, 0.0, 0.0, 0.0, 0.061, 0.087, 0.117, 0.144]
+    )
+    monthly_load_cooling_percentage = np.array([0.025, 0.05, 0.05, 0.05, 0.075, 0.1, 0.2, 0.2, 0.1, 0.075, 0.05, 0.025])
 
     # resulting load per month
     monthly_load_heating = annual_heating_load * monthly_load_heating_percentage  # kWh
@@ -57,8 +70,11 @@ def main_functionalities():
     print("The borehole length is: ", length, "m")
 
     # print imbalance
-    print("The borefield imbalance is: ", borefield._borefield_load.imbalance,
-          "kWh/y. (A negative imbalance means the the field is heat extraction dominated so it cools down year after year.)")
+    print(
+        "The borefield imbalance is: ",
+        borefield._borefield_load.imbalance,
+        "kWh/y. (A negative imbalance means the the field is heat extraction dominated so it cools down year after year.)",
+    )
 
     # plot temperature profile for the calculated borehole length
     borefield.print_temperature_profile(legend=True)

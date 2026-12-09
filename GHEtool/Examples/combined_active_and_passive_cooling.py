@@ -20,8 +20,13 @@ pipe_data = DoubleUTube(1, 0.015, 0.02, 0.4, 0.05)
 flow_data = ConstantFlowRate(mfr=0.2)
 
 load = HourlyBuildingLoad(efficiency_heating=5)  # use SCOP of 5 for heating
-load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True,
-                         separator=";", col_cooling=0, col_heating=1)
+load.load_hourly_profile(
+    FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+    header=True,
+    separator=";",
+    col_cooling=0,
+    col_heating=1,
+)
 
 eer_active = EER(np.array([15.943, 6.153]), np.array([5, 30]))  # based on the data of the WRE092 chiller of Galletti
 
@@ -45,15 +50,19 @@ def default_cooling_in_summer():
     borefield.print_temperature_profile(plot_hourly=True)
 
     # get active cooling data
-    active_cooling_array = borefield.load.eer.get_time_series_active_cooling(borefield.results.peak_injection,
-                                                                             load.month_indices)
+    active_cooling_array = borefield.load.eer.get_time_series_active_cooling(
+        borefield.results.peak_injection, load.month_indices
+    )
     active_cooling_energy = load.hourly_cooling_load_simulation_period * active_cooling_array
     passive_cooling_energy = load.hourly_cooling_load_simulation_period * np.invert(active_cooling_array)
-    print(f'{np.sum(active_cooling_energy) / load.simulation_period:.0f}kWh of active cooling on average per year. '
-          f'This is {np.sum(active_cooling_energy) / np.sum(load.hourly_cooling_load_simulation_period) * 100:.2f}% '
-          f'of the building cooling load.')
     print(
-        f'The peak power for active and passive cooling is: {np.max(active_cooling_energy):.2f}kW and {np.max(passive_cooling_energy):.2f}kW respectively.')
+        f'{np.sum(active_cooling_energy) / load.simulation_period:.0f}kWh of active cooling on average per year. '
+        f'This is {np.sum(active_cooling_energy) / np.sum(load.hourly_cooling_load_simulation_period) * 100:.2f}% '
+        f'of the building cooling load.'
+    )
+    print(
+        f'The peak power for active and passive cooling is: {np.max(active_cooling_energy):.2f}kW and {np.max(passive_cooling_energy):.2f}kW respectively.'
+    )
 
     # create graphs
     fig = plt.figure()
@@ -66,9 +75,14 @@ def default_cooling_in_summer():
 
     fig = plt.figure()
     ax = fig.add_subplot(111)
-    ax.plot(np.sum(
-        np.reshape(load.hourly_cooling_load_simulation_period * active_cooling_array, (load.simulation_period, 8760)),
-        axis=1))
+    ax.plot(
+        np.sum(
+            np.reshape(
+                load.hourly_cooling_load_simulation_period * active_cooling_array, (load.simulation_period, 8760)
+            ),
+            axis=1,
+        )
+    )
     fig.suptitle('Active cooling energy')
     ax.set_xlabel('Time [years]')
     ax.set_ylabel('Energy per year [kWh]')
@@ -95,15 +109,19 @@ def active_above_threshold():
     borefield.print_temperature_profile(plot_hourly=True)
 
     # get active cooling data
-    active_cooling_array = borefield.load.eer.get_time_series_active_cooling(borefield.results.peak_injection,
-                                                                             load.month_indices)
+    active_cooling_array = borefield.load.eer.get_time_series_active_cooling(
+        borefield.results.peak_injection, load.month_indices
+    )
     active_cooling_energy = load.hourly_cooling_load_simulation_period * active_cooling_array
     passive_cooling_energy = load.hourly_cooling_load_simulation_period * np.invert(active_cooling_array)
-    print(f'{np.sum(active_cooling_energy) / load.simulation_period:.0f}kWh of active cooling on average per year. '
-          f'This is {np.sum(active_cooling_energy) / np.sum(load.hourly_cooling_load_simulation_period) * 100:.2f}% '
-          f'of the building cooling load.')
     print(
-        f'The peak power for active and passive cooling is {np.max(active_cooling_energy):.2f}kW and {np.max(passive_cooling_energy):.2f}kW respectively.')
+        f'{np.sum(active_cooling_energy) / load.simulation_period:.0f}kWh of active cooling on average per year. '
+        f'This is {np.sum(active_cooling_energy) / np.sum(load.hourly_cooling_load_simulation_period) * 100:.2f}% '
+        f'of the building cooling load.'
+    )
+    print(
+        f'The peak power for active and passive cooling is {np.max(active_cooling_energy):.2f}kW and {np.max(passive_cooling_energy):.2f}kW respectively.'
+    )
 
     # create graphs
     fig = plt.figure()
@@ -116,9 +134,14 @@ def active_above_threshold():
 
     fig = plt.figure()
     ax = fig.add_subplot(111)
-    ax.plot(np.sum(
-        np.reshape(load.hourly_cooling_load_simulation_period * active_cooling_array, (load.simulation_period, 8760)),
-        axis=1))
+    ax.plot(
+        np.sum(
+            np.reshape(
+                load.hourly_cooling_load_simulation_period * active_cooling_array, (load.simulation_period, 8760)
+            ),
+            axis=1,
+        )
+    )
     fig.suptitle('Active cooling energy')
     ax.set_xlabel('Time [years]')
     ax.set_ylabel('Energy per year [kWh]')

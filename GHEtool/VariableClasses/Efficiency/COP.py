@@ -11,14 +11,16 @@ class COP(_Efficiency):
     and part-load (optional) conditions.
     """
 
-    def __init__(self,
-                 data: np.ndarray,
-                 coordinates: np.ndarray,
-                 part_load: bool = False,
-                 secondary: bool = False,
-                 reference_nominal_power: float = None,
-                 nominal_power: float = None,
-                 default_secondary_temperature: Union[float, np.ndarray] = None):
+    def __init__(
+        self,
+        data: np.ndarray,
+        coordinates: np.ndarray,
+        part_load: bool = False,
+        secondary: bool = False,
+        reference_nominal_power: float = None,
+        nominal_power: float = None,
+        default_secondary_temperature: Union[float, np.ndarray] = None,
+    ):
         """
 
         Parameters
@@ -49,13 +51,23 @@ class COP(_Efficiency):
             When the shape of the data does not equal the provided ranges.
 
         """
-        super().__init__(data, coordinates, part_load, secondary, reference_nominal_power, nominal_power,
-                         default_secondary_temperature)
+        super().__init__(
+            data,
+            coordinates,
+            part_load,
+            secondary,
+            reference_nominal_power,
+            nominal_power,
+            default_secondary_temperature,
+        )
 
-    def get_COP(self,
-                primary_temperature: Union[float, np.ndarray],
-                secondary_temperature: Union[float, np.ndarray] = None,
-                power: Union[float, np.ndarray] = None, **kwargs) -> np.ndarray:
+    def get_COP(
+        self,
+        primary_temperature: Union[float, np.ndarray],
+        secondary_temperature: Union[float, np.ndarray] = None,
+        power: Union[float, np.ndarray] = None,
+        **kwargs,
+    ) -> np.ndarray:
         """
         This function calculates the COP. This function uses a linear interpolation and sets the out-of-bound values
         to the nearest value in the dataset. This function does hence not extrapolate.
@@ -81,11 +93,9 @@ class COP(_Efficiency):
         """
         return self._get_efficiency(primary_temperature, secondary_temperature, power, **kwargs)
 
-    def get_SCOP(self,
-                 power: np.ndarray,
-                 primary_temperature: np.ndarray,
-                 secondary_temperature: np.ndarray = None
-                 ) -> float:
+    def get_SCOP(
+        self, power: np.ndarray, primary_temperature: np.ndarray, secondary_temperature: np.ndarray = None
+    ) -> float:
         """
         This function calculates and returns the SCOP.
 
@@ -110,7 +120,8 @@ class COP(_Efficiency):
         """
 
         if len(primary_temperature) != len(power) and (
-                secondary_temperature is None or len(secondary_temperature) == len(power)):
+            secondary_temperature is None or len(secondary_temperature) == len(power)
+        ):
             raise ValueError('The hourly arrays should have equal length!')
 
         cop_array = self.get_COP(primary_temperature, secondary_temperature, power)

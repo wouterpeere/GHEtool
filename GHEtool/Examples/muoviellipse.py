@@ -6,6 +6,7 @@ The correlations for both the convective heat transfer coefficient and the frict
 to calculate respectively the effective borehole thermal resistance and the pressure drop, were created by Niklas Hidman,
 Division of Fluid Dynamics, Department of Mechanical and Maritime Sciences, Chalmers University of Technology, Gothenburg, Sweden.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -31,10 +32,11 @@ def create_graphs():
             borehole_muoviellipse = Borehole(meg, muoviellipse, flow)
 
             list_rb_smooth.append(
-                borehole_turbo_collector.calculate_Rb(100, 0.7, rb / 2, 2, temperature=5,
-                                                      use_explicit_models=True))
+                borehole_turbo_collector.calculate_Rb(100, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+            )
             list_rb_muoviellipse.append(
-                borehole_muoviellipse.calculate_Rb(100, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True))
+                borehole_muoviellipse.calculate_Rb(100, 0.7, rb / 2, 2, temperature=5, use_explicit_models=True)
+            )
 
             list_dp_smooth.append(smooth.pressure_drop(meg, flow, 100 - 0.7, temperature=5))
             list_dp_muoviellipse.append(muoviellipse.pressure_drop(meg, flow, 100 - 0.7, temperature=5))
@@ -52,7 +54,7 @@ def create_graphs():
         plt.plot(flow_rates, list_dp_smooth, label="Smooth (DN45)")
         plt.plot(flow_rates, list_dp_muoviellipse, label="MuoviELLIPSE (DN45)")
 
-        plt.title(f'Pressure drop (MEG 25v/v%)')
+        plt.title('Pressure drop (MEG 25v/v%)')
         plt.ylabel('Pressure drop [kPa]')
         plt.xlabel('Flow rate [l/s]')
         plt.legend()
@@ -77,10 +79,11 @@ def realistic_case():
         borehole_muoviellipse = Borehole(meg, muoviellipse, flow)
 
         list_rb_smooth.append(
-            borehole_smooth.calculate_Rb(100, 0.7, (110e-3) / 2, 2, temperature=5,
-                                         use_explicit_models=True))
+            borehole_smooth.calculate_Rb(100, 0.7, (110e-3) / 2, 2, temperature=5, use_explicit_models=True)
+        )
         list_rb_muoviellipse.append(
-            borehole_muoviellipse.calculate_Rb(100, 0.7, 90e-3 / 2, 2, temperature=5, use_explicit_models=True))
+            borehole_muoviellipse.calculate_Rb(100, 0.7, 90e-3 / 2, 2, temperature=5, use_explicit_models=True)
+        )
 
         list_dp_smooth.append(smooth_pipe.pressure_drop(meg, flow, 100 - 0.7, temperature=5))
         list_dp_muoviellipse.append(muoviellipse.pressure_drop(meg, flow, 100 - 0.7, temperature=5))
@@ -89,7 +92,7 @@ def realistic_case():
     plt.plot(flow_rates, list_rb_smooth, label="Smooth DN45 (d=110mm)")
     plt.plot(flow_rates, list_rb_muoviellipse, label="MuoviELLIPSE DN45 (d=90mm)")
 
-    plt.title(f'Borehole thermal resistance (MEG 25v/v%)')
+    plt.title('Borehole thermal resistance (MEG 25v/v%)')
     plt.ylabel('Effective borehole thermal resistance [mK/W]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()
@@ -98,7 +101,7 @@ def realistic_case():
     plt.plot(flow_rates, list_dp_smooth, label="Smooth DN45 (d=110mm)")
     plt.plot(flow_rates, list_dp_muoviellipse, label="MuoviELLIPSE DN45 (d=90mm)")
 
-    plt.title(f'Pressure drop')
+    plt.title('Pressure drop')
     plt.ylabel('Pressure drop [kPa]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()
@@ -123,10 +126,11 @@ def realistic_case2():
         borehole_muoviellipse = Borehole(mpg, muoviellipse, flow)
 
         list_rb_smooth.append(
-            borehole_turbo_collector.calculate_Rb(100, 0.7, (110e-3) / 2, 2, temperature=5,
-                                                  use_explicit_models=True))
+            borehole_turbo_collector.calculate_Rb(100, 0.7, (110e-3) / 2, 2, temperature=5, use_explicit_models=True)
+        )
         list_rb_muoviellipse.append(
-            borehole_muoviellipse.calculate_Rb(100, 0.7, 110e-3 / 2, 2, temperature=5, use_explicit_models=True))
+            borehole_muoviellipse.calculate_Rb(100, 0.7, 110e-3 / 2, 2, temperature=5, use_explicit_models=True)
+        )
 
         list_dp_smooth.append(smooth.pressure_drop(mpg, flow, 100 - 0.7, temperature=5))
         list_dp_muoviellipse.append(muoviellipse.pressure_drop(mpg, flow, 100 - 0.7, temperature=5))
@@ -135,7 +139,7 @@ def realistic_case2():
     plt.plot(flow_rates, list_rb_smooth, label="Smooth DN45 (d=110mm)")
     plt.plot(flow_rates, list_rb_muoviellipse, label="MuoviELLIPSE DN50 (d=110mm)")
 
-    plt.title(f'Borehole thermal resistance')
+    plt.title('Borehole thermal resistance')
     plt.ylabel('Effective borehole thermal resistance [mK/W]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()
@@ -144,7 +148,7 @@ def realistic_case2():
     plt.plot(flow_rates, list_dp_smooth, label="Smooth DN45 (d=110mm)")
     plt.plot(flow_rates, list_dp_muoviellipse, label="MuoviELLIPSE DN50 (d=110mm)")
 
-    plt.title(f'Pressure drop')
+    plt.title('Pressure drop')
     plt.ylabel('Pressure drop [kPa]')
     plt.xlabel('Flow rate [l/s]')
     plt.legend()

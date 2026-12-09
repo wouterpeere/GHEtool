@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 
-import warnings
 
 from typing import Tuple, TYPE_CHECKING, Union
 
@@ -20,13 +18,16 @@ class HourlyBuildingLoad(_SingleYear, _HourlyDataBuilding):
     This class contains all the information for building load data with an hourly resolution.
     """
 
-    def __init__(self, heating_load: ArrayLike = None,
-                 cooling_load: ArrayLike = None,
-                 simulation_period: int = 20,
-                 efficiency_heating: Union[int, float, COP, SCOP] = 5,
-                 efficiency_cooling: Union[int, float, EER, SEER, EERCombined] = 20,
-                 dhw: Union[float, np.ndarray] = 0,
-                 efficiency_dhw: Union[int, float, COP, SCOP] = 4):
+    def __init__(
+        self,
+        heating_load: ArrayLike = None,
+        cooling_load: ArrayLike = None,
+        simulation_period: int = 20,
+        efficiency_heating: Union[int, float, COP, SCOP] = 5,
+        efficiency_cooling: Union[int, float, EER, SEER, EERCombined] = 20,
+        dhw: Union[float, np.ndarray] = 0,
+        efficiency_dhw: Union[int, float, COP, SCOP] = 4,
+    ):
         """
 
         Parameters
@@ -327,7 +328,7 @@ class HourlyBuildingLoad(_SingleYear, _HourlyDataBuilding):
         """
         if self.start_month == 1:
             return array
-        return np.concatenate((array[self._start_hour:], array[: self._start_hour]))
+        return np.concatenate((array[self._start_hour :], array[: self._start_hour]))
 
     @property
     def month_indices(self) -> np.ndarray:
@@ -381,14 +382,15 @@ class HourlyBuildingLoad(_SingleYear, _HourlyDataBuilding):
         return fig, ax
 
     def __export__(self):
-        temp = {'type': 'Hourly building load',
-                'Efficiency heating': self.cop.__export__(),
-                'Efficiency cooling': self.eer.__export__(),
-                'Peak cooling duration [hour]': self.peak_injection_duration / 3600,
-                'Peak heating duration [hour]': self.peak_extraction_duration / 3600,
-                'Simulation period [year]': self.simulation_period,
-                'First month of simulation [-]': self.start_month
-                }
+        temp = {
+            'type': 'Hourly building load',
+            'Efficiency heating': self.cop.__export__(),
+            'Efficiency cooling': self.eer.__export__(),
+            'Peak cooling duration [hour]': self.peak_injection_duration / 3600,
+            'Peak heating duration [hour]': self.peak_extraction_duration / 3600,
+            'Simulation period [year]': self.simulation_period,
+            'First month of simulation [-]': self.start_month,
+        }
         if self.max_peak_dhw == 0:
             return temp
 

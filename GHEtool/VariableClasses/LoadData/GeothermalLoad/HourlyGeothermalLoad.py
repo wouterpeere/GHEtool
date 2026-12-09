@@ -19,11 +19,14 @@ class HourlyGeothermalLoad(_SingleYear, _HourlyData):
     This class contains all the information for building load data with an hourly resolution.
     """
 
-    def __init__(self, extraction_load: ArrayLike = None,
-                 injection_load: ArrayLike = None,
-                 simulation_period: int = 20,
-                 *args,
-                 **kwargs):
+    def __init__(
+        self,
+        extraction_load: ArrayLike = None,
+        injection_load: ArrayLike = None,
+        simulation_period: int = 20,
+        *args,
+        **kwargs,
+    ):
         """
 
         Parameters
@@ -41,7 +44,8 @@ class HourlyGeothermalLoad(_SingleYear, _HourlyData):
         if len(args) > 0 or len(kwargs) > 0:
             raise DeprecationWarning(
                 'The definition of the HourlyGeothermalLoad class has been changed to injection/extraction terminology instead of cooling/heating terminology. '
-                'Support for DHW is also dropped. You can use the HourlyBuildingLoad class with the same definitions instead.')
+                'Support for DHW is also dropped. You can use the HourlyBuildingLoad class with the same definitions instead.'
+            )
 
         _HourlyData.__init__(self)
         _SingleYear.__init__(self, simulation_period)
@@ -52,8 +56,9 @@ class HourlyGeothermalLoad(_SingleYear, _HourlyData):
         self._hourly_injection_load: np.ndarray = np.zeros(8760)
 
         # set variables
-        self.hourly_extraction_load: np.ndarray = np.zeros(8760) if extraction_load is None else np.array(
-            extraction_load)
+        self.hourly_extraction_load: np.ndarray = (
+            np.zeros(8760) if extraction_load is None else np.array(extraction_load)
+        )
         self.hourly_injection_load: np.ndarray = np.zeros(8760) if injection_load is None else np.array(injection_load)
 
     @property
@@ -197,8 +202,13 @@ class HourlyGeothermalLoad(_SingleYear, _HourlyData):
         return np.tile(self.hourly_extraction_load, self.simulation_period)
 
     def load_hourly_profile(
-            self, file_path: str, header: bool = True, separator: str = ";", decimal_seperator: str = ".",
-            col_extraction: int = 0, col_injection: int = 1
+        self,
+        file_path: str,
+        header: bool = True,
+        separator: str = ";",
+        decimal_seperator: str = ".",
+        col_extraction: int = 0,
+        col_injection: int = 1,
     ) -> None:
         """
         This function loads in an hourly load profile [kW].
@@ -297,7 +307,7 @@ class HourlyGeothermalLoad(_SingleYear, _HourlyData):
         """
         if self.start_month == 1:
             return array
-        return np.concatenate((array[self._start_hour:], array[: self._start_hour]))
+        return np.concatenate((array[self._start_hour :], array[: self._start_hour]))
 
     def plot_load_duration(self, legend: bool = False) -> Tuple[plt.Figure, plt.Axes]:
         """
@@ -340,9 +350,10 @@ class HourlyGeothermalLoad(_SingleYear, _HourlyData):
         return fig, ax
 
     def __export__(self):
-        return {'type': 'Hourly geothermal load',
-                'Peak injection duration [hour]': self.peak_injection_duration / 3600,
-                'Peak extraction duration [hour]': self.peak_extraction_duration / 3600,
-                'Simulation period [year]': self.simulation_period,
-                'First month of simulation [-]': self.start_month
-                }
+        return {
+            'type': 'Hourly geothermal load',
+            'Peak injection duration [hour]': self.peak_injection_duration / 3600,
+            'Peak extraction duration [hour]': self.peak_extraction_duration / 3600,
+            'Simulation period [year]': self.simulation_period,
+            'First month of simulation [-]': self.start_month,
+        }

@@ -1,5 +1,3 @@
-import warnings
-
 import numpy as np
 
 from GHEtool.VariableClasses.Efficiency import *
@@ -17,16 +15,16 @@ class MonthlyBuildingLoadAbsolute(_SingleYear, _LoadDataBuilding):
     """
 
     def __init__(
-            self,
-            baseload_heating: ArrayLike = None,
-            baseload_cooling: ArrayLike = None,
-            peak_heating: ArrayLike = None,
-            peak_cooling: ArrayLike = None,
-            simulation_period: int = 20,
-            efficiency_heating: Union[int, float, COP, SCOP] = 5,
-            efficiency_cooling: Union[int, float, EER, SEER, EERCombined] = 20,
-            dhw: Union[float, np.ndarray] = None,
-            efficiency_dhw: Union[int, float, COP, SCOP] = 4
+        self,
+        baseload_heating: ArrayLike = None,
+        baseload_cooling: ArrayLike = None,
+        peak_heating: ArrayLike = None,
+        peak_cooling: ArrayLike = None,
+        simulation_period: int = 20,
+        efficiency_heating: Union[int, float, COP, SCOP] = 5,
+        efficiency_cooling: Union[int, float, EER, SEER, EERCombined] = 20,
+        dhw: Union[float, np.ndarray] = None,
+        efficiency_dhw: Union[int, float, COP, SCOP] = 4,
     ):
         """
 
@@ -428,7 +426,7 @@ class MonthlyBuildingLoadAbsolute(_SingleYear, _LoadDataBuilding):
         """
         if self.start_month == 1:
             return array
-        return np.concatenate((array[self.start_month - 1:], array[: self.start_month - 1]))
+        return np.concatenate((array[self.start_month - 1 :], array[: self.start_month - 1]))
 
     @property
     def month_indices(self) -> np.ndarray:
@@ -465,18 +463,20 @@ class MonthlyBuildingLoadAbsolute(_SingleYear, _LoadDataBuilding):
         if len(results.Tb) != self.simulation_period * 12:
             raise ValueError(
                 f'The results have a length of {len(results.Tb)} whereas, with a simulation period of {self.simulation_period} years '
-                f'a length of {self.simulation_period * (8760 if self._hourly else 12)} was expected.')
+                f'a length of {self.simulation_period * (8760 if self._hourly else 12)} was expected.'
+            )
 
         self._results = results
 
     def __export__(self):
         temp = {'type': 'Monthly building load', 'load': {}}
         for i in range(12):
-            temp['load'][i + 1] = {'Peak heating [kW]': self.peak_heating[i],
-                                   'Peak cooling [kW]': self.peak_cooling[i],
-                                   'Baseload heating [kWh]': self.baseload_heating[i],
-                                   'Baseload cooling [kWh]': self.baseload_cooling[i]
-                                   }
+            temp['load'][i + 1] = {
+                'Peak heating [kW]': self.peak_heating[i],
+                'Peak cooling [kW]': self.peak_cooling[i],
+                'Baseload heating [kWh]': self.baseload_heating[i],
+                'Baseload cooling [kWh]': self.baseload_cooling[i],
+            }
         temp['Peak cooling duration [hour]'] = self.peak_injection_duration / 3600
         temp['Peak heating duration [hour]'] = self.peak_extraction_duration / 3600
         temp['Simulation period [year]'] = self.simulation_period

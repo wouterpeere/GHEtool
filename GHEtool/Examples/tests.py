@@ -9,8 +9,11 @@ dn40 = SingleUTube(1, 0.0163, 0.02, 0.4, 0.035)
 borehole = Borehole(fluid, dn40, flow)
 print(dn40.calculate_convective_resistance(flow, fluid), dn40.calculate_conductive_resistance(), dn40.Re(fluid, flow))
 dn16 = SingleUTube(1, 0.016 / 2 - 1.5e-3, 0.016 / 2, 0.4, 0.035)
-print(dn16.calculate_convective_resistance(ConstantFlowRate(mfr=0.4 / 10), fluid),
-      dn16.calculate_conductive_resistance(), dn16.Re(fluid, ConstantFlowRate(mfr=0.4 / 10)))
+print(
+    dn16.calculate_convective_resistance(ConstantFlowRate(mfr=0.4 / 10), fluid),
+    dn16.calculate_conductive_resistance(),
+    dn16.Re(fluid, ConstantFlowRate(mfr=0.4 / 10)),
+)
 
 ground_data = GroundFluxTemperature(3, 10)
 fluid_data = ConstantFluidData(0.568, 998, 4180, 1e-3)
@@ -27,8 +30,13 @@ borefield.set_max_fluid_temperature(17)
 borefield.set_min_fluid_temperature(3)
 hourly_load = HourlyGeothermalLoad()
 
-hourly_load.load_hourly_profile(FOLDER.joinpath("test\methods\hourly_data\\auditorium.csv"), header=True, separator=";",
-                                col_injection=0, col_extraction=1)
+hourly_load.load_hourly_profile(
+    FOLDER.joinpath("test\\methods\\hourly_data\\auditorium.csv"),
+    header=True,
+    separator=";",
+    col_injection=0,
+    col_extraction=1,
+)
 borefield.load = hourly_load
 
 borefield.set_max_fluid_temperature(19)

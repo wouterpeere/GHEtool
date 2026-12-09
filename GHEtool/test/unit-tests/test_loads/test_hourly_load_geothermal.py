@@ -16,8 +16,9 @@ def test_load_hourly_data():
     assert np.array_equal(load.hourly_injection_load, load1.hourly_extraction_load)
     assert np.array_equal(load.hourly_extraction_load, load1.hourly_injection_load)
     load2 = HourlyGeothermalLoad()
-    load2.load_hourly_profile(FOLDER.joinpath("test/methods/hourly_data/hourly_profile_without_header.csv"),
-                              header=False)
+    load2.load_hourly_profile(
+        FOLDER.joinpath("test/methods/hourly_data/hourly_profile_without_header.csv"), header=False
+    )
     assert np.array_equal(load.hourly_injection_load, load2.hourly_injection_load)
     assert np.array_equal(load.hourly_extraction_load, load2.hourly_extraction_load)
 
@@ -51,15 +52,34 @@ def test_resample_to_monthly():
     assert np.array_equal(baseload, np.ones(12) * 266085)
     load.all_months_equal = False
     peak, baseload = load.resample_to_monthly(np.tile(np.linspace(0, 729, 730), 12))
-    assert np.array_equal(peak, np.array([729., 685., 729., 729., 729., 729., 729., 729., 729., 729., 729., 729.]))
-    assert np.array_equal(baseload, np.array([266176., 234864., 275780., 259140., 275836., 259100.,
-                                              275892., 276088., 258920., 276144., 258880., 276200.]))
+    assert np.array_equal(
+        peak, np.array([729.0, 685.0, 729.0, 729.0, 729.0, 729.0, 729.0, 729.0, 729.0, 729.0, 729.0, 729.0])
+    )
+    assert np.array_equal(
+        baseload,
+        np.array(
+            [
+                266176.0,
+                234864.0,
+                275780.0,
+                259140.0,
+                275836.0,
+                259100.0,
+                275892.0,
+                276088.0,
+                258920.0,
+                276144.0,
+                258880.0,
+                276200.0,
+            ]
+        ),
+    )
 
 
 def test_yearly_loads():
-    load = HourlyGeothermalLoad(extraction_load=np.linspace(0, 8759, 8760),
-                                injection_load=np.linspace(0, 8759, 8760) * 2,
-                                simulation_period=10)
+    load = HourlyGeothermalLoad(
+        extraction_load=np.linspace(0, 8759, 8760), injection_load=np.linspace(0, 8759, 8760) * 2, simulation_period=10
+    )
     assert np.array_equal(load.yearly_injection_load_simulation_period, [76728840] * 10)
     assert np.array_equal(load.yearly_extraction_load_simulation_period, [38364420] * 10)
     assert np.array_equal(load.yearly_injection_peak_simulation_period, [17518] * 10)
@@ -105,13 +125,17 @@ def test_peak_cooling():
 def test_load_simulation_period():
     load = HourlyGeothermalLoad()
     load.hourly_extraction_load = np.linspace(0, 8759, 8760)
-    assert np.array_equal(load.hourly_extraction_load_simulation_period,
-                          np.tile(np.linspace(0, 8759, 8760), load.simulation_period))
+    assert np.array_equal(
+        load.hourly_extraction_load_simulation_period, np.tile(np.linspace(0, 8759, 8760), load.simulation_period)
+    )
     load.hourly_injection_load = np.linspace(50, 8759, 8760)
-    assert np.array_equal(load.hourly_injection_load_simulation_period,
-                          np.tile(np.linspace(50, 8759, 8760), load.simulation_period))
-    assert np.array_equal(load.hourly_net_resulting_injection_power,
-                          np.tile(-np.linspace(0, 8759, 8760) + np.linspace(50, 8759, 8760), load.simulation_period))
+    assert np.array_equal(
+        load.hourly_injection_load_simulation_period, np.tile(np.linspace(50, 8759, 8760), load.simulation_period)
+    )
+    assert np.array_equal(
+        load.hourly_net_resulting_injection_power,
+        np.tile(-np.linspace(0, 8759, 8760) + np.linspace(50, 8759, 8760), load.simulation_period),
+    )
 
 
 def test_set_hourly_values():
@@ -187,12 +211,12 @@ def test_eq():
 
 
 def test_add():
-    load_1 = HourlyGeothermalLoad(extraction_load=np.arange(0, 8760, 1),
-                                  injection_load=np.full(8760, 2),
-                                  simulation_period=20)
-    load_2 = HourlyGeothermalLoad(injection_load=np.arange(0, 8760, 1) + 1,
-                                  extraction_load=np.full(8760, 3),
-                                  simulation_period=30)
+    load_1 = HourlyGeothermalLoad(
+        extraction_load=np.arange(0, 8760, 1), injection_load=np.full(8760, 2), simulation_period=20
+    )
+    load_2 = HourlyGeothermalLoad(
+        injection_load=np.arange(0, 8760, 1) + 1, extraction_load=np.full(8760, 3), simulation_period=30
+    )
 
     with pytest.raises(TypeError):
         load_1 + 55
@@ -223,42 +247,51 @@ def test_add():
         result = load_1 + load_hourly  # simulation period not equal
 
     assert result.simulation_period == 30
-    assert np.allclose(result._baseload_extraction,
-                       load_1._baseload_extraction +
-                       load_hourly.resample_to_monthly(load_hourly._hourly_extraction_load)[
-                           1])
-    assert np.allclose(result._baseload_injection,
-                       load_1._baseload_injection +
-                       load_hourly.resample_to_monthly(load_hourly._hourly_injection_load)[
-                           1])
-    assert np.allclose(result._peak_extraction,
-                       load_1._peak_extraction + load_hourly.resample_to_monthly(load_hourly._hourly_extraction_load)[
-                           0])
-    assert np.allclose(result._peak_injection,
-                       load_1._peak_injection + load_hourly.resample_to_monthly(load_hourly._hourly_injection_load)[0])
+    assert np.allclose(
+        result._baseload_extraction,
+        load_1._baseload_extraction + load_hourly.resample_to_monthly(load_hourly._hourly_extraction_load)[1],
+    )
+    assert np.allclose(
+        result._baseload_injection,
+        load_1._baseload_injection + load_hourly.resample_to_monthly(load_hourly._hourly_injection_load)[1],
+    )
+    assert np.allclose(
+        result._peak_extraction,
+        load_1._peak_extraction + load_hourly.resample_to_monthly(load_hourly._hourly_extraction_load)[0],
+    )
+    assert np.allclose(
+        result._peak_injection,
+        load_1._peak_injection + load_hourly.resample_to_monthly(load_hourly._hourly_injection_load)[0],
+    )
 
     # test multiyear
-    load_1 = HourlyGeothermalLoadMultiYear(extraction_load=np.arange(0, 8760 * 2, 1),
-                                           injection_load=np.full(8760 * 2, 2))
-    load_2 = HourlyGeothermalLoad(np.arange(0, 8760, 1),
-                                  np.arange(0, 8760, 1) + 1)
+    load_1 = HourlyGeothermalLoadMultiYear(
+        extraction_load=np.arange(0, 8760 * 2, 1), injection_load=np.full(8760 * 2, 2)
+    )
+    load_2 = HourlyGeothermalLoad(np.arange(0, 8760, 1), np.arange(0, 8760, 1) + 1)
 
     with pytest.warns():
         result = load_1 + load_2
 
-    assert np.allclose(result._hourly_extraction_load,
-                       load_1._hourly_extraction_load + np.tile(load_2.hourly_extraction_load,
-                                                                load_1.simulation_period))
-    assert np.allclose(result._hourly_injection_load,
-                       load_1._hourly_injection_load + np.tile(load_2.hourly_injection_load, load_1.simulation_period))
+    assert np.allclose(
+        result._hourly_extraction_load,
+        load_1._hourly_extraction_load + np.tile(load_2.hourly_extraction_load, load_1.simulation_period),
+    )
+    assert np.allclose(
+        result._hourly_injection_load,
+        load_1._hourly_injection_load + np.tile(load_2.hourly_injection_load, load_1.simulation_period),
+    )
     assert np.allclose(result.hourly_extraction_load, load_1.hourly_extraction_load + load_2.hourly_extraction_load)
     assert np.allclose(result.hourly_injection_load, load_1.hourly_injection_load + load_2.hourly_injection_load)
 
-    assert np.allclose(result._hourly_extraction_load,
-                       load_1._hourly_extraction_load + np.tile(load_2._hourly_extraction_load,
-                                                                load_1.simulation_period))
-    assert np.allclose(result._hourly_injection_load,
-                       load_1._hourly_injection_load + np.tile(load_2._hourly_injection_load, load_1.simulation_period))
+    assert np.allclose(
+        result._hourly_extraction_load,
+        load_1._hourly_extraction_load + np.tile(load_2._hourly_extraction_load, load_1.simulation_period),
+    )
+    assert np.allclose(
+        result._hourly_injection_load,
+        load_1._hourly_injection_load + np.tile(load_2._hourly_injection_load, load_1.simulation_period),
+    )
 
 
 def test_depreciation_warning():
@@ -270,6 +303,10 @@ def test_repr_():
     load = HourlyGeothermalLoad()
     load.load_hourly_profile(FOLDER.joinpath("Examples/hourly_profile.csv"))
 
-    assert {'type': 'Hourly geothermal load', 'Peak injection duration [hour]': 6.0,
-            'Peak extraction duration [hour]': 6.0, 'Simulation period [year]': 20,
-            'First month of simulation [-]': 1} == load.__export__()
+    assert {
+        'type': 'Hourly geothermal load',
+        'Peak injection duration [hour]': 6.0,
+        'Peak extraction duration [hour]': 6.0,
+        'Simulation period [year]': 20,
+        'First month of simulation [-]': 1,
+    } == load.__export__()

@@ -14,13 +14,13 @@ class MonthlyGeothermalLoadMultiYear(_LoadData):
     """
 
     def __init__(
-            self,
-            baseload_extraction: ArrayLike = None,
-            baseload_injection: ArrayLike = None,
-            peak_extraction: ArrayLike = None,
-            peak_injection: ArrayLike = None,
-            *args,
-            **kwargs
+        self,
+        baseload_extraction: ArrayLike = None,
+        baseload_injection: ArrayLike = None,
+        peak_extraction: ArrayLike = None,
+        peak_injection: ArrayLike = None,
+        *args,
+        **kwargs,
     ):
         """
 
@@ -39,7 +39,8 @@ class MonthlyGeothermalLoadMultiYear(_LoadData):
         if len(args) > 0 or len(kwargs) > 0:
             raise DeprecationWarning(
                 'The definition of the HourlyGeothermalLoad class has been changed to injection/extraction terminology instead of cooling/heating terminology. '
-                'Support for DHW is also dropped. You can use the HourlyBuildingLoad class with the same definitions instead.')
+                'Support for DHW is also dropped. You can use the HourlyBuildingLoad class with the same definitions instead.'
+            )
 
         super().__init__()
         self._multiyear = True
@@ -253,7 +254,8 @@ class MonthlyGeothermalLoadMultiYear(_LoadData):
         raise ValueError
 
     def __export__(self):
-        return {'type': 'Multiyear monthly geothermal load',
-                'Peak injection duration [hour]': self.peak_injection_duration / 3600,
-                'Peak extraction duration [hour]': self.peak_extraction_duration / 3600
-                }
+        return {
+            'type': 'Multiyear monthly geothermal load',
+            'Peak injection duration [hour]': self.peak_injection_duration / 3600,
+            'Peak extraction duration [hour]': self.peak_extraction_duration / 3600,
+        }
