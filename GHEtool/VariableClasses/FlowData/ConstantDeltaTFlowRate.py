@@ -202,6 +202,7 @@ class ConstantDeltaTFlowRate(_FlowData, BaseClass):
             self._delta_temp_cooling != other._delta_temp_cooling
             or self._delta_temp_heating != other._delta_temp_heating
             or self._series_factor != other._series_factor
+            or self._min_flow_percentage != other._min_flow_percentage
         ):
             return False
         return True

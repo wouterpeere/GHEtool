@@ -814,20 +814,10 @@ class GFunction:
         if len(borefield) != len(self.borefield):
             return False
 
-        # compare the coordinate arrays of pygfunction borefields instead of every borehole object
-        if isinstance(borefield, gt.borefield.Borefield) and isinstance(self.borefield, gt.borefield.Borefield):
-            for key in ("D", "r_b", "x", "y", "tilt", "orientation"):
-                if not np.array_equal(getattr(borefield, key), getattr(self.borefield, key)):
-                    return False
-            return True
-
-        keys = set(borefield[0].__dict__.keys())
-        keys.remove("H")
-
-        for idx, _ in enumerate(borefield):
-            for key in keys:
-                if getattr(borefield[idx], key) != getattr(self.borefield[idx], key):
-                    return False
+        # compare the coordinate arrays of the borefields instead of every borehole object
+        for key in ("D", "r_b", "x", "y", "tilt", "orientation"):
+            if not np.array_equal(getattr(borefield, key), getattr(self.borefield, key)):
+                return False
 
         return True
 
