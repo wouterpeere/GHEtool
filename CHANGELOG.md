@@ -21,7 +21,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - The ANN g-function weights are only loaded when the neural network is used, and then only once per process.
     - Faster comparison of borefields in GFunction._check_borefield.
     - The default segment ratios are calculated once per number of segments.
-    - The FFT of the load is reused between the iterations of a sizing.
     - Numpy's max and min are used for the hourly temperature arrays in the borehole resistance calculation.
 
 ### Fixed

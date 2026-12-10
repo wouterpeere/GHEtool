@@ -1,7 +1,7 @@
 """
 Tests for the speed-ups that must give the same results as before:
-the batched Gauss-Legendre FLS integration in Cylindrical_correction.py, the cached ANN data in GFunction,
-the vectorised GFunction._check_borefield and the cached load FFT in Borefield.
+the batched Gauss-Legendre FLS integration in Cylindrical_correction.py, the cached ANN data in GFunction
+and the vectorised GFunction._check_borefield.
 """
 
 import numpy as np
@@ -11,11 +11,9 @@ from pygfunction.heat_transfer import (
     finite_line_source_equivalent_boreholes_vectorized,
     finite_line_source_vectorized,
 )
-from scipy.signal import convolve
 
 import GHEtool.VariableClasses.Cylindrical_correction as cc
 from GHEtool import Borefield, GroundConstantTemperature
-from GHEtool.Borefield import _convolve_load
 from GHEtool.VariableClasses.Gfunctions.CustomGFunction import _time_values
 from GHEtool.VariableClasses.Gfunctions.GFunction import GFunction
 
@@ -115,18 +113,6 @@ def test_check_borefield_vectorised():
     assert not g._check_borefield(gt.borefield.Borefield.rectangle_field(4, 3, 6, 6, 100, 2, 0.075))
     assert not g._check_borefield(gt.borefield.Borefield.rectangle_field(4, 3, 6, 6, 100, 1, 0.07))
     assert not g._check_borefield(gt.borefield.Borefield.rectangle_field(3, 3, 6, 6, 100, 1, 0.075))
-
-
-def test_convolve_load_equals_scipy():
-    rng = np.random.default_rng(2)
-    for n in (240, 175200):
-        load, kernel = rng.normal(size=n), rng.random(n)
-        ref = convolve(load, kernel)
-        assert np.max(np.abs(_convolve_load(load, kernel) - ref)) <= 1e-12 * np.max(np.abs(ref))
-        # second call uses the cached FFT of the load
-        kernel2 = rng.random(n)
-        ref2 = convolve(load, kernel2)
-        assert np.max(np.abs(_convolve_load(load, kernel2) - ref2)) <= 1e-12 * np.max(np.abs(ref2))
 
 
 def test_ann_data_not_loaded_without_ann():
