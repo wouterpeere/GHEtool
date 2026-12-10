@@ -4,6 +4,7 @@ This file contains all the code for the borefield calculations.
 
 from __future__ import annotations
 
+import hashlib
 import math
 import warnings
 from math import pi
@@ -14,6 +15,7 @@ import numpy as np
 import pygfunction as gt
 
 from numpy.typing import ArrayLike
+import scipy.fft
 from scipy.signal import convolve
 
 from GHEtool.VariableClasses import (
@@ -41,6 +43,41 @@ from GHEtool.VariableClasses.FluidData._FluidData import _FluidData
 from GHEtool.VariableClasses.FlowData._FlowData import _FlowData
 from GHEtool.VariableClasses.PipeData._PipeData import _PipeData
 from GHEtool.VariableClasses.FlowData import VariableHourlyFlowRate, VariableHourlyMultiyearFlowRate
+
+# FFT of the last convolved load, which stays the same between the iterations of a sizing
+_load_fft_cache: dict = {}
+
+
+def _convolve_load(load: np.ndarray, g_values: np.ndarray) -> np.ndarray:
+    """
+    This function convolves the load with the g-values. For long arrays, the FFT of the load is kept, so it is not
+    recalculated when the same load is convolved with other g-values (e.g. in the next iteration of a sizing).
+
+    Parameters
+    ----------
+    load : np.ndarray
+        Load array
+    g_values : np.ndarray
+        Array with the g-value differences
+
+    Returns
+    -------
+    np.ndarray
+        Full convolution of the load and the g-values (same as scipy.signal.convolve)
+    """
+    load = np.ascontiguousarray(load, dtype=float)
+    g_values = np.asarray(g_values, dtype=float)
+    if load.ndim != 1 or g_values.ndim != 1 or min(load.size, g_values.size) < 2048:
+        return convolve(load, g_values)
+    length = load.size + g_values.size - 1
+    nfft = scipy.fft.next_fast_len(length, real=True)
+    key = (load.size, nfft, hashlib.blake2b(load.view(np.uint8), digest_size=16).digest())
+    load_fft = _load_fft_cache.get(key)
+    if load_fft is None:
+        load_fft = scipy.fft.rfft(load, nfft)
+        _load_fft_cache.clear()
+        _load_fft_cache[key] = load_fft
+    return scipy.fft.irfft(load_fft * scipy.fft.rfft(g_values, nfft), nfft)[:length]
 
 
 class Borefield(BaseClass):
@@ -2141,7 +2178,7 @@ class Borefield(BaseClass):
                                 self.r_b,
                                 self.ground_data.k_s(depth, self.D),
                                 depth,
-                                temperature=max(temperature),
+                                temperature=np.max(temperature),
                                 nb_of_boreholes=self.number_of_boreholes,
                                 use_explicit_models=self._calculation_setup.use_explicit_multipole,
                                 simulation_period=self.load.simulation_period,
@@ -2155,7 +2192,7 @@ class Borefield(BaseClass):
                                 self.r_b,
                                 self.ground_data.k_s(depth, self.D),
                                 depth,
-                                temperature=min(temperature),
+                                temperature=np.min(temperature),
                                 nb_of_boreholes=self.number_of_boreholes,
                                 use_explicit_models=self._calculation_setup.use_explicit_multipole,
                                 simulation_period=self.load.simulation_period,
@@ -2202,7 +2239,7 @@ class Borefield(BaseClass):
                     )
 
                 # convolution to get the monthly results
-                result_convolution = convolve(
+                result_convolution = _convolve_load(
                     self.load.monthly_average_injection_power_simulation_period * 1000, g_value_differences
                 )[: 12 * self.simulation_period]
 
@@ -2347,7 +2384,7 @@ class Borefield(BaseClass):
                     # convolution to get the hourly results
                     result_convolution = np.zeros_like(hourly_load, dtype=float)
 
-                    result_convolution[: max_idx + 1] = convolve(
+                    result_convolution[: max_idx + 1] = _convolve_load(
                         hourly_load[: max_idx + 1] * 1000, g_value_differences[: max_idx + 1]
                     )[: max_idx + 1]
 
@@ -2371,7 +2408,7 @@ class Borefield(BaseClass):
                         # wall temperature of every later hour, also after max_idx. Truncating it at max_idx
                         # while storing the full new load as hourly_load_prev loses these changes for good.
                         delta = (hourly_load[first_idx:] - self._temp_results['hourly_load_prev'][first_idx:]) * 1000
-                        update = convolve(delta, g_value_differences[: len(delta)])
+                        update = _convolve_load(delta, g_value_differences[: len(delta)])
 
                         self._temp_results['result_convolution'][first_idx:] += update[: len(delta)]
                         self._temp_results['hourly_load_prev'] = hourly_load

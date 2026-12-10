@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import warnings
+from functools import cache
 from typing import List, Tuple, Union
 
 import numpy as np
@@ -109,25 +110,65 @@ class GFunction:
 
         self.fifo_list: FIFO = FIFO(8)
 
-        # initiate ANN
+        # initiate ANN (the weights themselves are only loaded when the ANN is used, see _load_ann_data)
         self.normalize_vec = np.array((1 / 20, 1 / 20, 1 / 9, 1 / 9, 1 / 1000, 1 / 100, 1 / 0.4, 1 / (10**-6)))
+
+    @staticmethod
+    @cache
+    def _load_ann_data() -> dict:
+        """
+        This function loads the ANN weights and the short-term corrections from disk. It is only called when the ANN
+        is used, and the data is loaded only once per process.
+
+        Returns
+        -------
+        dict
+            Dictionary with the model weights and the short-term correction arrays
+        """
         from GHEtool import FOLDER
 
-        self.model_weights: dict[int, list[NDArray[np.float64]]] = {
-            i: [
-                pd.read_csv(
-                    FOLDER.joinpath(f"VariableClasses/Gfunctions/ANN_layers/ai_model_shape_{i}_weight_{j}.csv"), sep=","
-                ).to_numpy()
-                for j in range(6)
-            ]
-            for i in range(5)
+        folder = FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections")
+        return {
+            "model_weights": {
+                i: [
+                    pd.read_csv(
+                        FOLDER.joinpath(f"VariableClasses/Gfunctions/ANN_layers/ai_model_shape_{i}_weight_{j}.csv"),
+                        sep=",",
+                    ).to_numpy()
+                    for j in range(6)
+                ]
+                for i in range(5)
+            },
+            "g_store": np.load(folder.joinpath("g_store.npy")),
+            "depth": np.load(folder.joinpath("depth.npy")),
+            "burials": np.load(folder.joinpath("burials.npy")),
+            "alpha": np.load(folder.joinpath("alpha.npy")),
+            "radii": np.load(folder.joinpath("radii.npy")),
         }
-        # load short term corrections
-        self._g_store = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/g_store.npy"))
-        self._depth = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/depth.npy"))
-        self._burials = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/burials.npy"))
-        self._alpha = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/alpha.npy"))
-        self._radii = np.load(FOLDER.joinpath("VariableClasses/Gfunctions/short_term_ANN_corrections/radii.npy"))
+
+    @property
+    def model_weights(self) -> dict[int, list[NDArray[np.float64]]]:
+        return GFunction._load_ann_data()["model_weights"]
+
+    @property
+    def _g_store(self) -> np.ndarray:
+        return GFunction._load_ann_data()["g_store"]
+
+    @property
+    def _depth(self) -> np.ndarray:
+        return GFunction._load_ann_data()["depth"]
+
+    @property
+    def _burials(self) -> np.ndarray:
+        return GFunction._load_ann_data()["burials"]
+
+    @property
+    def _alpha(self) -> np.ndarray:
+        return GFunction._load_ann_data()["alpha"]
+
+    @property
+    def _radii(self) -> np.ndarray:
+        return GFunction._load_ann_data()["radii"]
 
     @property
     def store_previous_values(self) -> bool:
@@ -257,7 +298,7 @@ class GFunction:
             )
 
             # correct the first 24 hours with general interpolation, since the ANN model overestimates this
-            # for the parameter set of the ANN, there is no interference between neighbouring boreholes in the
+            # for the parameter set of the ANN, there is no interference between neighboring boreholes in the
             # borefield at this short timescale.
             try:
                 short_term_ann_correction = sc.interpolate.interpn(
@@ -772,6 +813,13 @@ class GFunction:
         # borefields are unequal if they have different number of boreholes
         if len(borefield) != len(self.borefield):
             return False
+
+        # compare the coordinate arrays of pygfunction borefields instead of every borehole object
+        if isinstance(borefield, gt.borefield.Borefield) and isinstance(self.borefield, gt.borefield.Borefield):
+            for key in ("D", "r_b", "x", "y", "tilt", "orientation"):
+                if not np.array_equal(getattr(borefield, key), getattr(self.borefield, key)):
+                    return False
+            return True
 
         keys = set(borefield[0].__dict__.keys())
         keys.remove("H")
