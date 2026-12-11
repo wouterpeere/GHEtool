@@ -182,10 +182,12 @@ def test_eq():
     fluid2 = ConstantDeltaTFlowRate()
     fluid3 = ConstantFluidData(1, 1, 1, 1)
     fluid4 = ConstantDeltaTFlowRate()
+    fluid5 = ConstantDeltaTFlowRate(min_flow_percentage=30)
     assert fluid != fluid2
     assert fluid3 != fluid2
     assert fluid2 != fluid3
     assert fluid4 == fluid2
+    assert fluid5 != fluid2
 
 
 def test_variable_hourly_flow_rate():

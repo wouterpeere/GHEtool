@@ -277,7 +277,7 @@ class Borehole(BaseClass):
         Parameters
         ----------
         H : float
-            Borehole depth [m]
+            Borehole length [m]
         D : float
             Borehole burial depth [m]
         r_b : float

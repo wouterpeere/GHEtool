@@ -10,11 +10,135 @@ import numpy as np
 from pygfunction.heat_transfer import finite_line_source_vectorized, finite_line_source_equivalent_boreholes_vectorized
 from pygfunction.networks import network_thermal_resistance
 
+from functools import lru_cache
 from scipy.integrate import quad_vec
-from scipy.special import j0, j1, y0, y1
+from scipy.special import erf, j0, j1, y0, y1
 
 from scipy.interpolate import interp1d as interp1d
 from time import perf_counter
+
+# Gauss-Legendre settings for the batched FLS integration
+_FLS_N_FINITE = 12  # nodes per finite panel
+_FLS_N_INFINITE = 24  # nodes for the tail of the first time interval
+_FLS_MAX_RATIO = 1.5  # maximum ratio between the ends of one panel
+_FLS_CHUNK = 4096  # number of nodes evaluated at once (limits memory use)
+_FLS_SIGNS = np.array([1, -1, 1, -1, 1, -1, 1, -1], dtype=float)
+
+
+def _erfint(x):
+    """Integral of the error function."""
+    return x * erf(x) - (1.0 - np.exp(-x * x)) / np.sqrt(np.pi)
+
+
+def _fls_nodes(time, alpha, d_min):
+    """
+    This function returns the integration nodes and weights for the batched FLS integration.
+
+    pygfunction integrates the FLS solution over s between successive lower bounds a_i = 1/sqrt(4 alpha t_i), with an
+    adaptive quadrature (quad_vec) per time interval. Here, every finite interval is split into log-spaced
+    Gauss-Legendre panels with a ratio between their ends of at most _FLS_MAX_RATIO. The tail of the first interval is
+    cut at s_c = max(a_0, 8/d_min), beyond which exp(-d^2 s^2) < 1e-27, and integrated with the substitution s = s_c/u.
+
+    Parameters
+    ----------
+    time : np.ndarray
+        Values of time [s]
+    alpha : float
+        Ground thermal diffusivity [m2/s]
+    d_min : float
+        Smallest distance between the line sources [m]
+
+    Returns
+    -------
+    s, w, idx, nt : np.ndarray, np.ndarray, np.ndarray, int
+        Integration nodes, their weights, the index of the time interval of every node and the number of time values
+    """
+    t = np.atleast_1d(time).astype(float)
+    a = 1.0 / np.sqrt(4.0 * alpha * t)
+    x_fin, w_fin = np.polynomial.legendre.leggauss(_FLS_N_FINITE)
+    x_inf, w_inf = np.polynomial.legendre.leggauss(_FLS_N_INFINITE)
+    s_c = max(a[0], 8.0 / d_min)
+    lo = a
+    hi = np.concatenate([[s_c], a[:-1]])
+    nb_panels = np.maximum(1, np.ceil(np.log(np.maximum(hi / lo, 1.0)) / np.log(_FLS_MAX_RATIO)).astype(int))
+    owner = np.repeat(np.arange(len(t)), nb_panels)
+    k = np.concatenate([np.arange(n) for n in nb_panels])
+    n = nb_panels[owner]
+    log_lo, log_hi = np.log(lo[owner]), np.log(hi[owner])
+    panel_lo = np.exp(log_lo + (log_hi - log_lo) * k / n)
+    panel_hi = np.exp(log_lo + (log_hi - log_lo) * (k + 1) / n)
+    s_fin = (0.5 * (panel_hi - panel_lo))[:, None] * x_fin[None, :] + (0.5 * (panel_hi + panel_lo))[:, None]
+    weights_fin = (0.5 * (panel_hi - panel_lo))[:, None] * w_fin[None, :]
+    u = 0.5 * (x_inf + 1.0)
+    s = np.concatenate([s_c / u, s_fin.ravel()])
+    w = np.concatenate([0.5 * w_inf * s_c / u**2, weights_fin.ravel()])
+    idx = np.concatenate([np.zeros(_FLS_N_INFINITE, int), np.repeat(owner, _FLS_N_FINITE)])
+    return s, w, idx, len(t)
+
+
+def _fls_q(H1, D1, H2, D2):
+    return np.stack(
+        [
+            D2 - D1 + H2,
+            D2 - D1,
+            D2 - D1 - H1,
+            D2 - D1 + H2 - H1,
+            D2 + D1 + H2,
+            D2 + D1,
+            D2 + D1 + H1,
+            D2 + D1 + H2 + H1,
+        ],
+        axis=-1,
+    )
+
+
+def _fls_integrate(F, w, idx, nt):
+    """Returns the cumulative integrals over the time intervals, with the time as last axis."""
+    contribution = F * w.reshape((-1,) + (1,) * (F.ndim - 1))
+    per_interval = np.zeros((nt,) + F.shape[1:])
+    np.add.at(per_interval, idx, contribution)
+    return np.moveaxis(np.cumsum(per_interval, axis=0), 0, -1)
+
+
+def _fls_equivalent_boreholes_fast(time, alpha, dis, wDis, H1, D1, H2, D2, N2):
+    """
+    Batched Gauss-Legendre version of pygfunction's finite_line_source_equivalent_boreholes_vectorized
+    (with real and image sources). It uses the same integrand and interval split, but evaluates all intervals at once.
+    The results are equal to the adaptive quadrature up to ~1e-14 (relative).
+    """
+    if np.size(dis) == 0:
+        return np.zeros(np.broadcast_shapes(np.shape(H1), np.shape(N2)) + (np.size(time),))
+    s, w, idx, nt = _fls_nodes(time, alpha, float(np.min(dis)))
+    q = _fls_q(H1, D1, H2, D2)
+    d2 = np.ravel(dis) ** 2
+    result = None
+    for start in range(0, len(s), _FLS_CHUNK):
+        s_chunk = s[start : start + _FLS_CHUNK]
+        E = np.exp(-np.outer(s_chunk * s_chunk, d2)) @ wDis
+        I = _erfint(q[None] * s_chunk[:, None, None, None]) @ _FLS_SIGNS
+        F = (s_chunk**-2)[:, None, None] * E[:, :, None] * I
+        part = _fls_integrate(F, w[start : start + _FLS_CHUNK], idx[start : start + _FLS_CHUNK], nt)
+        # cumsum is linear, so summing the cumulative integrals per chunk is exact
+        result = part if result is None else result + part
+    return 0.5 / (N2 * H2)[..., None] * result
+
+
+def _fls_self_fast(time, alpha, dis, H1, D1, H2, D2):
+    """
+    Batched Gauss-Legendre version of pygfunction's finite_line_source_vectorized (with real and image sources,
+    without approximation). The results are equal to the adaptive quadrature up to ~1e-14 (relative).
+    """
+    s, w, idx, nt = _fls_nodes(time, alpha, float(np.min(dis)))
+    q = _fls_q(H1, D1, H2, D2)
+    I = _erfint(q[None] * s[:, None, None, None]) @ _FLS_SIGNS
+    F = ((s**-2) * np.exp(-(dis**2) * s * s))[:, None, None] * I
+    return 0.5 / H2[..., None] * _fls_integrate(F, w, idx, nt)
+
+
+@lru_cache(maxsize=64)
+def _default_segment_ratios(nSegments: int) -> np.ndarray:
+    """pygfunction's default segment ratios, calculated once per number of segments."""
+    return gt.utilities.segment_ratios(nSegments)
 
 
 # update pygfunction
@@ -174,7 +298,10 @@ def thermal_response_factors(self, time, alpha, kind='linear'):
         D2 = D2.reshape(1, -1)
         N2 = np.array([[self.boreholes[j].nBoreholes for (i, j) in pairs]]).T
         # Evaluate FLS at all time steps
-        h = finite_line_source_equivalent_boreholes_vectorized(time, alpha, dis, wDis, H1, D1, H2, D2, N2)
+        if np.isscalar(time):
+            h = finite_line_source_equivalent_boreholes_vectorized(time, alpha, dis, wDis, H1, D1, H2, D2, N2)
+        else:
+            h = _fls_equivalent_boreholes_fast(time, alpha, dis, wDis, H1, D1, H2, D2, N2)
         # Broadcast values to h_ij matrix
         for k, (i, j) in enumerate(pairs):
             i_segment = self._i0Segments[i] + i_pair
@@ -204,9 +331,12 @@ def thermal_response_factors(self, time, alpha, kind='linear'):
             dis = 0.0005 * self.boreholes[i].H
         else:
             dis = self.boreholes[i].r_b
-        h = finite_line_source_vectorized(
-            time, alpha, dis, H1, D1, H2, D2, approximation=self.approximate_FLS, N=self.nFLS
-        )
+        if self.approximate_FLS or np.isscalar(time):
+            h = finite_line_source_vectorized(
+                time, alpha, dis, H1, D1, H2, D2, approximation=self.approximate_FLS, N=self.nFLS
+            )
+        else:
+            h = _fls_self_fast(time, alpha, dis, H1, D1, H2, D2)
         # Broadcast values to h_ij matrix
         for i in group:
             i_segment = self._i0Segments[i] + i_pair
@@ -455,6 +585,8 @@ def __init__(
         segment_ratios = [segment_ratios] * nBoreholes
     elif segment_ratios is None:
         segment_ratios = [np.full(n, 1.0 / n) for n in self.nBoreSegments]
+    elif segment_ratios is gt.utilities.segment_ratios:
+        segment_ratios = [_default_segment_ratios(int(n)).copy() for n in self.nBoreSegments]
     elif callable(segment_ratios):
         segment_ratios = [segment_ratios(n) for n in self.nBoreSegments]
     self.segment_ratios = segment_ratios
