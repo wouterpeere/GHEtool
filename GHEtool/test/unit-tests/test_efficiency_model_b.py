@@ -21,6 +21,7 @@ from GHEtool.VariableClasses.Efficiency import (
     HeatPumpDataWarning,
 )
 from GHEtool.VariableClasses.Efficiency.COPNonModulating import _cop_carnot
+from GHEtool.VariableClasses.Efficiency.EERNonModulating import _eer_carnot
 from GHEtool.VariableClasses.Efficiency._ModelB import (
     capacity_plane,
     check_model_b_range,
@@ -400,6 +401,49 @@ def test_quadratic_conversions_stay_quadratic():
     assert cop.convert_to_eer_non_modulating(7)._efficiency_model == 'quadratic'
     eer = _reference_eers(efficiency_model='quadratic')['eer_1']
     assert eer.convert_to_cop_non_modulating(35)._efficiency_model == 'quadratic'
+
+
+@pytest.mark.parametrize('cls', [COPNonModulating, EERNonModulating])
+@pytest.mark.parametrize('efficiency_model', ['auto', 'quadratic'])
+def test_non_modulating_errors(cls, efficiency_model):
+    tc, te, q, eff = _base_points()
+    with pytest.raises(ValueError, match='equal lengths'):
+        cls(tc, te, q, eff[:-1], efficiency_model=efficiency_model)
+    with pytest.raises(ValueError, match='secondary side'):
+        cls(tc, te, q, eff, delta_t_secondary=-1, efficiency_model=efficiency_model)
+    with pytest.raises(ValueError, match='three different temperature lifts'):
+        cls(np.full(6, 40.0), np.zeros(6), q, eff, efficiency_model=efficiency_model)
+    with pytest.raises(ValueError, match='above the evaporator'):
+        cls(tc, te + 40, q, eff, efficiency_model=efficiency_model)
+    with pytest.raises(ValueError, match='larger than 0'):
+        cls(tc, te, -q, eff, efficiency_model=efficiency_model)
+    with pytest.raises(ValueError, match='larger than 0'):
+        cls(tc, te, q, -eff, efficiency_model=efficiency_model)
+
+    # list inputs for the secondary temperature and a wrong length for the seasonal efficiency
+    efficiency = cls(tc, te, q, eff, efficiency_model=efficiency_model)
+    if cls is COPNonModulating:
+        assert np.allclose(
+            efficiency.get_COP(np.zeros(2), [35.0, 45.0]), efficiency.get_COP(np.zeros(2), np.array([35.0, 45.0]))
+        )
+        with pytest.raises(ValueError, match='equal length'):
+            efficiency.get_SCOP(np.ones(3), np.zeros(2))
+    else:
+        assert np.allclose(
+            efficiency.get_EER(np.full(2, 35.0), [7.0, 12.0]),
+            efficiency.get_EER(np.full(2, 35.0), np.array([7.0, 12.0])),
+        )
+        with pytest.raises(ValueError, match='equal length'):
+            efficiency.get_SEER(np.ones(3), np.full(2, 35.0))
+
+
+def test_carnot_errors():
+    with pytest.raises(ValueError, match='higher than the evaporator'):
+        _cop_carnot(np.array([40.0, 50.0]), np.array([30.0, 35.0]))
+    with pytest.raises(ValueError, match='higher than the evaporator'):
+        _eer_carnot(np.array([40.0, 50.0]), np.array([30.0, 35.0]))
+    assert np.isclose(_cop_carnot(0.0, 35.0), 308.15 / 35)
+    assert np.isclose(_eer_carnot(7.0, 35.0), 280.15 / 28)
 
 
 def test_efficiency_model_argument():
