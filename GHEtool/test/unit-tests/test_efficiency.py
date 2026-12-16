@@ -1580,6 +1580,7 @@ def test_cop_non_modulating_convert():
         ),
         min_condenser_temperature=25,
         max_condenser_temperature=55,
+        efficiency_model="quadratic",
     )
     cop_reg = cop_non_mod.convert_to_regular_COP(-10, 20, 40)  # the higher the number, the more it converges
 
@@ -1673,6 +1674,7 @@ def test_eer_non_modulating_convert():
         ),
         min_condenser_temperature=25,
         max_condenser_temperature=55,
+        efficiency_model="quadratic",
     )
     eer_reg = eer_non_mod.convert_to_regular_EER(-10, 20, 100)
 
@@ -2002,6 +2004,7 @@ def test_cop_non_modulating_cop():
         min_condenser_temperature=25,
         max_condenser_temperature=55,
         default_condenser_temperature=35,
+        efficiency_model="quadratic",
         min_temperature_lift=22,
     )
     assert np.isclose(cop._r_squared, 0.9386003022252285)
@@ -2086,6 +2089,7 @@ def test_eer_non_modulating_cop():
         ),
         min_condenser_temperature=25,
         max_condenser_temperature=55,
+        efficiency_model="quadratic",
         default_evaporator_temperature=7,
         min_temperature_lift=22,
     )
@@ -2171,6 +2175,7 @@ def test_cop_non_modulating_get_max_power():
         min_condenser_temperature=25,
         max_condenser_temperature=55,
         default_condenser_temperature=35,
+        efficiency_model="quadratic",
         min_temperature_lift=22,
     )
 
@@ -2253,6 +2258,7 @@ def test_cop_non_modulating_get_max_power():
         min_condenser_temperature=25,
         max_condenser_temperature=75,
         default_condenser_temperature=35,
+        efficiency_model="quadratic",
         min_temperature_lift=22,
     )
     assert cop._get_max_power(3, 70) == 8
@@ -2332,6 +2338,7 @@ def test_eer_non_modulating_get_max_power():
         ),
         min_condenser_temperature=25,
         max_condenser_temperature=55,
+        efficiency_model="quadratic",
         default_evaporator_temperature=7,
         min_temperature_lift=22,
     )
@@ -2416,6 +2423,7 @@ def test_cop_non_modulating_scop():
         min_condenser_temperature=25,
         max_condenser_temperature=55,
         default_condenser_temperature=35,
+        efficiency_model="quadratic",
         min_temperature_lift=22,
     )
     with pytest.raises(ValueError):
@@ -2503,6 +2511,7 @@ def test_eer_non_modulating_seer():
         ),
         min_condenser_temperature=25,
         max_condenser_temperature=55,
+        efficiency_model="quadratic",
         default_evaporator_temperature=7,
         min_temperature_lift=22,
     )
@@ -2594,7 +2603,7 @@ def test_cop_non_modulating_export():
         default_condenser_temperature=35,
         min_temperature_lift=22,
     )
-    assert {'type': 'Non-modulating COP'} == cop.__export__()
+    assert {'type': 'Non-modulating COP', 'efficiency model': 'model B'} == cop.__export__()
 
 
 def test_eer_non_modulating_export():
@@ -2674,7 +2683,7 @@ def test_eer_non_modulating_export():
         default_evaporator_temperature=35,
         min_temperature_lift=22,
     )
-    assert {'type': 'Non-modulating EER'} == eer.__export__()
+    assert {'type': 'Non-modulating EER', 'efficiency model': 'model B'} == eer.__export__()
 
 
 def test_convert_cop_to_eer():

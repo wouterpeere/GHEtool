@@ -7,6 +7,7 @@ from collections import defaultdict
 from GHEtool.VariableClasses.BaseClass import BaseClass
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from scipy.interpolate import interpn
+from scipy.spatial import QhullError
 from typing import Union
 
 
@@ -344,7 +345,14 @@ class _Efficiency(_EfficiencyBase, BaseClass):
                     coords_norm, mins, ranges_norm = _Efficiency._normalize_coords(coords_reduced)
                     missing_norm = (missing_reduced - mins) / ranges_norm
 
-                    linear = LinearNDInterpolator(coords_norm, data)
+                    try:
+                        linear = LinearNDInterpolator(coords_norm, data)
+                    except QhullError:
+                        # The points lie in a lower-dimensional subspace, e.g. a non-modulating heat pump whose
+                        # capacity is a linear function of the temperatures. The last coordinate (the part load)
+                        # then follows from the others, so the efficiency is interpolated without it.
+                        coords_norm, missing_norm = coords_norm[:, :-1], missing_norm[:, :-1]
+                        linear = LinearNDInterpolator(coords_norm, data)
                     est = linear(missing_norm)
                     nan_mask = np.isnan(est)
                     if nan_mask.any():

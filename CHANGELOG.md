@@ -12,8 +12,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Time-dependent supply temperatures in efficiency class (issue #521).
 - Temperature difference over the secondary side (delta_t_secondary) for the non-modulating efficiency classes, so
   they can be defined with outlet (supply) temperatures (issue #521).
+- Physical heat pump model ('model B') with a heat leak (W0), an effective temperature lift that rises with the
+  capacity (k) and an isentropic efficiency that depends on the lift (e0, e1), fitted to the COP data with a capacity
+  plane Q = a + b * T_e + c * T_c. Heating and cooling data are converted into each other through the energy balance
+  of the same refrigerant cycle.
+- COPModulating and EERModulating classes for modulating heat pumps, based on model B, with on/off cycling below the
+  minimum capacity according to EN 14825 (degradation coefficient cd).
+- HeatPumpDataWarning, raised for physically doubtful heat pump data (duplicate points, efficiencies above Carnot,
+  non-physical trends, a single evaporator temperature) and for poor or uncertain model fits.
+- Every non-modulating and modulating efficiency class can be exported to an interpolation-based COP and EER class
+  (convert_to_regular_COP and convert_to_regular_EER).
 
 ### Changed
+
+- COPNonModulating and EERNonModulating have a new argument efficiency_model, which is 'auto' by default: model B is
+  used when there are at least 4 data points at at least 2 evaporator temperatures, and the quadratic model otherwise.
+  Use efficiency_model='quadratic' for the behaviour of previous versions. The export (__export__) includes the
+  efficiency model that is used.
 
 - Speed improvements, with the same results as before:
     - Batched Gauss-Legendre integration of the FLS response factors in the g-function calculation (2.5-4x faster

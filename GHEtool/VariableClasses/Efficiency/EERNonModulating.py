@@ -9,6 +9,25 @@ from scipy.spatial import QhullError
 from typing import Union
 
 from GHEtool.VariableClasses.Efficiency._Efficiency import _is_time_dependent, _get_time_dependent_temperature
+from GHEtool.VariableClasses.Efficiency._ModelB import (
+    capacity_plane,
+    check_data,
+    check_model_b_fit,
+    check_model_b_range,
+    check_quadratic_range,
+    cooling_capacity,
+    cooling_to_heating,
+    fit_capacity_plane,
+    fit_model_b,
+    model_b_electrical_power,
+    model_b_eer,
+    operating_range,
+    positive_power,
+    warn_quadratic_fallback,
+    OPERATING_RANGE_MARGIN,
+)
+
+EFFICIENCY_MODELS = ('auto', 'quadratic')
 
 
 def _eer_carnot(temp_eva: Union[float, np.ndarray], temp_cond: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
@@ -40,15 +59,29 @@ def _eer_carnot(temp_eva: Union[float, np.ndarray], temp_cond: Union[float, np.n
 class EERNonModulating:
     """
     Class for EER efficiency for non-modulating heat pumps.
-    The efficiency is calculated based on at least three measuring points and use these points to correct
-    the carnot efficiency of the entire working range.
 
-    The model (Carnot efficiency, temperature lift and power interpolation) is always based on the average fluid
+    Two efficiency models are available:
+
+    * the physical model ('model B', default when the data allows it). The cooling data is converted into the
+      equivalent heating data of the same refrigerant cycle (Q_h = Q_c * (1 + 1/EER), COP = EER + 1, at the
+      evaporator (building) and condenser (ground) temperatures) and the heating model is fitted to it:
+      W = W0 + Q_h / (eta_i * COP_C_eff), with lift_eff = (T_c - T_e) + k * Q_h,
+      COP_C_eff = (T_c + 273.15 + k * Q_h / 2) / lift_eff and eta_i = e0 + e1 * lift_eff. The heating capacity is a
+      plane Q_h(T_e, T_c) through the data. A non-modulating heat pump always runs at full capacity, so the cooling
+      capacity is Q_c = Q_h - W and the EER = Q_c / W. This model needs at least 4 points at at least two evaporator
+      temperatures.
+    * the quadratic model: the ratio of the EER to the Carnot EER is a quadratic function of the temperature lift,
+      fitted to at least three measuring points. The capacity is linearly interpolated between the data points.
+
+    The model (Carnot efficiency, temperature lift and power) is always based on the average fluid
     temperatures in the condenser and evaporator. When a temperature difference over the secondary side
     (delta_t_secondary) is given, all secondary (evaporator) temperatures that are given to or asked from this class
     are evaporator outlet temperatures (i.e. supply temperatures). These are converted internally to average
     temperatures, so the efficiency is the same as when the average evaporator temperatures were given directly.
     The condenser is connected to the borefield (primary side), so its temperatures are always average temperatures.
+
+    For dense manufacturer tables, the interpolation-based EER class can be more accurate, since it does not need a
+    model, but it cannot extrapolate.
     """
 
     def __init__(
@@ -62,9 +95,10 @@ class EERNonModulating:
         max_condenser_temperature: float = 60,
         default_evaporator_temperature: Union[float, np.ndarray] = 33.5,
         delta_t_secondary: float = 0.0,
+        efficiency_model: str = "auto",
     ) -> None:
         """
-        Create an efficiency correlation based on the temperature lift.
+        Create an efficiency correlation based on the measuring points.
 
         Parameters
         ----------
@@ -74,7 +108,7 @@ class EERNonModulating:
             Evaporator temperatures [°C]. These are average temperatures when delta_t_secondary is 0, and evaporator
             outlet temperatures otherwise.
         power : np.ndarray
-            Heat pump power values [kW]
+            Heat pump power values (cooling capacity) [kW]
         efficiency : np.ndarray
             Heat pump efficiency values [-]
         min_temperature_lift : float
@@ -91,15 +125,80 @@ class EERNonModulating:
             Temperature difference over the evaporator (secondary side) [K]. When this is larger than 0, all
             evaporator temperatures are outlet temperatures, which are converted to average temperatures by adding
             half of this temperature difference.
+        efficiency_model : str
+            'auto' (default) uses the physical model (model B) when the data contains at least 4 points and at least
+            2 different evaporator temperatures, and the quadratic model otherwise (with a HeatPumpDataWarning).
+            'quadratic' always uses the quadratic model (the behaviour of GHEtool before v2.4.3).
 
         Raises
         ------
         ValueError
+            If the efficiency model is not 'auto' or 'quadratic'.
             If the input arrays do not have equal lengths.
             If there are less than 3 different temperatures lifts defined.
             If not all condenser fluid temperatures are above the evaporator ones.
             Not all powers and efficiencies are above 0.
             If the temperature difference over the secondary side is negative.
+        """
+        if efficiency_model not in EFFICIENCY_MODELS:
+            raise ValueError(f'The efficiency model should be one of {EFFICIENCY_MODELS}, not {efficiency_model}.')
+        self._setup(
+            temp_cond,
+            temp_eva,
+            power,
+            efficiency,
+            min_temperature_lift,
+            min_condenser_temperature,
+            max_condenser_temperature,
+            default_evaporator_temperature,
+            delta_t_secondary,
+        )
+        check_data(
+            self._temp_eva, self._temp_cond, self._efficiency, _eer_carnot(self._temp_eva, self._temp_cond), 'EER'
+        )
+
+        nb_of_evaporator_temperatures = np.unique(self._temp_eva).size
+        if efficiency_model == 'auto' and self._efficiency.size >= 4 and nb_of_evaporator_temperatures >= 2:
+            # fit the model to the equivalent heating data
+            power_heating, cop = cooling_to_heating(self._power, self._efficiency)
+            parameters, relative_errors = fit_model_b(self._temp_eva, self._temp_cond, power_heating, cop)
+            plane = fit_capacity_plane(self._temp_eva, self._temp_cond, power_heating)
+            check_model_b_fit(parameters, relative_errors, np.max(power_heating))
+            check_model_b_range(
+                parameters,
+                [plane],
+                *operating_range(self._temp_eva, self._min_temperature, self._max_temperature, self._min_lift),
+            )
+            self._use_model_b(parameters, plane)
+            return
+
+        if efficiency_model == 'auto':
+            warn_quadratic_fallback(self._efficiency.size, nb_of_evaporator_temperatures)
+        check_quadratic_range(
+            self.model,
+            max(self._min_lift, self._min_temperature - np.max(self._temp_eva) - OPERATING_RANGE_MARGIN),
+            self._max_temperature - np.min(self._temp_eva) + OPERATING_RANGE_MARGIN,
+        )
+
+    def _setup(
+        self,
+        temp_cond: np.ndarray,
+        temp_eva: np.ndarray,
+        power: np.ndarray,
+        efficiency: np.ndarray,
+        min_temperature_lift: float = 20,
+        min_condenser_temperature: float = 20,
+        max_condenser_temperature: float = 60,
+        default_evaporator_temperature: Union[float, np.ndarray] = 33.5,
+        delta_t_secondary: float = 0.0,
+    ) -> None:
+        """
+        This function checks and stores the data and creates the quadratic model and the capacity interpolation.
+        The parameters are the same as for the constructor.
+
+        Returns
+        -------
+        None
         """
         if not (temp_cond.size == temp_eva.size == power.size == efficiency.size):
             raise ValueError("All input arrays must have equal lengths.")
@@ -153,6 +252,71 @@ class EERNonModulating:
         # the default secondary temperature is kept as given (outlet temperature when delta_t_secondary > 0)
         self._secondary_temp = default_evaporator_temperature
 
+        # quadratic model, unless model B is set
+        self._efficiency_model = 'quadratic'
+        self._model_b_parameters = None
+        self._capacity_max = None
+
+    def _use_model_b(self, parameters: np.ndarray, plane: np.ndarray) -> None:
+        """
+        This function sets the physical model (model B) as efficiency model.
+
+        Parameters
+        ----------
+        parameters : np.ndarray
+            Model parameters (W0, k, e0, e1) of the equivalent heating model
+        plane : np.ndarray
+            Coefficients of the plane for the equivalent heating capacity (a, b, c)
+
+        Returns
+        -------
+        None
+        """
+        self._efficiency_model = 'model B'
+        self._model_b_parameters = parameters
+        self._capacity_max = plane
+
+    @classmethod
+    def _from_model_b(
+        cls,
+        temp_cond: np.ndarray,
+        temp_eva: np.ndarray,
+        power: np.ndarray,
+        efficiency: np.ndarray,
+        parameters: np.ndarray,
+        plane: np.ndarray,
+        **kwargs,
+    ) -> "EERNonModulating":
+        """
+        This function creates the class with a given physical model (model B), without fitting it again. It is used
+        when converting a COP class into an EER class.
+
+        Parameters
+        ----------
+        temp_cond : np.ndarray
+            Average condenser temperatures [°C]
+        temp_eva : np.ndarray
+            Evaporator temperatures [°C] (outlet temperatures when delta_t_secondary > 0)
+        power : np.ndarray
+            Cooling capacities [kW]
+        efficiency : np.ndarray
+            EER values [-]
+        parameters : np.ndarray
+            Model parameters (W0, k, e0, e1) of the equivalent heating model
+        plane : np.ndarray
+            Coefficients of the plane for the equivalent heating capacity
+        kwargs : dict
+            The other arguments of the constructor (except efficiency_model)
+
+        Returns
+        -------
+        EERNonModulating
+        """
+        eer = cls.__new__(cls)
+        eer._setup(temp_cond, temp_eva, power, efficiency, **kwargs)
+        eer._use_model_b(parameters, plane)
+        return eer
+
     def _secondary_to_average(self, secondary_temperature: Union[float, list, np.ndarray]) -> Union[float, np.ndarray]:
         """
         This function converts a given secondary (evaporator) temperature to the average evaporator temperature.
@@ -176,13 +340,24 @@ class EERNonModulating:
 
     def plot_efficiency_curve(self):
         """
-        This function plots the given efficiency of the
+        This function plots the efficiency of the data and of the model w.r.t. the Carnot efficiency, in function of
+        the temperature lift. For the physical model, the model is shown at the data points, since it also depends on
+        the evaporator temperature and the capacity.
         """
         plt.figure()
         plt.scatter([i[0] for i in self._scatter], [i[1] * 100 for i in self._scatter], label="Data points")
 
-        polyline = np.linspace(35 - 10, 65, 100)
-        plt.plot(polyline, self.model(polyline) * 100, label="Fit")
+        if self._efficiency_model == 'quadratic':
+            polyline = np.linspace(35 - 10, 65, 100)
+            plt.plot(polyline, self.model(polyline) * 100, label="Fit")
+        else:
+            eer = model_b_eer(self._model_b_parameters, self._temp_eva, self._temp_cond, self._power)
+            plt.scatter(
+                self._scatter[:, 0],
+                eer / _eer_carnot(self._temp_eva, self._temp_cond) * 100,
+                marker='x',
+                label="Fit (model B)",
+            )
         plt.xlabel('Temperature lift [°C]')
         plt.ylabel('Real efficiency w.r.t. Carnot EER [%]')
         plt.legend()
@@ -274,7 +449,15 @@ class EERNonModulating:
         # Calculate Carnot efficiency
         eer_carnot = _eer_carnot(_secondary_temperature, primary_temperature)
 
-        return eer_carnot * self.model(primary_temperature - _secondary_temperature)
+        if self._efficiency_model == 'quadratic':
+            return eer_carnot * self.model(primary_temperature - _secondary_temperature)
+
+        # model B at full capacity: EER = Q_c / W = (Q_h - W) / W
+        power_heating = positive_power(capacity_plane(self._capacity_max, _secondary_temperature, primary_temperature))
+        electrical_power = model_b_electrical_power(
+            self._model_b_parameters, _secondary_temperature, primary_temperature, power_heating
+        )
+        return (power_heating - electrical_power) / electrical_power
 
     def _get_max_power(
         self,
@@ -283,9 +466,10 @@ class EERNonModulating:
         **kwargs,
     ) -> np.ndarray:
         """
-        This function returns the maximum available power for a certain primary and secondary temperature,
-        using Delaunay-based linear interpolation over the raw (evaporator, condenser) scatter, with
-        nearest-neighbor fallback outside the convex hull (no extrapolation).
+        This function returns the maximum available power for a certain primary and secondary temperature.
+        For the quadratic model, Delaunay-based linear interpolation over the raw (evaporator, condenser) scatter is
+        used, with nearest-neighbor fallback outside the convex hull (no extrapolation). For the physical model, the
+        cooling capacity follows from the heating capacity plane: Q_c,max = Q_h,max - W(Q_h,max).
 
         Parameters
         ----------
@@ -315,6 +499,12 @@ class EERNonModulating:
         )
         scalar_input = primary_arr.ndim == 0
 
+        if self._efficiency_model == 'model B':
+            result = np.maximum(
+                cooling_capacity(self._model_b_parameters, self._capacity_max, secondary_arr, primary_arr), 0
+            )
+            return result.item() if scalar_input else result
+
         query = np.column_stack((np.atleast_1d(primary_arr).ravel(), np.atleast_1d(secondary_arr).ravel()))
 
         if self._power_linear_interp is not None:
@@ -337,7 +527,8 @@ class EERNonModulating:
         **kwargs,
     ) -> np.ndarray:
         """
-        This function calculates the EER using the quadratic model and the Carnot efficiency.
+        This function calculates the EER using the efficiency model (quadratic model and the Carnot efficiency, or
+        the physical model at full capacity).
 
         Parameters
         ----------
@@ -408,6 +599,9 @@ class EERNonModulating:
         During heating, the evaporator is connected to the borefield (primary side) and hence its temperatures are
         average temperatures, whereas the condenser is connected to the building (secondary side).
 
+        For the quadratic model, the data points are converted (COP = EER + 1 and Q_h = Q_c / (1 - 1/COP)) and a new
+        quadratic model is fitted. For the physical model, the same (heating) model parameters are used.
+
         Parameters
         ----------
         default_condenser_temperature : float or np.ndarray
@@ -422,6 +616,23 @@ class EERNonModulating:
         """
         from GHEtool.VariableClasses.Efficiency.COPNonModulating import COPNonModulating
 
+        if self._efficiency_model == 'model B':
+            power, efficiency = cooling_to_heating(self._power, self._efficiency)
+            return COPNonModulating._from_model_b(
+                # convert the average condenser temperatures to outlet temperatures
+                temp_cond=self._temp_cond + delta_t_secondary / 2,
+                temp_eva=self._temp_eva,
+                power=power,
+                efficiency=efficiency,
+                parameters=self._model_b_parameters,
+                plane=self._capacity_max,
+                min_temperature_lift=self._min_lift,
+                max_condenser_temperature=self._max_temperature + delta_t_secondary / 2,
+                min_condenser_temperature=self._min_temperature + delta_t_secondary / 2,
+                default_condenser_temperature=default_condenser_temperature,
+                delta_t_secondary=delta_t_secondary,
+            )
+
         cop = COPNonModulating(
             # convert the average condenser temperatures to outlet temperatures
             temp_cond=self._temp_cond + delta_t_secondary / 2,
@@ -433,6 +644,7 @@ class EERNonModulating:
             min_condenser_temperature=self._min_temperature + delta_t_secondary / 2,
             default_condenser_temperature=default_condenser_temperature,
             delta_t_secondary=delta_t_secondary,
+            efficiency_model='quadratic',
         )
         return cop
 
@@ -472,5 +684,39 @@ class EERNonModulating:
 
         return EER(np.array(eff), np.array(data), True, True, default_secondary_temperature=self._secondary_temp)
 
+    def convert_to_regular_COP(
+        self,
+        min_evaporator_temperature: float,
+        max_evaporator_temperature: float,
+        nb_of_elements: int = 10,
+        default_condenser_temperature: Union[float, np.ndarray] = 35,
+        delta_t_secondary: float = 0.0,
+    ):
+        """
+        This function converts the current class to an equivalent COP class by creating an interpolation grid. The
+        class is first converted to its equivalent COPNonModulating class (see convert_to_cop_non_modulating).
+
+        Parameters
+        ----------
+        min_evaporator_temperature : float
+            Minimum (average) evaporator temperature to consider in heating, i.e. the ground side [°C]
+        max_evaporator_temperature : float
+            Maximum (average) evaporator temperature to consider in heating, i.e. the ground side [°C]
+        nb_of_elements : int
+            Number of elements in the interpolation grid [-]
+        default_condenser_temperature : float or np.ndarray
+            Default fluid temperature in the condenser during heating [°C]
+        delta_t_secondary : float
+            Temperature difference over the condenser (secondary side during heating) [K]
+
+        Returns
+        -------
+        COP
+            COP object with the efficiency of the heat pump
+        """
+        return self.convert_to_cop_non_modulating(
+            default_condenser_temperature, delta_t_secondary
+        ).convert_to_regular_COP(min_evaporator_temperature, max_evaporator_temperature, nb_of_elements)
+
     def __export__(self):
-        return {'type': 'Non-modulating EER'}
+        return {'type': 'Non-modulating EER', 'efficiency model': self._efficiency_model}

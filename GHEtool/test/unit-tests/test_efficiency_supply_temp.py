@@ -425,23 +425,25 @@ def _eer(default_secondary_temperature) -> EER:
     )
 
 
-def _cop_non_modulating(default_condenser_temperature) -> COPNonModulating:
+def _cop_non_modulating(default_condenser_temperature, **kwargs) -> COPNonModulating:
     return COPNonModulating(
         **NON_MODULATING,
         min_condenser_temperature=25,
         max_condenser_temperature=55,
         default_condenser_temperature=default_condenser_temperature,
         min_temperature_lift=22,
+        **kwargs,
     )
 
 
-def _eer_non_modulating(default_evaporator_temperature) -> EERNonModulating:
+def _eer_non_modulating(default_evaporator_temperature, **kwargs) -> EERNonModulating:
     return EERNonModulating(
         **NON_MODULATING,
         min_condenser_temperature=25,
         max_condenser_temperature=55,
         default_evaporator_temperature=default_evaporator_temperature,
         min_temperature_lift=22,
+        **kwargs,
     )
 
 
@@ -833,7 +835,10 @@ def test_non_modulating_constant_profile_equals_scalar():
 
 
 def test_non_modulating_heating_curve():
-    borefield = _borefield(_cop_non_modulating(SUPPLY_TEMPERATURE), _eer_non_modulating(COOLING_SUPPLY_TEMPERATURE))
+    borefield = _borefield(
+        _cop_non_modulating(SUPPLY_TEMPERATURE, efficiency_model="quadratic"),
+        _eer_non_modulating(COOLING_SUPPLY_TEMPERATURE, efficiency_model="quadratic"),
+    )
     borefield.calculate_temperatures(hourly=True)
     assert np.isclose(borefield.load.SCOP_heating, 3.424355803732346)
     assert np.isclose(borefield.load.SEER, 4.351593870505008)
@@ -844,8 +849,8 @@ def test_non_modulating_heating_curve():
 
     _, regeneration_load = calculate_regeneration(
         _borefield(
-            _cop_non_modulating(SUPPLY_TEMPERATURE),
-            _eer_non_modulating(COOLING_SUPPLY_TEMPERATURE),
+            _cop_non_modulating(SUPPLY_TEMPERATURE, efficiency_model="quadratic"),
+            _eer_non_modulating(COOLING_SUPPLY_TEMPERATURE, efficiency_model="quadratic"),
             simulation_period=1,
         ),
         Regeneration(temperature=OUTSIDE_TEMPERATURE, a1=2000),

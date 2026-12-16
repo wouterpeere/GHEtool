@@ -5,3 +5,6 @@ from .SEER import SEER
 from .EERCombined import EERCombined
 from .COPNonModulating import COPNonModulating
 from .EERNonModulating import EERNonModulating
+from .COPModulating import COPModulating
+from .EERModulating import EERModulating
+from ._ModelB import HeatPumpDataWarning
