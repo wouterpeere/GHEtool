@@ -2,11 +2,10 @@ import math
 import sys
 import warnings
 
-import mpmath
 import numpy as np
 import pygfunction as gt
 import pytest
-from scipy.special import i0, k0
+from scipy.special import erf, erfc, i0, k0
 
 import GHEtool.VariableClasses.Gfunctions.MovingLineSource as mls
 import GHEtool.VariableClasses.Gfunctions.PygfunctionV3 as v3
@@ -113,10 +112,9 @@ def test_erf_difference():
     A = np.array([0.5, 3.0, 9.0, -1.5, -8.0, 2.0])
     B = np.array([-0.5, 1.5, 8.0, -3.0, -9.0, -2.0])
     m, v = mls._erf_difference(A, B)
-    for a, b, exponent, value in zip(A, B, m, v):
-        with mpmath.workdps(80):
-            reference = mpmath.erf(a) - mpmath.erf(b)
-            assert abs(mpmath.exp(exponent) * value / reference - 1) < 1e-12
+    # erfc is used when both arguments have the same sign, since the difference of erf is then not accurate
+    reference = np.where(B > 0, erfc(B) - erfc(A), np.where(A < 0, erfc(-A) - erfc(-B), erf(A) - erf(B)))
+    np.testing.assert_allclose(np.exp(m) * v, reference, rtol=1e-12)
 
 
 def circle_average(time, velocity):
