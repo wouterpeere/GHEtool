@@ -361,6 +361,24 @@ def test_layered_init():
     assert ground.layers[0].temperature is None
 
 
+def test_layer_depths_mixed_order():
+    # the order in which the layers are added should not matter
+    layers = [GroundLayer(k_s=1, thickness=10), GroundLayer(k_s=2, thickness=20), GroundLayer(k_s=3, thickness=30)]
+    bottom, top, mixed = (GroundConstantTemperature(T_g=10) for _ in range(3))
+    bottom.add_layer_on_bottom(layers)
+    top.add_layer_on_top(layers[::-1])
+    mixed.add_layer_on_top(layers[0])
+    mixed.add_layer_on_bottom(layers[1:])
+    for ground in (bottom, top, mixed):
+        assert ground.layer_depths == [0, 10, 30]
+        assert ground == bottom
+        assert ground.check_depth(60)
+        assert np.isclose(ground.k_s(60), (10 * 1 + 20 * 2 + 30 * 3) / 60)
+        assert np.isclose(ground.k_s(40, 5), (5 * 1 + 20 * 2 + 10 * 3) / 35)
+        with pytest.warns(UserWarning):
+            assert np.isclose(ground.k_s(100), (10 * 1 + 20 * 2 + 70 * 3) / 100)
+
+
 def test_layered_Tg_follows_top_layer():
     ground = _reference_ground()
     assert ground.Tg == 10

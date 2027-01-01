@@ -51,6 +51,12 @@ def test_start_in_different_month(monkeypatch):
     start_in_different_month()
 
 
+def test_groundwater_flow():
+    from GHEtool.Examples.groundwater_flow import groundwater_flow
+
+    groundwater_flow()
+
+
 def test_multiple_ground_layers():
     from GHEtool.Examples.multiple_ground_layers import multiple_ground_layers
 

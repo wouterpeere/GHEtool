@@ -1,10 +1,11 @@
 import abc
+import math
 import warnings
 
 import numpy as np
 from abc import ABC
 from GHEtool.VariableClasses.BaseClass import BaseClass
-from typing import Union, List
+from typing import List, Tuple, Union
 
 
 class GroundLayer(BaseClass):
@@ -12,7 +13,14 @@ class GroundLayer(BaseClass):
     Contains the information about a certain ground layer.
     """
 
-    __slots__ = "k_s", "volumetric_heat_capacity", "thickness", "temperature"
+    __slots__ = (
+        "k_s",
+        "volumetric_heat_capacity",
+        "thickness",
+        "temperature",
+        "darcy_velocity",
+        "flow_direction",
+    )
 
     def __init__(
         self,
@@ -20,6 +28,8 @@ class GroundLayer(BaseClass):
         volumetric_heat_capacity: float = 2.4 * 10**6,
         thickness: float = None,
         temperature: float = None,
+        darcy_velocity: float = 0.0,
+        flow_direction: float = 0.0,
     ):
         """
 
@@ -33,11 +43,29 @@ class GroundLayer(BaseClass):
             Layer thickness [m]. None is assumed infinite depth
         temperature : float
             Temperature of this ground layer at the beginning [°C]
+        darcy_velocity : float
+            Darcy flux of the groundwater in this layer [m/s] (not the pore velocity). 0 means no groundwater flow
+        flow_direction : float
+            Direction the groundwater flows towards [°], counter-clockwise from the x-axis
+
+        Raises
+        ------
+        ValueError
+            When the Darcy flux is negative
+
+        Notes
+        -----
+        The groundwater flow is only taken into account when the g-function option 'groundwater_flow' is True. In that
+        case, the volumetric heat capacity should be that of the saturated ground.
         """
+        if not darcy_velocity >= 0:
+            raise ValueError(f'The Darcy velocity {darcy_velocity} is smaller than 0.')
         self.k_s: float = self.non_negative(k_s)
         self.volumetric_heat_capacity: float = self.non_negative(volumetric_heat_capacity)
         self.thickness: float = self.non_negative(thickness)
         self.temperature: float = temperature
+        self.darcy_velocity: float = darcy_velocity
+        self.flow_direction: float = flow_direction
 
     def non_negative(self, value: float) -> float:
         """
@@ -72,18 +100,31 @@ class GroundLayer(BaseClass):
         return True
 
     def __export__(self):
-        if self.temperature is None:
-            return {
-                'Thickness [m]': self.thickness,
-                'Conductivity [W/(m·K)]': self.k_s,
-                'Volumetric heat capacity [MJ/(m³·K)]': self.volumetric_heat_capacity / 10**6,
-            }
-        return {
+        result = {
             'Thickness [m]': self.thickness,
             'Conductivity [W/(m·K)]': self.k_s,
             'Volumetric heat capacity [MJ/(m³·K)]': self.volumetric_heat_capacity / 10**6,
-            'Temperature [°C]': self.temperature,
         }
+        if self.temperature is not None:
+            result['Temperature [°C]'] = self.temperature
+        result.update(self._export_flow())
+        return result
+
+    def _export_flow(self) -> dict:
+        """
+        This function returns the groundwater flow entries for the export.
+
+        Returns
+        -------
+        dict
+            Darcy velocity and flow direction. Empty when there is no groundwater flow in this layer
+        """
+        if self.darcy_velocity > 0:
+            return {
+                'Darcy velocity [m/s]': self.darcy_velocity,
+                'Groundwater flow direction [°]': self.flow_direction,
+            }
+        return {}
 
 
 class _GroundData(BaseClass, ABC):
@@ -92,6 +133,9 @@ class _GroundData(BaseClass, ABC):
     """
 
     __slots__ = 'layers', 'layer_depths', 'variable_Tg', 'Tg', 'last_layer_infinite'
+
+    RHO_CP_WATER: float = 4.18e6  # volumetric heat capacity of water [J/(m³·K)]
+    THRESHOLD_OPPOSING_FLOW: float = 1e-8  # Darcy flux from which there is a warning for opposing flows [m/s]
 
     def __init__(self, k_s: float = None, volumetric_heat_capacity: float = 2.4 * 10**6):
         """
@@ -142,11 +186,7 @@ class _GroundData(BaseClass, ABC):
                 raise ValueError('You cannot add a layer on top of another layer if you have an undetermined depth.')
 
         self.layers.insert(0, layer)
-        self.layer_depths = [0]
-        for idx, layer in enumerate(self.layers):
-            if layer.thickness is None:
-                continue
-            self.layer_depths.append(self.layer_depths[idx] + layer.thickness)
+        self._update_layer_depths()
 
     def add_layer_on_bottom(self, layer: Union[GroundLayer, List[GroundLayer]]) -> None:
         """
@@ -177,7 +217,19 @@ class _GroundData(BaseClass, ABC):
                 raise ValueError('You cannot add a layer on bottom of a layer which has un undetermined depth.')
 
         self.layers.append(layer)
-        self.layer_depths.append(0 if len(self.layers) == 1 else self.layers[-2].thickness + self.layer_depths[-1])
+        self._update_layer_depths()
+
+    def _update_layer_depths(self) -> None:
+        """
+        This function updates the layer depths, i.e. the depth [m] of the top of every ground layer.
+
+        Returns
+        -------
+        None
+        """
+        self.layer_depths = [0]
+        for layer in self.layers[:-1]:
+            self.layer_depths.append(self.layer_depths[-1] + layer.thickness)
 
     def check_depth(self, depth: float) -> bool:
         """
@@ -361,6 +413,99 @@ class _GroundData(BaseClass, ABC):
         else:
             return self.k_s(depth, start_depth) / self.volumetric_heat_capacity(depth, start_depth)  # m2/s
 
+    def groundwater_flow(self, depth: float = 100, start_depth: float = 0) -> List[Tuple[float, float, float, float]]:
+        """
+        Returns the groundwater flow per ground layer between start_depth and depth.
+
+        Parameters
+        ----------
+        depth : float
+            Depth of the borehole [m]
+        start_depth : float
+            Depth at which the borehole starts [m]
+
+        Returns
+        -------
+        list of tuples
+            (depth_top [m], depth_bottom [m], U [m/s], direction [rad]) for every layer that overlaps with the borehole,
+            clipped to [start_depth, depth]. The last layer extends to depth. U is the effective heat transport
+            velocity and direction is the direction the water flows towards, counter-clockwise from the x-axis.
+            Layers without flow are included (with U and direction 0) and adjacent layers with the same U and direction
+            are merged. When no layer has groundwater flow, an empty list is returned.
+
+        Notes
+        -----
+        U = darcy_velocity * RHO_CP_WATER / volumetric_heat_capacity, where the heat capacity is averaged over the
+        borehole, just like the thermal diffusivity which is used for the g-functions.
+
+        When the flow differs between the layers, the heat emitted in a layer moves with the velocity of that layer. This
+        is a heuristic. When layers flow in opposing directions, heat that is conducted to the other layer is carried back
+        towards the borefield, which is not taken into account. The temperature change is then underestimated: compared to
+        MODFLOW 6, with up to 30 % after 50 years for a borefield of 5x5. Therefore, there is a warning when the directions
+        of two layers are more than 90° apart and both have a Darcy flux of at least THRESHOLD_OPPOSING_FLOW.
+        """
+        self.check_depth(depth)
+        volumetric_heat_capacity = self.volumetric_heat_capacity(depth, start_depth)
+
+        result = []
+        directions = []  # of the layers with a relevant flow [°]
+        for idx, (layer, layer_top) in enumerate(zip(self.layers, self.layer_depths)):
+            is_last_layer = idx == len(self.layers) - 1
+            top = max(layer_top, start_depth)
+            bottom = depth if is_last_layer else min(layer_top + layer.thickness, depth)
+            if bottom <= top:
+                # layer is not in contact with the borehole
+                continue
+            velocity, direction = 0.0, 0.0
+            if layer.darcy_velocity > 0:
+                velocity = layer.darcy_velocity * self.RHO_CP_WATER / volumetric_heat_capacity
+                direction = math.radians(layer.flow_direction)
+            if layer.darcy_velocity >= self.THRESHOLD_OPPOSING_FLOW:
+                directions.append(layer.flow_direction)
+            if result and result[-1][2:] == (velocity, direction):
+                result[-1] = (result[-1][0], bottom, velocity, direction)
+            else:
+                result.append((top, bottom, velocity, direction))
+
+        # smallest angle between the directions of every two layers
+        if any(
+            abs((first - second + 180) % 360 - 180) > 90 + 1e-6
+            for idx, first in enumerate(directions)
+            for second in directions[idx + 1 :]
+        ):
+            warnings.warn(
+                'There are ground layers with a groundwater flow in opposing directions (more than 90° apart). '
+                'The temperature change of the borefield may be underestimated. A numerical model is advised.'
+            )
+
+        return result if any(velocity > 0 for _, _, velocity, _ in result) else []
+
+    def set_groundwater_flow(self, darcy_velocity: float, flow_direction: float = 0.0) -> None:
+        """
+        This function sets the same groundwater flow for all the ground layers.
+
+        Parameters
+        ----------
+        darcy_velocity : float
+            Darcy flux of the groundwater [m/s] (not the pore velocity)
+        flow_direction : float
+            Direction the groundwater flows towards [°], counter-clockwise from the x-axis
+
+        Returns
+        -------
+        None
+
+        Raises
+        ------
+        ValueError
+            When the Darcy flux is negative
+        """
+        if not darcy_velocity >= 0:
+            raise ValueError(f'The Darcy velocity {darcy_velocity} is smaller than 0.')
+        for layer in self.layers:
+            layer.darcy_velocity = darcy_velocity
+            layer.flow_direction = flow_direction
+
     @abc.abstractmethod
     def calculate_Tg(self, depth: float = 100, start_depth: float = 0) -> float:
         """
@@ -424,6 +569,7 @@ class _GroundData(BaseClass, ABC):
             return {
                 'Conductivity [W/(m·K)]': self.layers[0].k_s,
                 'Volumetric heat capacity [MJ/(m³·K)]': self.layers[0].volumetric_heat_capacity / 10**6,
+                **self.layers[0]._export_flow(),
             }
         else:
             result = {'layers': dict()}

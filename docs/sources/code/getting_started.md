@@ -85,6 +85,20 @@ Within GHEtool, there are multiple ways of setting the ground data. Currently, y
 Please note that it is possible to add your own ground types by inheriting the attributes from the abstract _GroundData
 class.
 
+#### Groundwater flow
+
+Every ground layer can have a groundwater flow, which is taken into account in the g-functions using a moving finite
+line source. You need the Darcy flux in m/s (so not the pore velocity) and the direction towards which the water flows,
+in degrees counter-clockwise from the x-axis. The volumetric heat capacity should be the one of the saturated ground.
+
+```Python
+ground.set_groundwater_flow(1e-7, 90)  # the same flow in all layers
+layer = GroundLayer(2.5, 2.6e6, thickness=40, darcy_velocity=2e-7, flow_direction=45)  # flow in one layer
+borefield.set_options_gfunction_calculation({"groundwater_flow": True})  # default is False
+```
+
+An example can be found [here](https://ghetool.readthedocs.io/en/latest/sources/code/Examples/groundwater_flow.html).
+
 ### Pipe data
 
 Within GHEtool, you can use different structures for the borehole internals: U-tubes or coaxial pipes.

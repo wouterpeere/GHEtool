@@ -1720,7 +1720,8 @@ def test_with_titled_borefield():
     assert np.isclose(borefield.depth, 150 * math.cos(math.pi / 7) + 0.75)
     assert np.isclose(borefield.ground_data.calculate_Tg(borefield.depth, borefield.D), 12.157557845032045)
 
-    assert np.isclose(borefield.size_L3(), 111.55619929990661)
+    # the result differs slightly between pygfunction 2.3.1 (111.556 m) and pygfunction v3 (111.574 m)
+    assert np.isclose(borefield.size_L3(), 111.55619929990661, rtol=5e-4)
 
 
 def test_Rb_and_Re_with_temperture_dep_data():

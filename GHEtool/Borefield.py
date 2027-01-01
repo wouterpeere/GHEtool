@@ -2530,6 +2530,7 @@ class Borefield(BaseClass):
         This function sets the options for the gfunction calculation of pygfunction.
         This dictionary is directly passed through to the gFunction class of pygfunction.
         For more information, please visit the documentation of pygfunction.
+        Set the option 'groundwater_flow' to True to include the groundwater flow of the ground layers.
 
         Parameters
         ----------
@@ -2568,6 +2569,14 @@ class Borefield(BaseClass):
         if not isinstance(self.ground_data, GroundConstantTemperature) and H_var > Borefield.THRESHOLD_DEPTH_ERROR:
             raise UnsolvableDueToTemperatureGradient
 
+        if self.gfunction_calculation_object.options.get("groundwater_flow", False):
+            # the depth range of the flow layers follows the requested length
+            if H is not None:
+                self.H = H
+            self.gfunction_calculation_object.set_groundwater_flow(
+                self.ground_data.groundwater_flow(self.depth, self.D)
+            )
+
         def jit_gfunction_calculation() -> np.ndarray:
             """
             This function calculates the gfunction just-in-time.
@@ -2592,7 +2601,8 @@ class Borefield(BaseClass):
 
         ## 1 bypass any possible precalculated g-functions
         # if calculate is False, then the gfunctions are calculated jit
-        if not self._calculation_setup.use_precalculated_dataset:
+        # precalculated g-functions do not contain groundwater flow
+        if not self._calculation_setup.use_precalculated_dataset or self.gfunction_calculation_object._mfls_active():
             return jit_gfunction_calculation()
 
         ## 2 use precalculated g-functions when available
