@@ -490,7 +490,7 @@ class GFunction:
         if (
             self._get_option("pygfunction3_for_tilted")
             and not self.options.get("cylindrical_correction")  # not available in pygfunction v3
-            and use_pygfunction3(borefield, self._mfls_active(), options.get("flow_layers"))
+            and use_pygfunction3(borefield, self._mfls_active())
         ):
             return gfunction_pygfunction3(
                 borefield,
@@ -499,6 +499,7 @@ class GFunction:
                 self.options.get("nSegments", 12),
                 options.get("u_flow", 0.0),
                 options.get("flow_direction", 0.0),
+                options.get("flow_layers"),
             )
         if "flow_layers" in options:
             options.update(self._align_segments_with_layers(borefield, options))

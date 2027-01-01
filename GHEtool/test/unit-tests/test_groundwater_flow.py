@@ -496,7 +496,7 @@ def test_use_pygfunction3(monkeypatch):
     assert not v3.use_pygfunction3(inclined, True)
     monkeypatch.setattr(v3, 'HAS_PYGFUNCTION3_MFLS', True)
     assert v3.use_pygfunction3(inclined, True)
-    assert not v3.use_pygfunction3(inclined, True, LAYERS)
+    assert not v3.use_pygfunction3(vertical, True)
 
 
 def test_backend_selection(monkeypatch):
@@ -519,9 +519,13 @@ def test_backend_selection(monkeypatch):
     gfunction.set_groundwater_flow([(4, 100, U, 0.5)])
     gfunction.set_options_gfunction_calculation({'nSegments': 6})
     gfunction.calculate(time, tilted(), ALPHA)
-    assert calls == [(12, 0.0, 0.0), (6, U, 0.5)]
+    gfunction.set_groundwater_flow(LAYERS)
+    gfunction.calculate(time, tilted(), ALPHA)
+    layers = [[0, 54, 2 * U, 0], [54, 104, 0, 0]]
+    assert calls == [(12, 0.0, 0.0, None), (6, U, 0.5, None), (6, 0.0, 0.0, layers)]
 
-    # vertical field, layered flow, cylindrical correction and option off
+    # vertical field, v3 without moving line source, cylindrical correction and option off
+    monkeypatch.setattr(v3, 'HAS_PYGFUNCTION3_MFLS', False)
     gfunction.set_options_gfunction_calculation({'nSegments': 4})
     gfunction.calculate(time, rectangle(2, 1), ALPHA)
     gfunction.set_groundwater_flow(LAYERS)
@@ -531,7 +535,7 @@ def test_backend_selection(monkeypatch):
     gfunction.calculate(time, tilted(2), ALPHA)
     gfunction.set_options_gfunction_calculation({'cylindrical_correction': False, 'pygfunction3_for_tilted': False})
     gfunction.calculate(time, tilted(2), ALPHA)
-    assert len(calls) == 2
+    assert len(calls) == 3
 
 
 @pytest.mark.parametrize('flow, old, new', [((), 12.228, 12.250), ([(4, 104, U, 0)], 7.518, 7.531)])
@@ -587,6 +591,23 @@ def test_pygfunction3_equals_pygfunction2(field):
     time = np.array([1e6, 3e7, 7.9e8])
     reference = gt.gfunction.gFunction(field, ALPHA, time, method='detailed', options=OPTIONS).gFunc
     np.testing.assert_allclose(v3.gfunction_pygfunction3(field, ALPHA, time, 12), reference, rtol=5e-3)
+
+
+@pytest.mark.parametrize('layers', [LAYERS, [(4, 54, U, 0), (54, 104, U, np.pi / 2)]])
+def test_pygfunction3_layers(layers):
+    pytest.importorskip('pygfunction3')
+    if not v3.HAS_PYGFUNCTION3_MFLS:
+        pytest.skip('The installed pygfunction v3 has no moving line source.')
+    result = []
+    for use_v3 in (True, False):
+        gfunction = GFunction()
+        gfunction.set_options_gfunction_calculation(
+            {'groundwater_flow': True, 'nSegments': 12, 'pygfunction3_for_tilted': use_v3}
+        )
+        gfunction.set_groundwater_flow(layers)
+        result.append(gfunction.calculate(TIME_SHORT, tilted(2), ALPHA))
+    assert not np.array_equal(*result)
+    np.testing.assert_allclose(*result, rtol=5e-3)
 
 
 def test_pygfunction3_number_of_nodes():

@@ -37,21 +37,24 @@ except ImportError:  # pragma: no cover
 MAX_NODES = 12
 
 
-def use_pygfunction3(borefield, groundwater_flow: bool = False, flow_layers: Optional[list] = None) -> bool:
+def use_pygfunction3(borefield, groundwater_flow: bool = False) -> bool:
     """
     True when this borefield should be evaluated with pygfunction v3: v3 is installed, at least one
-    borehole is tilted, and (with groundwater flow) v3 has the moving line source and the flow is
-    uniform (per-layer flow is only implemented in the 2.3.1 module).
+    borehole is tilted, and (with groundwater flow) v3 has the moving line source.
     """
     if not HAS_PYGFUNCTION3 or not np.any(np.abs(np.asarray(borefield.tilt)) > 1e-6):
         return False
-    if groundwater_flow and (not HAS_PYGFUNCTION3_MFLS or flow_layers):
-        return False
-    return True
+    return HAS_PYGFUNCTION3_MFLS or not groundwater_flow
 
 
 def gfunction_pygfunction3(
-    borefield, alpha: float, time: np.ndarray, n_nodes: int = 8, u_flow: float = 0.0, flow_direction: float = 0.0
+    borefield,
+    alpha: float,
+    time: np.ndarray,
+    n_nodes: int = 8,
+    u_flow: float = 0.0,
+    flow_direction: float = 0.0,
+    flow_layers: Optional[list] = None,
 ) -> np.ndarray:
     """
     g-function (uniform borehole wall temperature) of a pygfunction 2.x Borefield with pygfunction v3.
@@ -70,6 +73,10 @@ def gfunction_pygfunction3(
         Effective groundwater velocity [m/s]; 0 for the FLS.
     flow_direction : float
         Direction the groundwater flows towards [rad], counter-clockwise from the x-axis.
+    flow_layers : list, optional
+        (depth_top [m], depth_bottom [m], U [m/s], direction [rad]) per layer, when the flow differs between
+        the ground layers. Every point of a borehole emits heat with the velocity of the layer it lies in.
+        When given, u_flow and flow_direction are not used.
 
     Returns
     -------
@@ -85,6 +92,8 @@ def gfunction_pygfunction3(
         orientation=np.asarray(borefield.orientation, float),
     )
     options = {'velocity': float(u_flow), 'flow_direction': float(flow_direction)} if u_flow > 0 else {}
+    if flow_layers:
+        options = {'flow_layers': flow_layers}
     # k_s is only used by the MIFT boundary condition; any positive value works for UBWT
     return np.asarray(
         gt3.g_function(
