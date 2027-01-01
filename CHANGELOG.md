@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Time-dependent supply temperatures in efficiency class (issue #521).
 - Temperature difference over the secondary side (delta_t_secondary) for the non-modulating efficiency classes, so
   they can be defined with outlet (supply) temperatures (issue #521).
-- Groundwater flow (moving finite line source) for g-function calculations.
+- Groundwater flow (moving finite line source) for g-function calculations (issue #528).
 
 ### Changed
 
