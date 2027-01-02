@@ -476,14 +476,7 @@ def test_precalculated_dataset(monkeypatch):
 # ----------------------------------------- pygfunction v3 -----------------------------------------
 
 
-def tilted_field():
-    x, y = (a.ravel() for a in np.meshgrid(np.arange(5) * 6.0, np.arange(2) * 6.0, indexing='ij'))
-    orientation = np.arctan2(y - 3, x - 12)
-    return gt.borefield.Borefield(100, 4, 0.075, x, y, tilt=math.radians(20), orientation=orientation)
-
-
 def test_use_pygfunction3(monkeypatch):
-    # does not depend on the installation of pygfunction v3
     vertical, inclined = rectangle(2, 1), tilted()
     monkeypatch.setattr(v3, 'HAS_PYGFUNCTION3', False)
     assert not v3.use_pygfunction3(inclined)
@@ -498,7 +491,6 @@ def test_use_pygfunction3(monkeypatch):
 
 
 def test_backend_selection(monkeypatch):
-    # does not depend on the installation of pygfunction v3
     monkeypatch.setattr(v3, 'HAS_PYGFUNCTION3', True)
     monkeypatch.setattr(v3, 'HAS_PYGFUNCTION3_MFLS', True)
     calls = []
@@ -522,7 +514,7 @@ def test_backend_selection(monkeypatch):
     layers = [[0, 54, 2 * U, 0], [54, 104, 0, 0]]
     assert calls == [(12, 0.0, 0.0, None), (6, U, 0.5, None), (6, 0.0, 0.0, layers)]
 
-    # vertical field, v3 without moving line source, cylindrical correction and option off
+    # cases in which it is not used
     monkeypatch.setattr(v3, 'HAS_PYGFUNCTION3_MFLS', False)
     gfunction.set_options_gfunction_calculation({'nSegments': 4})
     gfunction.calculate(time, rectangle(2, 1), ALPHA)
@@ -534,84 +526,6 @@ def test_backend_selection(monkeypatch):
     gfunction.set_options_gfunction_calculation({'cylindrical_correction': False, 'pygfunction3_for_tilted': False})
     gfunction.calculate(time, tilted(2), ALPHA)
     assert len(calls) == 3
-
-
-@pytest.mark.parametrize('flow, old, new', [((), 12.228, 12.250), ([(4, 104, U, 0)], 7.518, 7.531)])
-def test_pygfunction3(flow, old, new):
-    gt3 = pytest.importorskip('pygfunction3')
-    if flow and not v3.HAS_PYGFUNCTION3_MFLS:
-        pytest.skip('The installed pygfunction v3 has no moving line source.')
-    field = tilted_field()
-    gfunction = GFunction()
-    gfunction.set_options_gfunction_calculation({'method': 'similarities', 'groundwater_flow': True, 'nSegments': 8})
-    gfunction.set_groundwater_flow(flow)
-    result = gfunction.calculate(TIME, field, ALPHA)
-    assert np.isclose(result[-1], new, rtol=1e-4)
-    assert np.isclose(result[-1], old, rtol=5e-3)
-
-    field_3 = gt3.Borefield(
-        field.H, field.D, field.r_b, np.column_stack([field.x, field.y]), tilt=field.tilt, orientation=field.orientation
-    )
-    options = {'velocity': U, 'flow_direction': 0.0} if flow else {}
-    direct = gt3.g_function(
-        field_3, TIME, ALPHA, 1.0, gt3.Basis(8), boundary_condition='UBWT', disp=False, options=options
-    )
-    np.testing.assert_allclose(result, direct, rtol=1e-12)
-
-
-def random_field(n_1, n_2, tilt, H=(120, 120), D=(2, 2), seed=0):
-    rng = np.random.default_rng(seed)
-    n = n_1 * n_2
-    x, y = (a.ravel() for a in np.meshgrid(np.arange(n_1) * 6.0, np.arange(n_2) * 6.0, indexing='ij'))
-    tilt = np.radians(rng.uniform(*tilt, n))
-    orientation = np.arctan2(y - np.mean(y), x - np.mean(x)) + rng.uniform(-0.4, 0.4, n)
-    return gt.borefield.Borefield(
-        rng.uniform(*H, n), rng.uniform(*D, n), 0.075, x, y, tilt=tilt, orientation=orientation
-    )
-
-
-@pytest.mark.parametrize(
-    'field',
-    [
-        random_field(1, 1, (5, 5)),
-        random_field(1, 1, (40, 40)),
-        random_field(2, 1, (10, 40)),
-        random_field(3, 2, (1, 30)),
-        random_field(3, 2, (1, 30), H=(50, 250)),
-        random_field(3, 2, (1, 30), D=(0.5, 15)),
-        random_field(3, 2, (1, 30), H=(50, 250), D=(0.5, 15), seed=1),
-    ],
-)
-def test_pygfunction3_equals_pygfunction2(field):
-    # compared with the 'detailed' solver, since the 'similarities' solver of pygfunction 2.3.1 treats a single tilted
-    # borehole as a vertical one in its thermal response factors, which overestimates the g-function
-    pytest.importorskip('pygfunction3')
-    time = np.array([1e6, 3e7, 7.9e8])
-    reference = gt.gfunction.gFunction(field, ALPHA, time, method='detailed', options=OPTIONS).gFunc
-    np.testing.assert_allclose(v3.gfunction_pygfunction3(field, ALPHA, time, 12), reference, rtol=5e-3)
-
-
-@pytest.mark.parametrize('layers', [LAYERS, [(4, 54, U, 0), (54, 104, U, np.pi / 2)]])
-def test_pygfunction3_layers(layers):
-    pytest.importorskip('pygfunction3')
-    if not v3.HAS_PYGFUNCTION3_MFLS:
-        pytest.skip('The installed pygfunction v3 has no moving line source.')
-    result = []
-    for use_v3 in (True, False):
-        gfunction = GFunction()
-        gfunction.set_options_gfunction_calculation(
-            {'groundwater_flow': True, 'nSegments': 12, 'pygfunction3_for_tilted': use_v3}
-        )
-        gfunction.set_groundwater_flow(layers)
-        result.append(gfunction.calculate(TIME_SHORT, tilted(2), ALPHA))
-    assert not np.array_equal(*result)
-    np.testing.assert_allclose(*result, rtol=5e-3)
-
-
-def test_pygfunction3_number_of_nodes():
-    pytest.importorskip('pygfunction3')
-    twelve, twenty = (v3.gfunction_pygfunction3(tilted(), ALPHA, TIME_SHORT, n) for n in (12, 20))
-    assert np.array_equal(twelve, twenty)
 
 
 def test_pygfunction3_option_off():

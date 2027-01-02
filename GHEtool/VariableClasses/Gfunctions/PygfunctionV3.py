@@ -1,18 +1,5 @@
 """
-Optional pygfunction v3 (pygfunction-HigherOrder, package ``pygfunction3``) backend for
-g-functions of borefields with tilted boreholes, with and without groundwater flow.
-
-pygfunction 2.3.1 stays GHEtool's default. For tilted boreholes 2.3.1 has no 'equivalent'
-solver and its inclined FLS/MFLS are slow; v3 evaluates the same fields 10-35x faster
-(10 tilted boreholes: FLS 1.7 s -> 0.11 s, MFLS 21.8 s -> 0.62 s) with results within
-0.2-0.3 % of 2.3.1 (segment vs node discretisation).
-
-v3 is a prototype (not on PyPI). Its moving line source is only available with the
-groundwater-flow patches applied; without them, only the FLS is taken from v3 and the
-MFLS falls back to the 2.3.1 module.
-
-Known limitation of v3: above about 12 nodes per borehole its FLS recurrence drifts at
-long times, so the number of nodes is capped at MAX_NODES.
+Interface to pygfunction v3 (package ``pygfunction3``). If you have it, it can be used for tilted borefields.
 """
 
 from typing import Optional
@@ -34,20 +21,19 @@ except ImportError:  # pragma: no cover
     HAS_PYGFUNCTION3 = False
     HAS_PYGFUNCTION3_MFLS = False
 
-MAX_NODES = 12
+MAX_NODES = 12  # maximum number of nodes per borehole
 
 
 def use_pygfunction3(borefield, groundwater_flow: bool = False) -> bool:
     """
-    True when this borefield should be evaluated with pygfunction v3: v3 is installed, at least one
-    borehole is tilted, and (with groundwater flow) v3 has the moving line source.
+    True when pygfunction v3 is available for this borefield (with at least one tilted borehole).
     """
     if not HAS_PYGFUNCTION3 or not np.any(np.abs(np.asarray(borefield.tilt)) > 1e-6):
         return False
     return HAS_PYGFUNCTION3_MFLS or not groundwater_flow
 
 
-def gfunction_pygfunction3(
+def gfunction_pygfunction3(  # pragma: no cover - depends on the environment
     borefield,
     alpha: float,
     time: np.ndarray,

@@ -468,9 +468,7 @@ class GFunction:
     ) -> np.ndarray:
         """
         This function calculates the g-values for a uniform borehole wall temperature, without using stored data.
-        Tilted borefields are calculated with pygfunction v3 when it is installed (option 'pygfunction3_for_tilted'),
-        all other borefields with pygfunction 2.3.x. When there is groundwater flow, the moving finite line source is
-        used.
+        When there is groundwater flow, the moving finite line source is used.
 
         Parameters
         ----------
@@ -489,7 +487,7 @@ class GFunction:
         options = self._pygfunction_options()
         if (
             self._get_option("pygfunction3_for_tilted")
-            and not self.options.get("cylindrical_correction")  # not available in pygfunction v3
+            and not self.options.get("cylindrical_correction")
             and use_pygfunction3(borefield, self._mfls_active())
         ):
             return gfunction_pygfunction3(
@@ -830,7 +828,7 @@ class GFunction:
 
         * 'groundwater_flow' (default False): include the groundwater flow of the ground layers, using the moving finite
           line source. This always uses the 'detailed' solver, without cylindrical correction.
-        * 'pygfunction3_for_tilted' (default True): use pygfunction v3 for tilted borefields, if it is installed.
+        * 'pygfunction3_for_tilted' (default True): if you have pygfunction v3, it can be used for tilted borefields.
 
         Parameters
         ----------
