@@ -284,7 +284,7 @@ class CoaxialPipe(_PipeData):
             J=2,
         )
 
-    def Re(self, fluid_data: _FluidData, flow_rate_data: _FlowData, **kwargs) -> float:
+    def Re(self, fluid_data: _FluidData, flow_rate_data: _FlowData, type: str = 'annulus', **kwargs) -> float:
         """
         Reynolds number.
         Note: This code is based on pygfunction, 'convective_heat_transfer_coefficient_concentric_annulus' in the
@@ -296,21 +296,39 @@ class CoaxialPipe(_PipeData):
             Fluid data
         flow_rate_data : FlowData
             Flow rate data
+        type : str
+            Region for which the Reynolds number should be calculated, either 'annulus' or 'inner' for the inner pipe.
+
         Returns
         -------
         Reynolds number : float
         """
-        # Hydraulic diameter and radius for concentric tube annulus region
-        D_h = 2 * (self.r_out_in - self.r_in_out)
-
-        # Cross-sectional area of the annulus region
-        A_c = pi * ((self.r_out_in**2) - (self.r_in_out**2))
         # Volume flow rate
         V_dot = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000
+        # Hydraulic diameter and cross-sectional area
+        D_h, A_c = self._hydraulic_geometry(type)
         # Average velocity
         V = V_dot / A_c
         # Reynolds number
         return fluid_data.rho(**kwargs) * V * D_h / fluid_data.mu(**kwargs)
+
+    def _hydraulic_geometry(self, type: str) -> tuple[float, float]:
+        """
+        This function returns the hydraulic diameter and the cross-sectional area of one of the regions of the pipe.
+
+        Parameters
+        ----------
+        type : str
+            Region of the pipe, either 'annulus' or 'inner' for the inner pipe.
+
+        Returns
+        -------
+        float, float
+            Hydraulic diameter [m], cross-sectional area [m²]
+        """
+        if type == 'inner':
+            return 2 * self.r_in_in, pi * self.r_in_in**2
+        return 2 * (self.r_out_in - self.r_in_out), pi * (self.r_out_in**2 - self.r_in_out**2)
 
     def pressure_drop(
         self,
@@ -321,7 +339,8 @@ class CoaxialPipe(_PipeData):
         **kwargs,
     ) -> float:
         """
-        Calculates the pressure drop across the entire borehole.
+        Calculates the pressure drop across the entire borehole. This is the sum of the pressure drop in the inner pipe and
+        in the annulus, since the fluid flows once through each of them.
 
         Parameters
         ----------
@@ -340,25 +359,22 @@ class CoaxialPipe(_PipeData):
             Pressure drop [kPa]
         """
 
-        r_h = self.r_out_in - self.r_in_out
-        # Cross-sectional area of the annulus region
-        A_c = pi * ((self.r_out_in**2) - (self.r_in_out**2))
-        # Average velocity
-        V = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / A_c
+        friction_factor = friction_factor_Haaland if kwargs.get('haaland', False) else friction_factor_darcy_weisbach
 
-        if kwargs.get('haaland', False):
-            fd = friction_factor_Haaland(self.Re(fluid_data, flow_rate_data, **kwargs), r_h, self.epsilon, **kwargs)
-        else:
-            fd = friction_factor_darcy_weisbach(
-                self.Re(fluid_data, flow_rate_data, **kwargs), r_h, self.epsilon, **kwargs
+        # add 0.2 for the local losses
+        # (source: https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html)
+        bend = 0.2 if include_bend else 0
+
+        pressure_drop = 0
+        for region in ('inner', 'annulus'):
+            D_h, A_c = self._hydraulic_geometry(region)
+            # Average velocity
+            V = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / A_c
+            fd = friction_factor(
+                self.Re(fluid_data, flow_rate_data, type=region, **kwargs), D_h / 2, self.epsilon, **kwargs
             )
-
-        bend = 0
-        if include_bend:
-            # add 0.2 for the local losses
-            # (source: https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html)
-            bend = 0.2
-        return ((fd * (borehole_length * 2) / (2 * r_h) + bend) * fluid_data.rho(**kwargs) * V**2 / 2) / 1000
+            pressure_drop += (fd * borehole_length / D_h + bend) * fluid_data.rho(**kwargs) * V**2 / 2 / 1000
+        return pressure_drop
 
     def draw_borehole_internal(self, r_b: float) -> None:
         """

@@ -36,7 +36,11 @@ class PowerwaveCoax(BaseClass):
         self.r_out_in: float = 31.5e-3 - 2.9e-3
         self.r_out_out: float = 31.5e-3
         self.k_p: float = 0.4
+        # mean inner radius of the corrugated outer pipe
         self.r_eq: float = (57.2e-3 + 49.2e-3) / 2 / 2
+
+        self._D_h = 2 * (self.r_eq - self.r_in_out)
+        self._A_annulus = pi * (self.r_eq**2 - self.r_in_out**2)
 
     def calculate_convective_resistance(self, flow_data: _FlowData, fluid_data: _FluidData, **kwargs):
         """
@@ -114,8 +118,9 @@ class PowerwaveCoax(BaseClass):
         )
 
         # convert Nusselt numbers to convective resistances
-        R_conv_outer_inner = self.r_in_out * 2 / (Nu_outer_inner * np.pi * fluid_data.k_f(**kwargs) * self.r_in_out * 2)
-        R_conv_outer = self.r_eq * 2 / (Nu_outer_outer * np.pi * fluid_data.k_f(**kwargs) * self.r_eq * 2)
+        # the Nusselt numbers are based on the hydraulic diameter, the heat flux on the area of the respective wall
+        R_conv_outer_inner = self._D_h / (Nu_outer_inner * np.pi * fluid_data.k_f(**kwargs) * self.r_in_out * 2)
+        R_conv_outer = self._D_h / (Nu_outer_outer * np.pi * fluid_data.k_f(**kwargs) * self.r_eq * 2)
 
         if R_conv_outer_inner.size == 1:
             return R_conv_inner.item() + R_conv_outer_inner, R_conv_outer.item()
@@ -241,8 +246,8 @@ class PowerwaveCoax(BaseClass):
         u_inner = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / (np.pi * self.r_in_in**2) / 1000
         re_inner = fluid_data.rho(**kwargs) * u_inner * self.r_in_in * 2 / fluid_data.mu(**kwargs)
 
-        u_annulus = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / (np.pi * self.r_eq**2) / 1000
-        re_annulus = fluid_data.rho(**kwargs) * u_annulus * self.r_eq * 2 / fluid_data.mu(**kwargs)
+        u_annulus = flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / self._A_annulus / 1000
+        re_annulus = fluid_data.rho(**kwargs) * u_annulus * self._D_h / fluid_data.mu(**kwargs)
 
         if type == "avg":
             return 0.5 * (re_annulus + re_inner)
@@ -287,7 +292,7 @@ class PowerwaveCoax(BaseClass):
 
         # Average velocity
         V_in = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / (np.pi * self.r_in_in**2)
-        V_an = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / (np.pi * self.r_eq**2)
+        V_an = (flow_rate_data.vfr_borehole(fluid_data=fluid_data, **kwargs) / 1000) / self._A_annulus
 
         def f_lam(Re):
             """
@@ -318,12 +323,11 @@ class PowerwaveCoax(BaseClass):
                 self.Re(fluid_data, flow_rate_data, "inner", **kwargs), self.r_in_in, 1e-6, **kwargs
             )
 
-        bend = 0.2
+        # add 0.2 for the local losses
+        # (source: https://www.engineeringtoolbox.com/minor-loss-coefficients-pipes-d_626.html)
+        bend = 0.2 if include_bend else 0
         return ((fd * borehole_length / (2 * self.r_in_in) + bend) * fluid_data.rho(**kwargs) * V_in**2 / 2) / 1000 + (
-            (
-                f_corr_comb(self.Re(fluid_data, flow_rate_data, "outer", **kwargs)) * borehole_length / (2 * self.r_eq)
-                + bend
-            )
+            (f_corr_comb(self.Re(fluid_data, flow_rate_data, "outer", **kwargs)) * borehole_length / self._D_h + bend)
             * fluid_data.rho(**kwargs)
             * V_an**2
             / 2
