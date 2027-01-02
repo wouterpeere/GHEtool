@@ -67,9 +67,15 @@ def test_temperature_dependent_fluid_data():
 def test_create_constant():
     fluid = TemperatureDependentFluidData('MPG', 25)
     constant_fluid = fluid.create_constant(20)
-    assert constant_fluid == ConstantFluidData(
-        0.46785241126305993, 1019.2775612579634, 3920.4675112024747, 0.0024452566486468344, -9.786660880295903
+    assert isinstance(constant_fluid, ConstantFluidData)
+    # not compared with ==, since the last digits of the freezing point depend on the platform
+    assert np.allclose(
+        [constant_fluid.k_f(), constant_fluid.rho(), constant_fluid.cp(), constant_fluid.mu()],
+        [0.46785241126305993, 1019.2775612579634, 3920.4675112024747, 0.0024452566486468344],
+        rtol=1e-9,
+        atol=0,
     )
+    assert np.isclose(constant_fluid.freezing_point, -9.786660880295903)
 
 
 def test_repr_temperature_dependent_fluid_data():

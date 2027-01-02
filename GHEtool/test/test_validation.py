@@ -117,3 +117,36 @@ def test_explicit_models(monkeypatch):
     explicit_double_U()
     compare_multiple_resistances()
     explicit_coaxial()
+
+
+def test_groundwater_flow(monkeypatch):
+    monkeypatch.setattr(plt, 'show', lambda: None)
+    from GHEtool.Validation.groundwater_flow import (
+        hantush_table,
+        low_flow_convergence,
+        molina_giraldo,
+        steady_state,
+    )
+
+    hantush_table()
+    steady_state()
+    molina_giraldo()
+    low_flow_convergence()
+
+
+@pytest.mark.slow
+def test_groundwater_flow_modflow(monkeypatch):
+    monkeypatch.setattr(plt, 'show', lambda: None)
+    from GHEtool.Validation.groundwater_flow import modflow_layered, modflow_random, modflow_single
+
+    modflow_single()
+    modflow_random()
+    modflow_layered()
+
+
+@pytest.mark.slow
+def test_groundwater_flow_modflow_50yr(monkeypatch):
+    monkeypatch.setattr(plt, 'show', lambda: None)
+    from GHEtool.Validation.groundwater_flow import modflow_50yr
+
+    modflow_50yr()

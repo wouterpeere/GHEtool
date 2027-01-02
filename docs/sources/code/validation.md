@@ -73,3 +73,12 @@ The validation for the explicit models for the borehole thermal resistance calcu
 
 Validation/explicit_models.rst
 ```
+
+The validation of the groundwater flow (moving finite line source) with analytical solutions and MODFLOW 6, can be found
+here.
+
+```{toctree}
+:maxdepth: 1
+
+Validation/groundwater_flow.rst
+```

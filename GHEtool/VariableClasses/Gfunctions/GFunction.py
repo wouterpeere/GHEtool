@@ -13,6 +13,8 @@ from scipy import interpolate
 
 from GHEtool.VariableClasses.Cylindrical_correction import update_pygfunction
 from .CustomGFunction import _time_values
+from .MovingLineSource import gFunction as _gFunctionMFLS
+from .PygfunctionV3 import gfunction_pygfunction3, use_pygfunction3
 
 # add cylindrical correction to pygfunction
 update_pygfunction()
@@ -91,6 +93,8 @@ class GFunction:
     DEFAULT_TIMESTEPS: np.ndarray = _time_values()
     DEFAULT_NUMBER_OF_TIMESTEPS: int = DEFAULT_TIMESTEPS.size
     DEFAULT_STORE_PREVIOUS_VALUES: bool = True
+    # options that are used by GHEtool itself, with their default. They are not passed through to pygfunction
+    GHETOOL_OPTIONS: dict = {"groundwater_flow": False, "pygfunction3_for_tilted": True}
 
     def __init__(self):
         self._store_previous_values: bool = GFunction.DEFAULT_STORE_PREVIOUS_VALUES
@@ -104,6 +108,8 @@ class GFunction:
         self.previous_borehole_length: float = 0.0
         self.use_cyl_correction_when_negative: bool = True
         self.use_neural_network: bool = False
+        # flow layers (top [m], bottom [m], U [m/s], direction [rad]) for the moving finite line source
+        self.groundwater_flow: tuple = ()
 
         self.no_extrapolation: bool = True
         self.threshold_borehole_length_interpolation: float = 0.25  # %
@@ -345,7 +351,11 @@ class GFunction:
             """
 
             # use neural network
-            if use_neural_network or self.use_neural_network:
+            use_neural_network = use_neural_network or self.use_neural_network
+            if use_neural_network and self._mfls_active():
+                warnings.warn("The ANN g-functions do not include groundwater flow; the MFLS is used.")
+                use_neural_network = False
+            if use_neural_network:
                 if "borefield_description" not in kwargs:
                     raise ValueError(
                         "You can only use the ANN when you have a regular configuration. Please use the "
@@ -361,9 +371,7 @@ class GFunction:
                 # chances are we are stuck in a loop, so calculate the gfunction and do not iterate
 
                 # calculate the g-values for uniform borehole wall temperature
-                gfunc_calculated = gt.gfunction.gFunction(
-                    borefield, alpha, time_values, options=self.options, method=self.options["method"]
-                ).gFunc
+                gfunc_calculated = self._calculate_gfunction(time_values, borefield, alpha)
 
                 # store the calculated g-values
                 self.set_new_calculated_data(time_values, borehole_length, gfunc_calculated, borefield, alpha)
@@ -394,9 +402,7 @@ class GFunction:
                 return gfunc_interpolated
 
             # calculate the g-values for uniform borehole wall temperature
-            gfunc_calculated = gt.gfunction.gFunction(
-                borefield, alpha, time_values, options=self.options, method=self.options["method"]
-            ).gFunc
+            gfunc_calculated = self._calculate_gfunction(time_values, borefield, alpha)
             if np.any(gfunc_calculated < 0):
                 warnings.warn("There are negative g-values. This can be caused by a large borehole radius.")
                 if self.use_cyl_correction_when_negative:
@@ -410,9 +416,7 @@ class GFunction:
                     backup = self.options.get("Cylindrical_correction")
 
                     self.options["cylindrical_correction"] = True
-                    gfunc_calculated = gt.gfunction.gFunction(
-                        borefield, alpha, time_values, options=self.options, method=self.options["method"]
-                    ).gFunc
+                    gfunc_calculated = self._calculate_gfunction(time_values, borefield, alpha)
                     self.options["cylindrical_correction"] = backup
 
             # store the calculated g-values
@@ -458,6 +462,173 @@ class GFunction:
         )
 
         return gfunc_uniform_T
+
+    def _calculate_gfunction(
+        self, time_values: np.ndarray, borefield: gt.borefield.Borefield, alpha: float
+    ) -> np.ndarray:
+        """
+        This function calculates the g-values for a uniform borehole wall temperature, without using stored data.
+        When there is groundwater flow, the moving finite line source is used.
+
+        Parameters
+        ----------
+        time_values : np.ndarray
+            Array with all the time values [s] for which gvalues should be calculated
+        borefield : pygfunction.borefield.Borefield
+            Borefield model for which the gvalues should be calculated
+        alpha : float
+            Thermal diffusivity of the ground [m2/s]
+
+        Returns
+        -------
+        gvalues : np.ndarray
+            1D array with all the requested gvalues
+        """
+        options = self._pygfunction_options()
+        if (
+            self._get_option("pygfunction3_for_tilted")
+            and not self.options.get("cylindrical_correction")
+            and use_pygfunction3(borefield, self._mfls_active())
+        ):
+            return gfunction_pygfunction3(
+                borefield,
+                alpha,
+                time_values,
+                self.options.get("nSegments", 12),
+                options.get("u_flow", 0.0),
+                options.get("flow_direction", 0.0),
+                options.get("flow_layers"),
+            )
+        if "flow_layers" in options:
+            options.update(self._align_segments_with_layers(borefield, options))
+        return _gFunctionMFLS(borefield, alpha, time_values, options=options, method=self.options["method"]).gFunc
+
+    @staticmethod
+    def _align_segments_with_layers(borefield: gt.borefield.Borefield, options: dict) -> dict:
+        """
+        This function splits the borehole segments at the interfaces between the flow layers, so every segment lies in
+        one layer. Otherwise, the g-function would jump when, during sizing, the mid-point of a segment moves to
+        another layer, which prevents convergence.
+
+        Parameters
+        ----------
+        borefield : pygfunction.borefield.Borefield
+            Borefield model for which the gvalues should be calculated
+        options : dict
+            Options for the g-function calculation, with the flow layers
+
+        Returns
+        -------
+        dict
+            Number of segments ('nSegments') and their relative lengths ('segment_ratios') for every borehole
+        """
+        interfaces = np.array([top for top, _, _, _ in options["flow_layers"][1:]])
+        nb_segments = np.broadcast_to(options.get("nSegments", 8), len(borefield))
+        ratios = options.get("segment_ratios", gt.utilities.segment_ratios)
+
+        result = []
+        for idx, borehole in enumerate(borefield):
+            if ratios is None:
+                ratio = np.full(nb_segments[idx], 1 / nb_segments[idx])
+            elif callable(ratios):
+                ratio = ratios(int(nb_segments[idx]))
+            else:
+                ratio = ratios if isinstance(ratios, np.ndarray) else ratios[idx]
+            edges = np.concatenate(([0.0], np.cumsum(ratio)[:-1], [1.0]))
+            # position of the interfaces along the borehole
+            cuts = (interfaces - borehole.D) / (borehole.H * np.cos(borehole.tilt))
+            cuts = cuts[(cuts > 1e-3) & (cuts < 1 - 1e-3)]
+            # replace segment edges which (nearly) coincide with an interface, to avoid very short segments
+            inner = [edge for edge in edges[1:-1] if np.all(np.abs(cuts - edge) > 1e-3)]
+            result.append(np.diff(np.concatenate(([0.0], np.sort(np.concatenate((inner, cuts))), [1.0]))))
+        return {"nSegments": [len(ratio) for ratio in result], "segment_ratios": result}
+
+    def _get_option(self, name: str) -> bool:
+        """
+        This function returns the value of an option that is used by GHEtool itself.
+
+        Parameters
+        ----------
+        name : str
+            Name of the option (one of GHETOOL_OPTIONS)
+
+        Returns
+        -------
+        bool
+            Value of the option, or its default when it is not set
+        """
+        return bool(self.options.get(name, GFunction.GHETOOL_OPTIONS[name]))
+
+    def _mfls_active(self) -> bool:
+        """
+        This function returns whether the g-functions are calculated with groundwater flow (moving finite line source).
+
+        Returns
+        -------
+        bool
+            True if the option 'groundwater_flow' is True and at least one of the flow layers has a velocity
+        """
+        return self._get_option("groundwater_flow") and any(U > 0 for _, _, U, _ in self.groundwater_flow)
+
+    def _pygfunction_options(self) -> dict:
+        """
+        This function creates the options which are passed through to the g-function calculation.
+        The options of GHEtool itself are removed and, when there is groundwater flow, the flow is added.
+
+        Returns
+        -------
+        dict
+            Options for the g-function calculation
+
+        Notes
+        -----
+        When all the layers have the same velocity and direction, the moving finite line source is exact. Otherwise,
+        every heat emitting borehole segment uses the velocity of the ground layer it lies in. This is a heuristic, since
+        heat that diffuses into another layer keeps the velocity of the layer it was emitted in.
+        Compared to MODFLOW 6 (two layers, after 1 year), the error is 2-8 % of the peak temperature change inside the
+        layers and up to 17.5 % at the interface between the layers.
+        When layers flow in opposing directions, the temperature change is underestimated (compared to MODFLOW 6, with up
+        to 30 % after 50 years for a borefield of 5x5), so a numerical model is advised.
+        """
+        options = {key: value for key, value in self.options.items() if key not in GFunction.GHETOOL_OPTIONS}
+        if self._mfls_active():
+            velocities = {(U, direction) for _, _, U, direction in self.groundwater_flow}
+            if len(velocities) == 1:
+                options["u_flow"], options["flow_direction"] = velocities.pop()
+            else:
+                options["flow_layers"] = [list(layer) for layer in self.groundwater_flow]
+                # boreholes can start above the (average) buried depth of the borefield
+                options["flow_layers"][0][0] = 0.0
+        return options
+
+    def set_groundwater_flow(self, flow_layers: list) -> None:
+        """
+        This function sets the groundwater flow. When it changes, the stored g-functions are removed. This is not the
+        case when only the start or end depth of the boreholes changes, since this does not influence the flow.
+        The flow is only used when the option 'groundwater_flow' is True.
+
+        Parameters
+        ----------
+        flow_layers : list
+            (depth_top [m], depth_bottom [m], U [m/s], direction [rad]) for all the layers in contact with the
+            boreholes, including the ones without flow (see _GroundData.groundwater_flow)
+
+        Returns
+        -------
+        None
+        """
+        new = tuple(tuple(float(value) for value in layer) for layer in flow_layers)
+        if not any(U > 0 for _, _, U, _ in new):
+            new = ()
+
+        def flow(layers: tuple) -> tuple:
+            # velocities and the interfaces between the layers
+            return tuple(layer[2:] for layer in layers), tuple(layer[0] for layer in layers[1:])
+
+        changed = flow(new) != flow(self.groundwater_flow)
+        self.groundwater_flow = new
+        if changed:
+            self.remove_previous_data()
 
     def interpolate_gfunctions(
         self,
@@ -653,6 +824,11 @@ class GFunction:
         This function sets the options for the gfunction calculation of pygfunction.
         This dictionary is directly passed through to the gFunction class of pygfunction.
         For more information, please visit the documentation of pygfunction.
+        Two options are used by GHEtool itself:
+
+        * 'groundwater_flow' (default False): include the groundwater flow of the ground layers, using the moving finite
+          line source. This always uses the 'detailed' solver, without cylindrical correction.
+        * 'pygfunction3_for_tilted' (default True): if you have pygfunction v3, it can be used for tilted borefields.
 
         Parameters
         ----------
@@ -665,12 +841,16 @@ class GFunction:
         -------
         None
         """
+        previous = [self._get_option(name) for name in GFunction.GHETOOL_OPTIONS]
         if add:
             self.options.update(options)
-            return
+        else:
+            # replace options
+            self.options = options
 
-        # replace options
-        self.options = options
+        if previous != [self._get_option(name) for name in GFunction.GHETOOL_OPTIONS]:
+            # the stored g-functions were calculated with another model
+            self.remove_previous_data()
 
     def remove_previous_data(self) -> None:
         """
