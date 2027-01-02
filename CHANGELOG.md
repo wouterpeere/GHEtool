@@ -30,6 +30,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Fix overshoot in rule 2 and 3 for regeneration.
 - Fix bug in ConstantDeltaTFlowRate and monthly temperature profile.
 - Fix pressure drop of CoaxialPipe, which did not take into account the inner pipe (issue #530).
+- Fix the annulus geometry of the JANSEN powerwave coax: the flow area and hydraulic diameter now account for the inner
+  pipe in the Reynolds number, pressure drop and convective resistances (issue #530).
+- Fix include_bend argument being ignored in the pressure drop of the JANSEN powerwave coax (issue #530).
 
 ## [2.4.2] - 2026-11-06
 

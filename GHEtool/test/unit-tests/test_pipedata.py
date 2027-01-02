@@ -698,10 +698,39 @@ def test_powerwave_coax_re():
     fluid = TemperatureDependentFluidData('MPG', 25).create_constant(5)
     flow = ConstantFlowRate(mfr=0.3)
     assert np.isclose(test.Re(fluid, flow, 'inner'), 3318.780919222091)
-    assert np.isclose(test.Re(fluid, flow, 'annulus'), 1634.4372196168952)
-    assert np.isclose(test.Re(fluid, flow, 'avg'), 0.5 * 1634.4372196168952 + 0.5 * 3318.780919222091)
+    assert np.isclose(test.Re(fluid, flow, 'annulus'), 1020.5640854884844)
+    assert np.isclose(test.Re(fluid, flow, 'avg'), 0.5 * 1020.5640854884844 + 0.5 * 3318.780919222091)
     single = SingleUTube(1.5, 0.0131, 0.016, 0.4, 0.035)
     assert np.isclose(single.Re(fluid, flow), 3318.780919222091)
+
+
+def test_powerwave_coax_laminar_lower_bound():
+    # in the laminar regime, the corrugated annulus cannot have a lower pressure drop than the smooth annulus
+    # which fully encloses it (analytical solution)
+    test = PowerwaveCoax(1.5)
+    fluid = TemperatureDependentFluidData('MPG', 25).create_constant(5)
+    flow = ConstantFlowRate(vfr=0.1)
+    length = 100
+    r_o, r_i = 57.2e-3 / 2, test.r_in_out
+    shape = r_o**4 - r_i**4 - (r_o**2 - r_i**2) ** 2 / np.log(r_o / r_i)
+    dp_annulus = 8 * fluid.mu() * 0.1e-3 * length / (np.pi * shape) / 1000
+    dp_inner = 8 * fluid.mu() * 0.1e-3 * length / (np.pi * test.r_in_in**4) / 1000
+    assert test.pressure_drop(fluid, flow, length) > dp_inner + dp_annulus
+
+
+def test_powerwave_coax_include_bend():
+    test = PowerwaveCoax(1.5)
+    fluid = TemperatureDependentFluidData('MPG', 25).create_constant(5)
+    flow = ConstantFlowRate(vfr=0.3)
+    with_bend = test.pressure_drop(fluid, flow, 100)
+    without_bend = test.pressure_drop(fluid, flow, 100, include_bend=False)
+
+    # local losses in both the inner pipe and the annulus
+    v_inner = 0.3e-3 / (np.pi * test.r_in_in**2)
+    v_annulus = 0.3e-3 / (np.pi * (test.r_eq**2 - test.r_in_out**2))
+    assert np.isclose(with_bend - without_bend, 0.2 * fluid.rho() * (v_inner**2 + v_annulus**2) / 2 / 1000)
+    # without the bend, the pressure drop is proportional to the length
+    assert np.isclose(test.pressure_drop(fluid, flow, 200, include_bend=False), 2 * without_bend)
 
 
 def test_powerwave_not_implemeneted():
@@ -725,7 +754,7 @@ def test_powerwave_coax():
         test.pressure_drop(fluid, flow_borehole, 100, temperature=5),
         test.pressure_drop(fluid, flow_borefield, 100, temperature=5, nb_of_boreholes=2),
     )
-    assert np.isclose(test.pressure_drop(fluid, flow_borehole, 100, temperature=5), 20.753045943786727)
+    assert np.isclose(test.pressure_drop(fluid, flow_borehole, 100, temperature=5), 31.988710792222538)
 
     borehole = gt.boreholes.Borehole(100, 1, 0.07, 0, 0)
     turbo1 = test
@@ -742,7 +771,7 @@ def test_powerwave_coax():
         test.explicit_model_borehole_resistance(
             fluid, flow_borehole, 2, borehole, use_explicit_models=True, temperature=5
         ),
-        0.16211173226656925,
+        0.16053062881328492,
     )
 
     # test array-model
