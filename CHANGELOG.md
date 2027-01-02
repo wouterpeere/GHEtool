@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Add overshoot correction to regeneration method.
 - Fix overshoot in rule 2 and 3 for regeneration.
 - Fix bug in ConstantDeltaTFlowRate and monthly temperature profile.
+- Fix pressure drop of CoaxialPipe, which did not take into account the inner pipe.
 
 ## [2.4.2] - 2026-11-06
 
